@@ -8,6 +8,7 @@ import {
   photoModelCached,
   photoModelEvent,
 } from "./photoModel";
+import { prepareLiveDetector } from "./liveDetector";
 import { speciesRecognizer } from "./species";
 import {
   photoFromCanvas,
@@ -312,7 +313,22 @@ export function useLiveSpecies(
             return;
           }
           setModelStatus("preparing");
-          await (pending ?? downloadPhotoModel());
+          if (!pending && !manual) {
+            // B3: the species model is about 87 MB and the live white
+            // frame does not need it. Starting this download from the
+            // camera screen used to take bandwidth from the detector
+            // model and its runtime for the whole transfer. Wait
+            // (bounded, best effort) until the shared detector
+            // session is ready; a download already in flight from
+            // preload is simply joined, and a manual retry starts at
+            // once.
+            await Promise.race([
+              prepareLiveDetector().catch(() => {}),
+              new Promise((resolve) => setTimeout(resolve, 150_000)),
+            ]);
+            if (!visible()) return;
+          }
+          await (photoDownloadInProgress() ?? downloadPhotoModel());
         }
         if (!visible()) return;
         setModelStatus("preparing");

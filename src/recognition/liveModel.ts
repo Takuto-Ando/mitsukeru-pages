@@ -37,13 +37,20 @@ export function liveModelDownloadedBytes() {
 }
 
 export function downloadLiveModel() {
-  return (downloading ??= withDownloadDeadline(60_000, async (signal) => {
+  // B3: the deadline is a stall watchdog, not a budget. It used to be
+  // 60 s, calibrated when the detector model was the only large
+  // transfer in flight. With the detector runtime transferring in
+  // parallel (B3) a legitimate 1.6 Mbps download of the model alone
+  // can pass 60 s; hitting the cap aborts the fetch and restarts it
+  // from byte zero, which is strictly worse. 180 s matches the
+  // species recognizer model request budget.
+  return (downloading ??= withDownloadDeadline(180_000, async (signal) => {
     const cache = await caches.open(cacheName);
     const url = modelUrl();
     if (!(await cache.match(url))) {
       signal.throwIfAborted();
       updateProgress(0);
-      const response = await fetch(url, { signal });
+      const response = await fetch(url, { signal, priority: "high" });
       if (!response.ok) throw new Error("Detection model download failed");
       const bytes = await trackDownloadedBytes(response, (loaded) => {
         if (!signal.aborted) updateProgress(loaded);

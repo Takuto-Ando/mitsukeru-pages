@@ -17,31 +17,50 @@ export function useModelPreload({
   useEffect(() => {
     if (!enabled) return;
     let disposed = false;
-    let live: Promise<void | undefined> | undefined;
+    let live: Promise<void> | undefined;
     let startedPhoto = false;
 
     function prepare() {
       if (document.hidden) return;
-      if (navigator.onLine)
+      if (navigator.onLine) {
+        // B3: start the detector warm-up together with the model
+        // download, not after it. The live worker now waits for the
+        // model to land in Cache Storage while its WASM runtime is
+        // already transferring and compiling, so on a slow link the
+        // two waits overlap instead of running back to back.
+        if (warmLive && !disposed) void prepareLiveDetector().catch(() => {});
         live ??= downloadLiveModel()
-          .then(() => {
-            // B2: pay the detector's one-time WASM start-up during
-            // preload, while the user is still on the title/home screen,
-            // so opening the camera does not wait ~200 ms or more for
-            // InferenceSession.create. The warmed worker unloads itself
-            // after an idle window if the camera is never opened.
-            if (warmLive && !disposed && !document.hidden)
-              void prepareLiveDetector().catch(() => {});
-            return undefined;
-          })
+          .then(() => undefined)
           .catch(() => {
             live = undefined;
           });
-      // Preparing the name model does not depend on the detector's download.
+      }
+      // Preparing the name model does not depend on the detector's
+      // session, but its download is by far the largest transfer
+      // (about 87 MB against the detector's 3.7 MB) and the white
+      // frame does not need it. B3: on a slow link it used to start at
+      // the same moment as the detector download and take bandwidth
+      // away from both the detector model and the detector runtime.
+      // Let the detector download settle first; the species download
+      // still runs during preload, and every consumer can start it on
+      // demand if it is not cached yet.
       if (!photo || startedPhoto) return;
       startedPhoto = true;
       void (async () => {
         try {
+          if (live) await live;
+          // With warmLive the detector session is prepared during
+          // preload as well; wait for it (bounded, best effort) so the
+          // species transfer cannot take bandwidth from the runtime
+          // transfer that the white frame still needs. The bound has
+          // to cover a slow-link runtime transfer (the WASM binary
+          // alone needs about 70 s at 1.6 Mbps), so it matches the
+          // camera screen species gate instead of a short guess.
+          if (warmLive)
+            await Promise.race([
+              prepareLiveDetector().catch(() => {}),
+              new Promise((resolve) => setTimeout(resolve, 150_000)),
+            ]);
           const cached = await photoModelCached();
           if (disposed || document.hidden) {
             startedPhoto = false;
