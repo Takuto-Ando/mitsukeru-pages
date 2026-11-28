@@ -90,7 +90,7 @@ const TUTORIAL_KEY = "zooketch-tutorial-complete-v1";
 type Screen = "splash" | "home" | "intro" | "activity" | "tutorial" | "free";
 
 export default function App({ dopa = false }: { dopa?: boolean }) {
-  useModelPreload();
+  useModelPreload({ warmLive: true });
   const [dopaPraise, setDopaPraise] = useState<string>();
   const awardedDopaPass = useRef(false);
 

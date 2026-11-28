@@ -14,13 +14,21 @@ env.wasm.wasmPaths = { wasm, mjs: runtime };
 const planeSize = inputSize ** 2;
 const channels = new Float32Array(planeSize * 3);
 let session: InferenceSession;
+let sessionPromise: Promise<InferenceSession> | undefined;
 
 self.onmessage = async ({ data }: MessageEvent<DetectionRequest>) => {
   try {
     if (data.type === "prepare") {
-      session = await InferenceSession.create(await readLiveModel(), {
+      // B2: a repeated prepare on the same worker reuses the session
+      // instead of paying for a second InferenceSession.create and
+      // dropping the first session unreleased.
+      sessionPromise ??= InferenceSession.create(await readLiveModel(), {
         executionProviders: ["wasm"],
+      }).catch((error) => {
+        sessionPromise = undefined;
+        throw error;
       });
+      session = await sessionPromise;
       postMessage({ type: "ready" });
       return;
     }

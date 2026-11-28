@@ -7,6 +7,11 @@ import {
   type LiveBox,
   type TrackedLiveBox,
 } from "./liveBoxes";
+import {
+  acquireLiveDetector,
+  discardLiveDetector,
+  releaseLiveDetector,
+} from "./liveDetector";
 import { liveModelCached, liveModelEvent } from "./liveModel";
 
 export function useLiveModelCached() {
@@ -95,6 +100,7 @@ export function useLiveDetection(
     function startSession() {
       setResult({ status: "starting", boxes: [] });
       let worker: Worker | undefined;
+      let detectorToken = 0;
       let timer = 0;
       let watchdog = 0;
       let closed = false;
@@ -113,11 +119,22 @@ export function useLiveDetection(
         closed = true;
         window.clearTimeout(timer);
         window.clearTimeout(watchdog);
-        worker?.terminate();
+        if (worker) {
+          worker.onmessage = null;
+          worker.onerror = null;
+          // B2: keep the shared worker (and its session) warm for the
+          // next session instead of terminating it here; the owner
+          // unloads it after an idle window or on discard.
+          releaseLiveDetector(detectorToken);
+          worker = undefined;
+        }
         input.width = input.height = 0;
       }
       function fail() {
         if (closed) return;
+        // A wedged or errored worker must not be handed to the next
+        // session; drop it so the next acquire starts clean.
+        if (worker) discardLiveDetector(worker);
         close();
         setResult({ status: "error", boxes: [] });
       }
@@ -182,61 +199,73 @@ export function useLiveDetection(
       }
       try {
         if (!context) throw new Error("Camera input canvas unavailable");
-        worker = new Worker(new URL("./live.worker.ts", import.meta.url), {
-          type: "module",
-          name: "zooketch-live-detection",
-        });
-        worker.onerror = fail;
-        worker.onmessage = ({
-          data,
-        }: MessageEvent<
-          { type: "ready" | "error" } | { type: "boxes"; boxes: LiveBox[] }
-        >) => {
-          if (closed || document.hidden) return;
-          window.clearTimeout(watchdog);
-          if (data.type === "ready") nextFrame();
-          else if (data.type === "boxes") {
-            const element = video.current;
-            const fits =
-              element &&
-              frameZoom === currentZoom.current &&
-              Math.abs(
-                frameAspect - element.clientWidth / element.clientHeight,
-              ) < 0.015;
-            const boxes = fits
-              ? trackLiveBoxes(
-                  tracked,
-                  confirmLiveBoxes(previousBoxes, data.boxes),
-                  () => ++nextId.current,
-                )
-              : [];
-            // One empty frame is often an occlusion or momentary blur. Give
-            // the same subject a chance to reappear before removing its ID.
-            const holding =
-              fits && !boxes.length && !missedFrame && tracked.length > 0;
-            if (!holding) {
-              tracked = boxes;
-              previousBoxes = fits ? data.boxes : [];
-            }
-            missedFrame = !!fits && boxes.length === 0;
-            setResult({ status: "running", boxes: tracked });
-            const now = performance.now();
-            const elapsed = now - frameStartedAt;
-            // Wait for each inference to finish; keep CPU duty cycle low on
-            // slower devices even when no platform hardware hint is exposed.
-            const recovery = Math.max(
-              slowDevice ? 720 : 420,
-              Math.min(2400, elapsed * (slowDevice ? 2 : 1.5)),
-            );
-            const idle = now - lastInteraction >= IDLE_AFTER_MS;
-            timer = window.setTimeout(
-              nextFrame,
-              idle ? Math.max(recovery, 1500) : recovery,
-            );
-          } else fail();
-        };
-        worker.postMessage({ type: "prepare" });
         watchdog = window.setTimeout(fail, WORKER_PREPARATION_MS);
+        void acquireLiveDetector().then(
+          ({ worker: shared, token }) => {
+            detectorToken = token;
+            if (closed) {
+              // The session ended while the shared worker was preparing;
+              // leave it warm for the next session.
+              releaseLiveDetector(token);
+              return;
+            }
+            worker = shared;
+            worker.onerror = fail;
+            worker.onmessage = ({
+              data,
+            }: MessageEvent<
+              { type: "ready" | "error" } | { type: "boxes"; boxes: LiveBox[] }
+            >) => {
+              if (closed || document.hidden) return;
+              window.clearTimeout(watchdog);
+              if (data.type === "ready") nextFrame();
+              else if (data.type === "boxes") {
+                const element = video.current;
+                const fits =
+                  element &&
+                  frameZoom === currentZoom.current &&
+                  Math.abs(
+                    frameAspect - element.clientWidth / element.clientHeight,
+                  ) < 0.015;
+                const boxes = fits
+                  ? trackLiveBoxes(
+                      tracked,
+                      confirmLiveBoxes(previousBoxes, data.boxes),
+                      () => ++nextId.current,
+                    )
+                  : [];
+                // One empty frame is often an occlusion or momentary blur. Give
+                // the same subject a chance to reappear before removing its ID.
+                const holding =
+                  fits && !boxes.length && !missedFrame && tracked.length > 0;
+                if (!holding) {
+                  tracked = boxes;
+                  previousBoxes = fits ? data.boxes : [];
+                }
+                missedFrame = !!fits && boxes.length === 0;
+                setResult({ status: "running", boxes: tracked });
+                const now = performance.now();
+                const elapsed = now - frameStartedAt;
+                // Wait for each inference to finish; keep CPU duty cycle low on
+                // slower devices even when no platform hardware hint is exposed.
+                const recovery = Math.max(
+                  slowDevice ? 720 : 420,
+                  Math.min(2400, elapsed * (slowDevice ? 2 : 1.5)),
+                );
+                const idle = now - lastInteraction >= IDLE_AFTER_MS;
+                timer = window.setTimeout(
+                  nextFrame,
+                  idle ? Math.max(recovery, 1500) : recovery,
+                );
+              } else fail();
+            };
+            // The shared worker is already prepared (acquire resolves on
+            // its "ready"), so the first frame can go out immediately.
+            window.clearTimeout(watchdog);
+            nextFrame();
+          },
+          () => fail(),
+        );
       } catch {
         fail();
       }

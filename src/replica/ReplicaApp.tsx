@@ -205,6 +205,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   useModelPreload({
     enabled: !legacy,
     warmPhoto: true,
+    warmLive: true,
   });
   const [framedExample, setFramedExample] = useState(false);
   const [groupId, setGroupId] = useState("");
