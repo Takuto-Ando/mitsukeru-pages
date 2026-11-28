@@ -20,6 +20,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ズーケッチ" />
     <title>ズーケッチ</title>
+    <!-- D4: warm the font connections while the bundle downloads. The
+         licensed typeface gates the first paint, so its DNS/TCP/TLS
+         setup should overlap the bundle transfer instead of following
+         it. Hints only; no font or layout behavior changes. -->
+    <link rel="preconnect" href="https://use.typekit.net" />
+    <link rel="preconnect" href="https://p.typekit.net" crossorigin />
   </head>
   <body>
     <div id="root"></div>

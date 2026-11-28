@@ -207,6 +207,32 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     warmPhoto: true,
     warmLive: true,
   });
+  // D4: warm the two chunks on the path from the title screen while it
+  // is idle. Without this, the tap on start pays their fetch and module
+  // evaluation inside the tap-to-camera / tap-to-dialog wait. The delay
+  // keeps the fetch out of the initial transfer (it starts well after
+  // the title has painted) and only changes when code arrives, never
+  // what is shown.
+  useEffect(() => {
+    let disposed = false;
+    let idleId: number | undefined;
+    const warm = () => {
+      if (disposed || document.hidden) return;
+      void import("./ReplicaCamera").catch(() => {});
+      void import("../components/ObservationPreferences").catch(() => {});
+    };
+    const floor = window.setTimeout(() => {
+      if (disposed) return;
+      if (typeof window.requestIdleCallback === "function")
+        idleId = window.requestIdleCallback(warm, { timeout: 1500 });
+      else warm();
+    }, 800);
+    return () => {
+      disposed = true;
+      window.clearTimeout(floor);
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+    };
+  }, []);
   const [framedExample, setFramedExample] = useState(false);
   const [groupId, setGroupId] = useState("");
   const [record, setRecord] = useState<ReplicaRecord>();
