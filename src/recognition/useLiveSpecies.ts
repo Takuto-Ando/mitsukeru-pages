@@ -91,9 +91,12 @@ function recognitionViews(video: HTMLVideoElement, { zoom, box }: CameraView) {
     frames.crop && photoFromCanvas(frames.crop, photoViewQuality.crop),
     frames.tiles.map((tile) => photoFromCanvas(tile, photoViewQuality.crop)),
   );
-  if (frames.crop && liveDetectorHint(box)) {
-    // Compare a whole frame before another fit of the same crop when the
-    // detector proposes a name. The classifier can then catch a disagreement.
+  if (frames.crop) {
+    // Compare a whole frame before another fit of the same crop. Agreement
+    // across the two regions can then confirm a name one reading earlier,
+    // and a disagreement is caught before the crop is re-read. A detector
+    // proposal was the original reason to prefer this order; measured on
+    // the corrected evaluation set it also helps without one (A6, 2026-11-29).
     const [focus, focusContain, whole, ...remaining] = views;
     return [focus, whole, focusContain, ...remaining];
   }
