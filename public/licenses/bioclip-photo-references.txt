@@ -655,3 +655,24 @@ zebra | (c) ecovore, some rights reserved (CC BY) | CC-BY https://creativecommon
 zebra | (c) Mike Musgrave, some rights reserved (CC BY) | CC-BY https://creativecommons.org/licenses/by/4.0/ | https://www.inaturalist.org/observations/283562334
 zebra | (c) Tom Heijnen, some rights reserved (CC BY) | CC-BY https://creativecommons.org/licenses/by/4.0/ | https://www.inaturalist.org/observations/323380819
 zebra | (c) Martin Kalfatovic, some rights reserved (CC BY) | CC-BY https://creativecommons.org/licenses/by/4.0/ | https://www.inaturalist.org/observations/7396644
+kyoto-l-lynx | Noah.schuldt | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Luchs187.jpg
+kyoto-l-lynx | Matus.antol | CC BY 4.0 https://creativecommons.org/licenses/by/4.0 | https://commons.wikimedia.org/wiki/File:Bratislava_ZOO_-_Eurasian_lynx.jpg
+kyoto-l-lynx | Emőke Dénes | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Em_-_Lynx_lynx_-_1.jpg
+kyoto-l-lynx | Magnus Johansson | CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0 | https://commons.wikimedia.org/wiki/File:Eurasian_lynx_(14988767536).jpg
+kyoto-l-lynx | JoachimKohler-HB | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Eurasischer_Luchs_im_%22Wildpark_Schwarze_Berge%22.jpg
+gorilla | Garst, Warren, 1922-2016, photographer | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Group_of_Western_lowland_gorillas_in_forest_nest_-_DPLA_-_b3d4bec8de844fadb217a4a0b990a305.jpg
+gorilla | Ekassa | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Les_Gorilles_du_Parc_National_d%27odzala_Kokoua.jpg
+gorilla | Hadidjatou koubra | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Un_gorille_du_parc_de_la_M%C3%A9fou_dans_la_r%C3%A9gion_du_Centre_au_Cameroun.jpg
+gorilla | TheLeftCoast | CC0 https://creativecommons.org/publicdomain/zero/1.0 | https://commons.wikimedia.org/wiki/File:Western_Lowland_Gorilla_mother_and_children.jpg
+gorilla | DenesFeri | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Em_-_Gorilla_gorilla_gorilla_-_1.jpg
+kyoto-g-senegalensis | pelican from Tokyo, Japan | CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0 | https://commons.wikimedia.org/wiki/File:Oji_zoo,_Kobe,_Japan_(15987769490).jpg
+kyoto-g-senegalensis | (c) opisska, some rights reserved (CC BY) | CC-BY https://creativecommons.org/licenses/by/4.0/ | https://www.inaturalist.org/observations/104985946
+kyoto-g-senegalensis | (c) kh-c, some rights reserved (CC BY) | CC-BY https://creativecommons.org/licenses/by/4.0/ | https://www.inaturalist.org/observations/180488298
+mandrill | Jay Mcabee | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:A_Yell_O._World_of_Germany_the_meridian_for_Europe_by_JMP_2018.12.30.jpg
+mandrill | Gudularite | CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0 | https://commons.wikimedia.org/wiki/File:Medium_mandrille.jpg
+mandrill | Jean from Shelbyville,  KY | CC BY 2.0 https://creativecommons.org/licenses/by/2.0 | https://commons.wikimedia.org/wiki/File:Mandrill_(1805663171).jpg
+mandrill | SuperJew | CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0 | https://commons.wikimedia.org/wiki/File:Mandrill_02.jpg
+kyoto-g-eremita | Jean-Paul Boerekamps | CC0 https://creativecommons.org/publicdomain/zero/1.0 | https://commons.wikimedia.org/wiki/File:Geronticus_eremita_108697094.jpg
+kyoto-g-eremita | Jean-Paul Boerekamps | CC0 https://creativecommons.org/publicdomain/zero/1.0 | https://commons.wikimedia.org/wiki/File:Geronticus_eremita_119101971.jpg
+kyoto-g-eremita | Paolo Zucca | CC BY 4.0 https://creativecommons.org/licenses/by/4.0 | https://commons.wikimedia.org/wiki/File:Geronticus_eremita_124559321.jpg
+kyoto-g-eremita | Santiago Martín-Bravo | CC BY 4.0 https://creativecommons.org/licenses/by/4.0 | https://commons.wikimedia.org/wiki/File:Geronticus_eremita_182737176.jpg
