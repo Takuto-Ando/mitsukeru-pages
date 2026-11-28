@@ -155,6 +155,22 @@
   gap: 8px;
 }
 
+/* Batch 13: candidates offered inside the card's summary frame reuse the
+   picker's candidate buttons; only their row layout lives here. */
+.replica-photo-fact-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.replica-photo-fact-candidates button {
+  font-weight: 700;
+}
+
 .photo-picker-candidate-tag {
   flex: none;
   padding: 2px 9px;
