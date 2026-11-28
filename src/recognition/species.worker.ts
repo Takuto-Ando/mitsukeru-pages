@@ -52,15 +52,35 @@ async function createClassifier() {
 
   const recent =
     createRecentFrameResults<ReturnType<typeof classifyRosterBioClip>>();
+  // Photo review reads the same saved photo once per fit, and each read used
+  // to repeat the data-URL fetch and image decode. Keep the latest decoded
+  // bitmap and reuse it as the draw source while the photo is unchanged.
+  // The rendered pixels are the same as a fresh decode, so recognition
+  // results do not change. Captures made by the app are at most 1200x1500;
+  // larger inputs keep the decode-and-close path so a big bitmap is never
+  // retained.
+  const decodedPhotoLimit = 4_194_304;
+  let decodedPhoto: { source: string; image: ImageBitmap } | undefined;
+  const decodePhoto = async (photo: SpeciesPhoto) => {
+    if (typeof photo !== "string")
+      return { image: await createImageBitmap(photo), pooled: false };
+    if (decodedPhoto?.source === photo)
+      return { image: decodedPhoto.image, pooled: true };
+    const blob = await (await fetch(photo)).blob();
+    const image = await createImageBitmap(blob);
+    if (image.width * image.height > decodedPhotoLimit)
+      return { image, pooled: false };
+    decodedPhoto?.image.close();
+    decodedPhoto = { source: photo, image };
+    return { image, pooled: true };
+  };
   const recognize = async (
     photo: SpeciesPhoto,
     fit: SpeciesImageFit = "crop",
   ) => {
     if (typeof photo === "string" && !photo.startsWith("data:image/"))
       throw new Error("No local photo");
-    const blob =
-      typeof photo === "string" ? await (await fetch(photo)).blob() : photo;
-    const image = await createImageBitmap(blob);
+    const { image, pooled } = await decodePhoto(photo);
     try {
       if (fit === "contain") {
         const scale = size / Math.max(image.width, image.height);
@@ -90,7 +110,7 @@ async function createClassifier() {
         );
       }
     } finally {
-      image.close();
+      if (!pooled) image.close();
     }
     const { data } = context.getImageData(0, 0, size, size);
     const pixels =
@@ -160,7 +180,14 @@ async function createClassifier() {
       input.dispose();
     }
   };
-  return { recognize, dispose: () => session.release() };
+  return {
+    recognize,
+    dispose: () => {
+      decodedPhoto?.image.close();
+      decodedPhoto = undefined;
+      return session.release();
+    },
+  };
 }
 
 self.onmessage = async (
