@@ -248,8 +248,21 @@ export function useLiveDetection(
                 const elapsed = now - frameStartedAt;
                 // Wait for each inference to finish; keep CPU duty cycle low on
                 // slower devices even when no platform hardware hint is exposed.
+                // While a subject is on screen the user is aiming at it, so
+                // spend some of that duty cycle on a box that follows the
+                // subject: the wait floor drops until the subject leaves.
+                // The elapsed-based term and the idle rule below are unchanged,
+                // so slow hardware and long unattended sessions pace the same
+                // as before.
+                const floor = tracked.length
+                  ? slowDevice
+                    ? 360
+                    : 120
+                  : slowDevice
+                    ? 720
+                    : 420;
                 const recovery = Math.max(
-                  slowDevice ? 720 : 420,
+                  floor,
                   Math.min(2400, elapsed * (slowDevice ? 2 : 1.5)),
                 );
                 const idle = now - lastInteraction >= IDLE_AFTER_MS;
