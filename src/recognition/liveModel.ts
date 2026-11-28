@@ -13,9 +13,26 @@ function modelUrl() {
   ).href;
 }
 
+// An entry only counts as cached when its body reads back at exactly
+// the expected size. A truncated or unreadable entry is dropped, so the
+// readiness checks, the camera's download gate and the worker all treat
+// it as missing and the next download repairs it.
+async function usableEntry(cache: Cache, url: string) {
+  const response = await cache.match(url);
+  if (!response) return undefined;
+  try {
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength === liveModelBytes) return bytes;
+  } catch {
+    // An unreadable entry is dropped like a truncated one.
+  }
+  await cache.delete(url).catch(() => undefined);
+  return undefined;
+}
+
 export async function liveModelCached() {
   try {
-    return Boolean(await (await caches.open(cacheName)).match(modelUrl()));
+    return Boolean(await usableEntry(await caches.open(cacheName), modelUrl()));
   } catch {
     return false;
   }
@@ -47,7 +64,7 @@ export function downloadLiveModel() {
   return (downloading ??= withDownloadDeadline(180_000, async (signal) => {
     const cache = await caches.open(cacheName);
     const url = modelUrl();
-    if (!(await cache.match(url))) {
+    if (!(await usableEntry(cache, url))) {
       signal.throwIfAborted();
       updateProgress(0);
       const response = await fetch(url, { signal, priority: "high" });
@@ -78,13 +95,7 @@ export function downloadLiveModel() {
 
 export async function readLiveModel() {
   const cache = await caches.open(cacheName);
-  const url = modelUrl();
-  const response = await cache.match(url);
-  if (!response) throw new Error("Detection model has not been downloaded");
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength !== liveModelBytes) {
-    await cache.delete(url);
-    throw new Error("Unexpected detection model size");
-  }
+  const bytes = await usableEntry(cache, modelUrl());
+  if (!bytes) throw new Error("Detection model has not been downloaded");
   return bytes;
 }

@@ -183,3 +183,110 @@ test("ダウンロード用ロックが取れない場合も期限で失敗し�
     vi.useRealTimers();
   }
 });
+
+// --- C2: cache recovery cases (partial / unreadable / evicted / no storage) ---
+
+function recoveryCacheStub() {
+  const entries = new Map<
+    string,
+    { body?: ArrayBuffer; readError?: boolean }
+  >();
+  const cache = {
+    match: vi.fn(async (key: string) => {
+      const entry = entries.get(key);
+      if (!entry) return undefined;
+      return {
+        arrayBuffer: async () => {
+          if (entry.readError) throw new Error("Cache body unreadable");
+          return entry.body!.slice(0);
+        },
+        clone() {
+          return this;
+        },
+      } as unknown as Response;
+    }),
+    put: vi.fn(async (key: string, response: Response) => {
+      const body = await response.clone().arrayBuffer();
+      entries.set(key, { body });
+    }),
+    delete: vi.fn(async (key: string) => entries.delete(key)),
+  };
+  vi.stubGlobal("caches", { open: vi.fn(async () => cache) });
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("location", { origin });
+  return { cache, entries };
+}
+
+const fullModelBody = new ArrayBuffer(photoModel.bytes);
+function fullModelResponse() {
+  return {
+    ok: true,
+    headers: new Headers(),
+    clone() {
+      return this;
+    },
+    arrayBuffer: async () => fullModelBody,
+  } as unknown as Response;
+}
+
+test("C2: 途中で切れたキャッシュがあっても読み取り時に再取得して使える", async () => {
+  const { entries } = recoveryCacheStub();
+  entries.set(localKey, { body: new ArrayBuffer(15) });
+  const download = vi.fn(async () => fullModelResponse());
+  vi.stubGlobal("fetch", download);
+
+  expect((await readPhotoModel()).byteLength).toBe(photoModel.bytes);
+  expect(download).toHaveBeenCalledTimes(1);
+  expect(await photoModelCached()).toBe(true);
+});
+
+test("C2: 本体を読めないキャッシュはオンラインなら捨てて再取得する", async () => {
+  const { cache, entries } = recoveryCacheStub();
+  entries.set(localKey, { readError: true });
+  const download = vi.fn(async () => fullModelResponse());
+  vi.stubGlobal("fetch", download);
+
+  expect((await readPhotoModel()).byteLength).toBe(photoModel.bytes);
+  expect(download).toHaveBeenCalledTimes(1);
+  expect(cache.delete).toHaveBeenCalledWith(localKey);
+});
+
+test("C2: 本体を読めないキャッシュはオフラインでは捨てずに失敗を返す", async () => {
+  const { cache, entries } = recoveryCacheStub();
+  entries.set(localKey, { readError: true });
+  vi.stubGlobal("navigator", { onLine: false });
+  const download = vi.fn(async () => fullModelResponse());
+  vi.stubGlobal("fetch", download);
+
+  await expect(readPhotoModel()).rejects.toThrow("Cache body unreadable");
+  expect(cache.delete).not.toHaveBeenCalledWith(localKey);
+  expect(download).not.toHaveBeenCalled();
+  expect(entries.has(localKey)).toBe(true);
+});
+
+test("C2: キャッシュが消えていても再取得して読み取れる", async () => {
+  recoveryCacheStub();
+  const download = vi.fn(async () => fullModelResponse());
+  vi.stubGlobal("fetch", download);
+
+  expect(await photoModelCached()).toBe(false);
+  expect((await readPhotoModel()).byteLength).toBe(photoModel.bytes);
+  expect(download).toHaveBeenCalledTimes(1);
+  expect(await photoModelCached()).toBe(true);
+});
+
+test("C2: Cache Storage自体が使えなくても例外で落ちず未保存として扱う", async () => {
+  vi.stubGlobal("caches", {
+    open: vi.fn(async () => {
+      throw new Error("storage unavailable");
+    }),
+  });
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("location", { origin });
+
+  expect(await photoModelCached()).toBe(false);
+  await expect(downloadPhotoModel()).rejects.toThrow("storage unavailable");
+  await expect(readPhotoModel()).rejects.toThrow("storage unavailable");
+});

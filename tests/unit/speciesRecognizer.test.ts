@@ -9,6 +9,7 @@ class WorkerDouble {
   onmessage?: (event: {
     data: { type: string; result: SpeciesResult };
   }) => void;
+  onerror?: () => void;
   terminate = vi.fn();
   postMessage = vi.fn();
 
@@ -18,6 +19,10 @@ class WorkerDouble {
 
   respond(result: SpeciesResult) {
     this.onmessage?.({ data: { type: "result", result } });
+  }
+
+  fail() {
+    this.onerror?.();
   }
 }
 
@@ -77,4 +82,18 @@ test("通常の写真とモデル準備にはライブ推論だけの短い上�
   worker.respond({ status: "unknown", reason: "候補なし" });
   await expect(photo).resolves.toMatchObject({ status: "unknown" });
   expect(worker.terminate).not.toHaveBeenCalled();
+});
+
+test("C2: ワーカーが異常終了しても次のワーカーで準備し直せる", async () => {
+  const prepare = speciesRecognizer.prepare();
+  const [failed] = WorkerDouble.instances;
+  failed.fail();
+  await expect(prepare).resolves.toMatchObject({ status: "unavailable" });
+  expect(failed.terminate).toHaveBeenCalledOnce();
+
+  const retry = speciesRecognizer.prepare();
+  const replacement = WorkerDouble.instances[1];
+  expect(replacement).toBeDefined();
+  replacement.respond({ status: "ready" });
+  await expect(retry).resolves.toEqual({ status: "ready" });
 });

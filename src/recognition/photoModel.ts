@@ -143,29 +143,46 @@ export function downloadPhotoModel() {
 
 export async function readPhotoModel() {
   const cache = await caches.open(photoModel.cache);
-  async function readCache() {
+  type CacheRead = {
+    bytes?: ArrayBuffer;
+    failure?: unknown;
+    unreadable: string[];
+  };
+  async function readCache(): Promise<CacheRead> {
     let failure: unknown;
+    const unreadable: string[] = [];
     for (const key of [cacheKey(), photoModel.url]) {
       const response = await cache.match(key);
       if (!response) continue;
       try {
         const bytes = await response.arrayBuffer();
-        if (bytes.byteLength === photoModel.bytes) return bytes;
+        if (bytes.byteLength === photoModel.bytes) return { bytes, unreadable };
         await cache.delete(key);
         failure = new Error("Unexpected species model size");
       } catch (error) {
         // A cache read can fail temporarily. Try the other key without
         // deleting a response whose contents could not be checked.
         failure = error;
+        unreadable.push(key);
       }
     }
-    if (failure) throw failure;
+    return { failure, unreadable };
   }
 
   const cached = await readCache();
-  if (cached) return cached;
+  if (cached.bytes) return cached.bytes;
+  if (cached.unreadable.length) {
+    // A stored body that cannot be read at all is unusable here too, but
+    // while offline it may still recover on a later launch. Only drop it
+    // when a replacement can be downloaded right away; a truncated entry
+    // was already deleted above and simply falls through to the download.
+    if (!navigator.onLine) throw cached.failure;
+    for (const key of cached.unreadable)
+      await cache.delete(key).catch(() => undefined);
+  }
   await storePhotoModel();
   const downloaded = await readCache();
-  if (!downloaded) throw new Error("Species model cache miss");
-  return downloaded;
+  if (downloaded.bytes) return downloaded.bytes;
+  if (downloaded.failure) throw downloaded.failure;
+  throw new Error("Species model cache miss");
 }
