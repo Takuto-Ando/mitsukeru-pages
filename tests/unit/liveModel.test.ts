@@ -4,6 +4,7 @@ import {
   liveModelBytes,
   liveModelCached,
   liveModelEvent,
+  readLiveModel,
 } from "../../src/recognition/liveModel";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -11,7 +12,9 @@ afterEach(() => vi.unstubAllGlobals());
 test("白枠モデルの保存が反映されなければダウンロード完了にしない", async () => {
   let cached = false;
   const cache = {
-    match: vi.fn(async () => (cached ? new Response(new Uint8Array(liveModelBytes)) : undefined)),
+    match: vi.fn(async () =>
+      cached ? new Response(new Uint8Array(liveModelBytes)) : undefined,
+    ),
     put: vi
       .fn()
       .mockResolvedValueOnce(undefined)
@@ -37,8 +40,6 @@ test("白枠モデルの保存が反映されなければダウンロード完�
 });
 
 // --- C2: cache recovery cases (partial / evicted / no storage) ---
-import { readLiveModel } from "../../src/recognition/liveModel";
-
 const liveOrigin = "https://zooketch.test";
 const liveKey = new URL(
   import.meta.env.BASE_URL + "models/yolox-nano-coco-0.1.1rc0.onnx",
@@ -82,14 +83,14 @@ test("C2: 途中で切れた白枠モデルはダウンロードし直して読�
   await downloadLiveModel();
   expect(fetchModel).toHaveBeenCalledTimes(1);
   expect(await liveModelCached()).toBe(true);
-  expect((await readLiveModel()).byteLength).toBe(liveModelBytes);
+  expect((await readLiveModel())?.byteLength).toBe(liveModelBytes);
 });
 
-test("C2: 途中で切れた白枠モデルを読み取ると除去して失敗を返す", async () => {
+test("C2: 途中で切れた白枠モデルを読み取ると除去して未保存を返す", async () => {
   const { entries } = liveRecoveryCacheStub();
   entries.set(liveKey, new ArrayBuffer(100));
 
-  await expect(readLiveModel()).rejects.toThrow();
+  await expect(readLiveModel()).resolves.toBeUndefined();
   expect(entries.has(liveKey)).toBe(false);
 });
 
@@ -102,7 +103,7 @@ test("C2: キャッシュが消えていてもダウンロードすれば読み�
 
   expect(await liveModelCached()).toBe(false);
   await downloadLiveModel();
-  expect((await readLiveModel()).byteLength).toBe(liveModelBytes);
+  expect((await readLiveModel())?.byteLength).toBe(liveModelBytes);
 });
 
 test("C2: Cache Storage自体が使えなくても未保存として扱い、取得は失敗を返す", async () => {

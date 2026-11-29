@@ -2,7 +2,7 @@ import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
 import wasm from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url";
 import runtime from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url";
 import { decodeLiveBoxes, inputSize } from "./liveBoxes";
-import { liveModelCached, readLiveModel } from "./liveModel";
+import { readLiveModel } from "./liveModel";
 
 export type DetectionRequest =
   | { type: "prepare" }
@@ -59,7 +59,8 @@ const modelPollMs = 250;
 async function awaitLiveModel(): Promise<ArrayBuffer> {
   const deadline = Date.now() + modelWaitMs;
   for (;;) {
-    if (await liveModelCached()) return readLiveModel();
+    const model = await readLiveModel().catch(() => undefined);
+    if (model) return model;
     if (Date.now() >= deadline)
       throw new Error("Detection model has not been downloaded");
     await new Promise((resolve) => setTimeout(resolve, modelPollMs));

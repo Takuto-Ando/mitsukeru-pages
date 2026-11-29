@@ -53,7 +53,8 @@ async function storePhotoModel({
 } = {}) {
   // Bound both the cross-tab lock and cache I/O. A stuck browser operation
   // must release the UI's in-flight download so another attempt is possible.
-  return withDownloadDeadline(300_000, (signal) => {
+  // At 200 KB/s the model takes about 437 s before cache overhead.
+  return withDownloadDeadline(600_000, (signal) => {
     const download = async () => {
       const cache = await caches.open(photoModel.cache);
       if (await cachedModel(cache)) return;

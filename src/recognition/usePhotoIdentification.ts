@@ -59,12 +59,7 @@ export function usePhotoIdentification(
         // spending both attempts below on the busy response. The wait
         // is bounded; if the worker never frees up, the attempts still
         // run and report as before.
-        for (
-          let waited = 0;
-          active && speciesRecognizer.isBusy() && waited < 4_000;
-          waited += 100
-        )
-          await new Promise((resolve) => setTimeout(resolve, 100));
+        await speciesRecognizer.waitForIdle(4_000);
         if (!active) return;
         if (!(await photoModelCached())) {
           if (!active) return;

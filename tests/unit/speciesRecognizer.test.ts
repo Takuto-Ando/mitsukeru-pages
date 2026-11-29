@@ -104,7 +104,12 @@ test("E3: 推論の実行中に keepWarm するとワーカーを壊さず、完
   worker.respond({ status: "ready" });
   await prepare;
 
-  const live = speciesRecognizer.recognize(new Blob(), undefined, "crop", 15_000);
+  const live = speciesRecognizer.recognize(
+    new Blob(),
+    undefined,
+    "crop",
+    15_000,
+  );
   expect(speciesRecognizer.isBusy()).toBe(true);
   // The capture handoff used to fail here and destroy the warm session.
   expect(speciesRecognizer.keepWarm()).toBe(true);
@@ -118,4 +123,61 @@ test("E3: 推論の実行中に keepWarm するとワーカーを壊さず、完
   await vi.advanceTimersByTimeAsync(8_000);
   expect(worker.terminate).toHaveBeenCalledOnce();
   expect(speciesRecognizer.isReady()).toBe(false);
+});
+
+test("写真確認はライブ推論の完了直後に同じワーカーを使える", async () => {
+  const prepare = speciesRecognizer.prepare();
+  const [worker] = WorkerDouble.instances;
+  worker.respond({ status: "ready" });
+  await prepare;
+  const live = speciesRecognizer.recognize(
+    new Blob(),
+    undefined,
+    "crop",
+    15_000,
+  );
+  const photo = new Blob();
+  const review = speciesRecognizer
+    .waitForIdle(4_000)
+    .then(() => speciesRecognizer.recognize(photo));
+
+  await vi.advanceTimersByTimeAsync(137);
+  expect(worker.postMessage).toHaveBeenCalledTimes(2);
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(worker.postMessage).toHaveBeenCalledTimes(3);
+  expect(worker.postMessage).toHaveBeenLastCalledWith({
+    photo,
+    fit: undefined,
+  });
+  expect(worker.terminate).not.toHaveBeenCalled();
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await expect(live).resolves.toMatchObject({ status: "unknown" });
+  await expect(review).resolves.toMatchObject({ status: "unknown" });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("ライブ推論が続いていても写真確認の引き継ぎ待ちは4秒で終わる", async () => {
+  const prepare = speciesRecognizer.prepare();
+  const [worker] = WorkerDouble.instances;
+  worker.respond({ status: "ready" });
+  await prepare;
+  const live = speciesRecognizer.recognize(
+    new Blob(),
+    undefined,
+    "crop",
+    15_000,
+  );
+  const idle = vi.fn();
+  const wait = speciesRecognizer.waitForIdle(4_000).then(idle);
+
+  await vi.advanceTimersByTimeAsync(3_999);
+  expect(idle).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  await wait;
+  expect(idle).toHaveBeenCalledOnce();
+  expect(speciesRecognizer.isBusy()).toBe(true);
+  expect(worker.terminate).not.toHaveBeenCalled();
+  speciesRecognizer.cancel();
+  await expect(live).resolves.toMatchObject({ status: "unavailable" });
 });
