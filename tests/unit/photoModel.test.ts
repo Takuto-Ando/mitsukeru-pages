@@ -157,6 +157,43 @@ test("現在のキャッシュが壊れていても正常な旧キーのモデ�
   expect(download).not.toHaveBeenCalled();
 });
 
+test("200 KB/s 相当で 300 秒を超えてもモデルを取得できる", async () => {
+  cacheStub();
+  vi.useFakeTimers();
+  const transferMs = Math.ceil(photoModel.bytes / 200_000) * 1000;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              setTimeout(() => {
+                controller.enqueue(new Uint8Array([1]));
+                controller.close();
+              }, transferMs);
+            },
+          }),
+        ),
+    ),
+  );
+  try {
+    const ready = vi.fn();
+    window.addEventListener(photoModelEvent, ready);
+    const result = downloadPhotoModel().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(ready).not.toHaveBeenCalled();
+    expect(photoModelDownloading()).toBe(true);
+    await vi.advanceTimersByTimeAsync(transferMs - 300_000);
+    expect(await result).toBeUndefined();
+    expect(ready).toHaveBeenCalledOnce();
+    expect(await photoModelCached()).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("ダウンロード用ロックが取れない場合も期限で失敗し、再試行できる", async () => {
   cacheStub();
   vi.useFakeTimers();
@@ -175,7 +212,9 @@ test("ダウンロード用ロックが取れない場合も期限で失敗し�
       () => outcome("success"),
       () => outcome("timeout"),
     );
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(599_999);
+    expect(outcome).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     expect(outcome).toHaveBeenCalledWith("timeout");
     await expect(downloadPhotoModel()).resolves.toBeUndefined();
     expect(request).toHaveBeenCalledTimes(2);

@@ -25,6 +25,7 @@ export interface SpeciesRecognizer {
   prepare(progress?: (text: string) => void): Promise<SpeciesResult>;
   isReady(): boolean;
   isBusy(): boolean;
+  waitForIdle(timeoutMs: number): Promise<void>;
   keepWarm(): boolean;
   release(): void;
   unload(): void;
@@ -36,6 +37,7 @@ let idleWarmTimer: ReturnType<typeof setTimeout> | undefined;
 let warmAfterFinish = false;
 let worker: Worker | undefined,
   finish: ((r: SpeciesResult) => void) | undefined;
+let activeRequest: Promise<SpeciesResult> | undefined;
 const modelRequestTimeout = 180_000;
 const stopInBackground = () => {
   if (document.hidden) cancel();
@@ -60,6 +62,20 @@ export const speciesRecognizer: SpeciesRecognizer = {
   cancel,
   isReady: () => ready,
   isBusy: () => !!finish,
+  waitForIdle: async (timeoutMs) => {
+    if (!activeRequest) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        activeRequest,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, timeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  },
   keepWarm: () => {
     if (!ready) return false;
     if (finish) {
@@ -129,13 +145,14 @@ async function run(
   // Live callers can recover a stalled warm inference sooner, while loading
   // the model and identifying a still photo keep their existing budget.
   const requestTimeout = ready && photo ? timeoutMs : modelRequestTimeout;
-  return new Promise<SpeciesResult>((resolve) => {
+  const request = new Promise<SpeciesResult>((resolve) => {
     const timer = setTimeout(() => {
       failRequest("動物の識別に時間がかかっています。");
     }, requestTimeout);
     finish = (r) => {
       clearTimeout(timer);
       finish = undefined;
+      activeRequest = undefined;
       resolve(r);
       if (warmAfterFinish) {
         warmAfterFinish = false;
@@ -173,4 +190,6 @@ async function run(
       cancel();
     }
   });
+  if (finish) activeRequest = request;
+  return request;
 }

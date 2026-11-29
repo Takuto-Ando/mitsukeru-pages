@@ -130,10 +130,6 @@ const minimumDrawingActions = 3;
 const choiceIds = ["giraffe", "hippo", "meerkat", "fennec", "elephant"];
 const choices = choiceIds.map((id) => groups.find((group) => group.id === id)!);
 
-function newestFirst(records: ReplicaRecord[]) {
-  return [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
 function recordId() {
   return (
     globalThis.crypto?.randomUUID?.() ??
@@ -302,12 +298,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         if (!active) return;
         setGalleryLoadFailed(false);
         setRecords((current) =>
-          newestFirst(
-            Array.from(
-              new Map(
-                [...saved, ...current].map((item) => [item.id, item]),
-              ).values(),
-            ),
+          Array.from(
+            new Map(
+              [...saved, ...current].map((item) => [item.id, item]),
+            ).values(),
           ),
         );
       },
@@ -356,9 +350,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     if (!mounted.current) return;
     if (entry.photo && entry.id === activeCapture.current) setPhotoSaved(true);
     if (galleryOpen.current)
-      setRecords((current) =>
-        newestFirst([entry, ...current.filter((item) => item.id !== entry.id)]),
-      );
+      setRecords((current) => [
+        entry,
+        ...current.filter((item) => item.id !== entry.id),
+      ]);
   }
 
   function resetCapture() {
@@ -533,9 +528,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     setError("");
     try {
       await writingPhoto.current;
-      const { composeOwnObservationImage } = await import(
-        "../notebook/images"
-      );
+      const { composeOwnObservationImage } = await import("../notebook/images");
       // Only the observer's own drawing is saved here. Composing the
       // answer and comparison sheets as well (the notebook export path)
       // added their canvas work and PNG encodes to the wait behind the

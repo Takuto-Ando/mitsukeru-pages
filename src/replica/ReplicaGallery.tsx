@@ -398,9 +398,14 @@ export function ReplicaGallery({
   const [shareError, setShareError] = useState(false);
   const sharingCard = useRef(false);
   const selectedButton = useRef<HTMLButtonElement | null>(null);
-  const entries = records
-    .filter((entry) => (legacy ? !!entry[tab] : !!entry.sketch))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const filterKey = legacy ? tab : "sketch";
+  const entries = useMemo(
+    () =>
+      records
+        .filter((entry) => !!entry[filterKey])
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [filterKey, records],
+  );
   const activeEntry = entries.find(
     (entry) => entry.id === selected && !!entry[tab],
   );

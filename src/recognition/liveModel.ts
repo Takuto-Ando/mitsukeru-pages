@@ -94,8 +94,5 @@ export function downloadLiveModel() {
 }
 
 export async function readLiveModel() {
-  const cache = await caches.open(cacheName);
-  const bytes = await usableEntry(cache, modelUrl());
-  if (!bytes) throw new Error("Detection model has not been downloaded");
-  return bytes;
+  return usableEntry(await caches.open(cacheName), modelUrl());
 }
