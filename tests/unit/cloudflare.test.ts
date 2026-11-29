@@ -174,3 +174,54 @@ test("Drive中継は不正なオリジン・内容を遮断し、受領失敗を
     upstream.mockRestore();
   }
 });
+
+test("Drive中継はContent-Lengthが12,000,000 Bを超えると本文を読まずに413を返す", async () => {
+  const request = submission();
+  request.headers.set("Content-Length", "12000001");
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ ok: true }));
+  try {
+    const response = await relayShare(request, workerConfig);
+    expect(response.status).toBe(413);
+    expect(request.bodyUsed).toBe(false);
+    expect(upstream).not.toHaveBeenCalled();
+  } finally {
+    upstream.mockRestore();
+  }
+});
+
+test.each([
+  { bytes: 12_000_000, status: 204 },
+  { bytes: 12_000_001, status: 413 },
+])(
+  "Drive中継はContent-Lengthなしの$bytes Bに$statusを返す",
+  async ({ bytes, status }) => {
+    const sketch = new TextEncoder().encode(JSON.stringify(fakeSketch));
+    // Trailing JSON whitespace fills the byte budget without changing the sketch.
+    const padding = new Uint8Array(bytes - sketch.byteLength).fill(0x20);
+    const init: RequestInit & { duplex: "half" } = {
+      duplex: "half",
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(sketch);
+          controller.enqueue(padding);
+          controller.close();
+        },
+      }),
+    };
+    const request = new Request(submission(), init);
+    expect(request.headers.has("Content-Length")).toBe(false);
+
+    const upstream = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ ok: true }));
+    try {
+      const response = await relayShare(request, workerConfig);
+      expect(response.status).toBe(status);
+      expect(upstream).toHaveBeenCalledTimes(status === 204 ? 1 : 0);
+    } finally {
+      upstream.mockRestore();
+    }
+  },
+);
