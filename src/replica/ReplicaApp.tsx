@@ -533,8 +533,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     setError("");
     try {
       await writingPhoto.current;
-      const { composeObservationImages } = await import("../notebook/images");
-      const { ownPng } = await composeObservationImages(
+      const { composeOwnObservationImage } = await import(
+        "../notebook/images"
+      );
+      // Only the observer's own drawing is saved here. Composing the
+      // answer and comparison sheets as well (the notebook export path)
+      // added their canvas work and PNG encodes to the wait behind the
+      // result screen, and both images were discarded.
+      const ownPng = await composeOwnObservationImage(
         task.scene,
         drawing.present,
         { unrestrictedDrawing: !legacy },

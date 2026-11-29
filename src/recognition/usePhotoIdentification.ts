@@ -53,6 +53,19 @@ export function usePhotoIdentification(
 
     async function identify(image: string) {
       try {
+        // A capture made while a live view is still running hands the
+        // warm recognizer over instead of destroying it (see keepWarm
+        // in species.ts). Wait for that view to settle rather than
+        // spending both attempts below on the busy response. The wait
+        // is bounded; if the worker never frees up, the attempts still
+        // run and report as before.
+        for (
+          let waited = 0;
+          active && speciesRecognizer.isBusy() && waited < 4_000;
+          waited += 100
+        )
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        if (!active) return;
         if (!(await photoModelCached())) {
           if (!active) return;
           const pending = photoDownloadInProgress();

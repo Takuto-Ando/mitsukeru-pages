@@ -97,3 +97,25 @@ test("C2: ワーカーが異常終了しても次のワーカーで準備し直�
   replacement.respond({ status: "ready" });
   await expect(retry).resolves.toEqual({ status: "ready" });
 });
+
+test("E3: 推論の実行中に keepWarm するとワーカーを壊さず、完了後に温存タイマーが働く", async () => {
+  const prepare = speciesRecognizer.prepare();
+  const [worker] = WorkerDouble.instances;
+  worker.respond({ status: "ready" });
+  await prepare;
+
+  const live = speciesRecognizer.recognize(new Blob(), undefined, "crop", 15_000);
+  expect(speciesRecognizer.isBusy()).toBe(true);
+  // The capture handoff used to fail here and destroy the warm session.
+  expect(speciesRecognizer.keepWarm()).toBe(true);
+  expect(worker.terminate).not.toHaveBeenCalled();
+
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await expect(live).resolves.toMatchObject({ status: "unknown" });
+  expect(worker.terminate).not.toHaveBeenCalled();
+
+  // The armed idle unload still releases the worker afterwards.
+  await vi.advanceTimersByTimeAsync(8_000);
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  expect(speciesRecognizer.isReady()).toBe(false);
+});

@@ -33,6 +33,7 @@ export interface SpeciesRecognizer {
 let ready = false;
 let preparation: Promise<SpeciesResult> | undefined;
 let idleWarmTimer: ReturnType<typeof setTimeout> | undefined;
+let warmAfterFinish = false;
 let worker: Worker | undefined,
   finish: ((r: SpeciesResult) => void) | undefined;
 const modelRequestTimeout = 180_000;
@@ -41,6 +42,7 @@ const stopInBackground = () => {
 };
 function stopWorker() {
   clearTimeout(idleWarmTimer);
+  warmAfterFinish = false;
   worker?.terminate();
   worker = undefined;
   ready = false;
@@ -59,7 +61,17 @@ export const speciesRecognizer: SpeciesRecognizer = {
   isReady: () => ready,
   isBusy: () => !!finish,
   keepWarm: () => {
-    if (!ready || finish) return false;
+    if (!ready) return false;
+    if (finish) {
+      // A capture can hand off while a live view is still running.
+      // Cancelling it would destroy the session (the only way to stop a
+      // WASM inference is to terminate the worker), so keep the worker
+      // and arm the idle unload for when the request settles instead.
+      // The photo review then reuses the warm session instead of
+      // paying a full prepare again.
+      warmAfterFinish = true;
+      return true;
+    }
     clearTimeout(idleWarmTimer);
     idleWarmTimer = setTimeout(() => speciesRecognizer.unload(), 8_000);
     return true;
@@ -125,6 +137,11 @@ async function run(
       clearTimeout(timer);
       finish = undefined;
       resolve(r);
+      if (warmAfterFinish) {
+        warmAfterFinish = false;
+        clearTimeout(idleWarmTimer);
+        idleWarmTimer = setTimeout(() => speciesRecognizer.unload(), 8_000);
+      }
     };
     try {
       if (!worker) {

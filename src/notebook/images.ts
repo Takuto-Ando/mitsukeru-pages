@@ -35,21 +35,14 @@ function png(canvas: HTMLCanvasElement) {
   );
 }
 
-export async function composeObservationImages(
+async function drawOwnCanvas(
   scene: Scene,
   strokes: Stroke[],
+  baseImage: HTMLImageElement,
   { unrestrictedDrawing = false }: { unrestrictedDrawing?: boolean } = {},
 ) {
   const height = scene.frameHeight || 400,
     art = scene.artworkOverride || artwork[scene.id];
-  const [baseUrl, answerUrl] = await Promise.all([
-    embedded(art.incomplete!, height),
-    embedded(art.reference || art.answer || art.explanation!, height),
-  ]);
-  const [baseImage, answerImage] = await Promise.all([
-    loadImage(baseUrl),
-    loadImage(answerUrl),
-  ]);
   const regions = drawingRegions(scene);
   const artworkInFront = unrestrictedDrawing && scene.id === "giraffe";
 
@@ -114,6 +107,42 @@ export async function composeObservationImages(
   ownCtx.restore();
   if (artworkInFront) ownCtx.drawImage(baseImage, 0, 0, 600, height);
   ownCtx.restore();
+  return ownCanvas;
+}
+
+/** Compose only the observer's own drawing as a PNG. */
+export async function composeOwnObservationImage(
+  scene: Scene,
+  strokes: Stroke[],
+  { unrestrictedDrawing = false }: { unrestrictedDrawing?: boolean } = {},
+) {
+  const height = scene.frameHeight || 400,
+    art = scene.artworkOverride || artwork[scene.id];
+  const baseImage = await loadImage(await embedded(art.incomplete!, height));
+  return png(
+    await drawOwnCanvas(scene, strokes, baseImage, { unrestrictedDrawing }),
+  );
+}
+
+export async function composeObservationImages(
+  scene: Scene,
+  strokes: Stroke[],
+  { unrestrictedDrawing = false }: { unrestrictedDrawing?: boolean } = {},
+) {
+  const height = scene.frameHeight || 400,
+    art = scene.artworkOverride || artwork[scene.id];
+  const [baseUrl, answerUrl] = await Promise.all([
+    embedded(art.incomplete!, height),
+    embedded(art.reference || art.answer || art.explanation!, height),
+  ]);
+  const [baseImage, answerImage] = await Promise.all([
+    loadImage(baseUrl),
+    loadImage(answerUrl),
+  ]);
+  const regions = drawingRegions(scene);
+  const ownCanvas = await drawOwnCanvas(scene, strokes, baseImage, {
+    unrestrictedDrawing,
+  });
   const ownPng = await png(ownCanvas);
 
   const answerCanvas = document.createElement("canvas");
