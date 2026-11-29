@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeIndexedDb, resetFakeIndexedDb } from "./fakeIndexedDb";
+import { putValue } from "../../src/notebook/database";
+import { observationMetadata } from "../../src/notebook/storage";
 import {
   loadPendingReplicaShares,
   saveReplicaRecord,
 } from "../../src/replica/storage";
 import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
 
-// C3: the share queue flush must not deliver the same sketch twice, neither
-// when flush is re-entered in one tab nor when two tabs flush at once.
+// C3 protects the replica outbox against duplicate sends, both within one
+// tab and across tabs.
 // Two imports of the share module stand in for two tabs: module-level flush
 // state is per tab, while the IndexedDB outbox and its lease are shared.
 const QUEUE = "zooketch-share-queue-v1";
@@ -47,8 +49,7 @@ beforeEach(() => {
     vi.fn((_url: string, init: { body: string }) => {
       fetchCalls.push(JSON.parse(init.body).id as string);
       return new Promise((resolve) => {
-        releaseFetch = () =>
-          resolve({ ok: true, status: 200, type: "basic" });
+        releaseFetch = () => resolve({ ok: true, status: 200, type: "basic" });
       });
     }),
   );
@@ -99,5 +100,115 @@ describe("送信キューの二重処理", () => {
     await expect(flushingA).resolves.toBe(1);
     expect(fetchCalls).toEqual(["rec-1"]);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(0);
+  });
+
+  it("旧ノートの送信待ちは2タブから同じ記録IDでPOSTされ、送信済み履歴は1件になる", async () => {
+    const record = observationMetadata({
+      id: "legacy-rec-1",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      groupId: "giraffe",
+      strokes: [
+        [
+          { x: 10, y: 20 },
+          { x: 12, y: 22 },
+        ],
+      ],
+      outcome: "correct",
+    });
+    await putValue("observations", {
+      ...record,
+      ownPng: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    });
+    localStorage.setItem(
+      QUEUE,
+      JSON.stringify({ pending: [record.id], sent: [] }),
+    );
+
+    let reply!: (response: Response) => void;
+    const inFlight = new Promise<Response>((resolve) => {
+      reply = resolve;
+    });
+    const post = vi.fn((_url: string, _init: RequestInit) => inFlight);
+    vi.stubGlobal("fetch", post);
+    const tabA = await importShare();
+    const tabB = await importShare();
+    const flushing = Promise.all([
+      tabA.flushShareQueue(),
+      tabB.flushShareQueue(),
+    ]);
+
+    try {
+      await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    } finally {
+      reply(new Response(null, { status: 200 }));
+      await flushing;
+    }
+
+    // GAS identifies an already saved PNG by creation time, animal and the
+    // first eight characters of the record ID. Both POSTs carry the same key.
+    const [first, second] = post.mock.calls;
+    expect(first[0]).toBe("https://relay.example/");
+    expect(first[1].method).toBe("POST");
+    expect(JSON.parse(String(first[1].body))).toMatchObject({
+      id: record.id,
+      createdAt: record.createdAt,
+      animalName: record.animalName,
+    });
+    expect(second[0]).toBe(first[0]);
+    expect(second[1].method).toBe("POST");
+    expect(second[1].body).toBe(first[1].body);
+    await expect(flushing).resolves.toEqual([1, 1]);
+    expect(JSON.parse(localStorage.getItem(QUEUE)!)).toEqual({
+      pending: [],
+      sent: [record.id],
+    });
+    await expect(tabB.flushShareQueue()).resolves.toBe(0);
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("本番中継の送信確認", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  });
+
+  it("中継の200では送信待ちを維持し、再送の204で送信済みにする", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
+    vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
+    vi.useFakeTimers();
+    const now = Date.now();
+    const site = new URL("https://zooketch.pages.dev/");
+    vi.stubGlobal("location", site);
+    vi.stubGlobal("window", { setTimeout });
+    const post = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", post);
+    await seedSketch();
+
+    const share = await importShare();
+    expect(share.managedProductionShare).toBe(true);
+    await expect(share.flushShareQueue()).resolves.toBe(0);
+    expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([
+      { id: "rec-1", state: "pending", attempts: 1, retryAt: now + 2_000 },
+    ]);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(post).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(post).toHaveBeenCalledTimes(2);
+    const [first, retry] = post.mock.calls;
+    expect(first).toEqual([
+      "/__zooketch-share",
+      expect.objectContaining({ method: "POST", mode: "same-origin" }),
+    ]);
+    expect(retry[0]).toBe(first[0]);
+    expect(retry[1]?.body).toBe(first[1]?.body);
+    expect(await loadPendingReplicaShares(QUEUE)).toEqual([]);
+    await expect(share.flushShareQueue()).resolves.toBe(0);
+    expect(post).toHaveBeenCalledTimes(2);
   });
 });

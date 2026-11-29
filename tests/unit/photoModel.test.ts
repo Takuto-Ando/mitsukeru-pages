@@ -280,6 +280,24 @@ test("C2: 途中で切れたキャッシュがあっても読み取り時に再�
   expect(await photoModelCached()).toBe(true);
 });
 
+test("F3: 取得済みと判定した途中で切れた写真モデルを初回利用時に修復する", async () => {
+  const { cache, entries } = recoveryCacheStub();
+  const truncatedModel = new ArrayBuffer(15);
+  entries.set(localKey, { body: truncatedModel });
+  const download = vi.fn(async () => fullModelResponse());
+  vi.stubGlobal("fetch", download);
+
+  await downloadPhotoModel();
+  expect(download).not.toHaveBeenCalled();
+  expect(entries.get(localKey)?.body).toBe(truncatedModel);
+
+  expect((await readPhotoModel()).byteLength).toBe(photoModel.bytes);
+  expect(cache.delete).toHaveBeenCalledWith(localKey);
+
+  expect((await readPhotoModel()).byteLength).toBe(photoModel.bytes);
+  expect(download).toHaveBeenCalledTimes(1);
+});
+
 test("C2: 本体を読めないキャッシュはオンラインなら捨てて再取得する", async () => {
   const { cache, entries } = recoveryCacheStub();
   entries.set(localKey, { readError: true });
