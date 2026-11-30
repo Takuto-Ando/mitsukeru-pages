@@ -16,10 +16,16 @@ export function PhotoCelebration({
   return <Celebration message="ステキな写真だね！" onContinue={onContinue} />;
 }
 
-export function SketchCelebration({ onContinue }: { onContinue: () => void }) {
+export function SketchCelebration({
+  message,
+  onContinue,
+}: {
+  message: string;
+  onContinue: () => void;
+}) {
   return (
     <Celebration
-      message="上手に描けたね！"
+      message={message}
       purpose="sketch"
       onContinue={onContinue}
     />

@@ -76,12 +76,6 @@ export function ReplicaPhotoReview({
         (candidate) => candidate.groupId === id && candidate.name === name,
       ),
   );
-  // Batch 13: while the photo is unconfirmed and the picker is closed, the
-  // same candidates are offered directly inside the card's summary frame.
-  // The picker is closed exactly when the search query is empty (it starts
-  // empty and closePicker resets it), so matchingCandidates is unfiltered.
-  const inlineCandidates =
-    !editing && selectionPrompt ? matchingCandidates : [];
   function closePicker() {
     setEditing(false);
     setQuery("");
@@ -254,34 +248,12 @@ export function ReplicaPhotoReview({
             </div>
           )}
         </div>
-        {inlineCandidates.length > 0 ? (
-          <div className="design3-photo-fact">
-            <ul
-              className="replica-photo-fact-candidates"
-              aria-label="写真から見つけた候補"
-            >
-              {inlineCandidates.map(({ groupId, speciesId, name }) => (
-                <li key={speciesId ?? groupId}>
-                  <button
-                    className="photo-picker-candidate"
-                    type="button"
-                    onClick={() => select(groupId, speciesId)}
-                  >
-                    <span>{name}</span>
-                    <span className="photo-picker-candidate-tag">候補</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          (fact || selectionPrompt) && (
-            <ZooCardSummary
-              className={`design3-photo-fact${selectionPrompt ? " replica-photo-selection-prompt" : ""}`}
-              text={fact ?? "写真を見て、動物の名前を選んでください。"}
-              fitLines={!!figmaFlow}
-            />
-          )
+        {(fact || selectionPrompt) && (
+          <ZooCardSummary
+            className={`design3-photo-fact${selectionPrompt ? " replica-photo-selection-prompt" : ""}`}
+            text={fact ?? "写真を見て、動物の名前を選んでください。"}
+            fitLines={!!figmaFlow}
+          />
         )}
       </article>
       {message && (

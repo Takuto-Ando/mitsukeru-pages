@@ -155,22 +155,6 @@
   gap: 8px;
 }
 
-/* Batch 13: candidates offered inside the card's summary frame reuse the
-   picker's candidate buttons; only their row layout lives here. */
-.replica-photo-fact-candidates {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.replica-photo-fact-candidates button {
-  font-weight: 700;
-}
-
 .photo-picker-candidate-tag {
   flex: none;
   padding: 2px 9px;
@@ -190,9 +174,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .design3-photo-card[data-photo-arrival] {
-    --photo-arrival-time: 640ms;
+    --photo-arrival-time: 420ms;
     animation: photo-card-arrive var(--photo-arrival-time)
-      cubic-bezier(0.2, 0.62, 0.28, 1) both;
+      cubic-bezier(0.24, 0.62, 0.32, 1) both;
   }
 
   .design3-photo-card[data-photo-arrival] .photo-preview-wrap {
@@ -234,8 +218,8 @@
       0 50%,
       38% 38%
     );
-    animation: photo-card-spark 470ms calc(var(--photo-arrival-time) + var(--spark-delay, 0ms))
-      ease-out both;
+    opacity: 0;
+    animation: photo-card-spark 400ms ease-out var(--photo-arrival-time) forwards;
   }
 
   .photo-card-sparks i:nth-child(1) {
@@ -250,7 +234,6 @@
     --spark-x: -19px;
     --spark-y: -3px;
     --spark-size: 15px;
-    --spark-delay: 32ms;
   }
   .photo-card-sparks i:nth-child(3) {
     top: 3%;
@@ -265,7 +248,6 @@
     --spark-x: 14px;
     --spark-y: -2px;
     --spark-size: 17px;
-    --spark-delay: 36ms;
   }
   .photo-card-sparks i:nth-child(5) {
     bottom: 21%;
@@ -273,14 +255,12 @@
     --spark-x: -18px;
     --spark-y: 12px;
     --spark-size: 19px;
-    --spark-delay: 50ms;
   }
   .photo-card-sparks i:nth-child(6) {
     bottom: 29%;
     right: -2%;
     --spark-x: 15px;
     --spark-y: 7px;
-    --spark-delay: 54ms;
   }
 
   .photo-card-sparks i:nth-child(even) {
@@ -291,23 +271,16 @@
 @keyframes photo-card-arrive {
   0% {
     opacity: 0;
-    transform: perspective(850px) translate3d(0, 29px, -740px) rotateX(15deg);
+    transform: translateY(23px) scale(0.52);
   }
   18% {
     opacity: 1;
-    transform: perspective(850px) translate3d(0, 14px, -520px) rotateX(10deg);
   }
-  60% {
-    transform: perspective(850px) translate3d(0, -6px, 25px);
-  }
-  70% {
-    transform: translateY(2px) scale(1.025, 0.982);
-  }
-  86% {
-    transform: translateY(-1px);
+  78% {
+    transform: translateY(-2px) scale(1.045);
   }
   100% {
-    transform: none;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -322,8 +295,8 @@
 
 @keyframes photo-card-spark {
   0% {
-    opacity: 0;
-    transform: scale(0.15) rotate(-20deg);
+    opacity: 0.85;
+    transform: scale(0.24) rotate(-20deg);
   }
   32% {
     opacity: 1;

@@ -57,8 +57,28 @@ test("描画3回で完了が有効になり、形が離れていれば同じ画�
 
   await drawGiraffeTongue(page);
   await done.click();
+  await expect(page.locator('[data-purpose="sketch"] p')).toHaveText(
+    "上手に描けたね！",
+  );
   await expect(page.locator(".design3-result")).toBeVisible();
 });
+
+for (const [elapsed, message] of [
+  [0, "すばやく描けたね！"],
+  [26_000, "よく観察できたね！"],
+] as const) {
+  test(`見本の自動判定がない課題の声かけ「${message}」`, async ({ page }) => {
+    await openDrawing(page, "タテガミヤマアラシ");
+    const canvas = page.getByTestId("canvas");
+    for (const x of [20, 35, 50]) await canvas.click({ position: { x, y: 20 } });
+    await page.evaluate((offset) => {
+      const now = performance.now.bind(performance);
+      performance.now = () => now() + offset;
+    }, elapsed);
+    await button(page, "できた！").click();
+    await expect(page.locator('[data-purpose="sketch"] p')).toHaveText(message);
+  });
+}
 
 test("ふりがなを切り替えても描画カードとボタンの位置・大きさが変わらない", async ({
   page,

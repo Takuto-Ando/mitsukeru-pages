@@ -180,7 +180,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     startTrigger.current?.focus({ preventScroll: true });
   }
   const [feedback, setFeedback] = useState<Evaluation>();
-  const [sketchCelebrating, setSketchCelebrating] = useState(false);
+  const [sketchCelebration, setSketchCelebration] = useState<string>();
   const [surveyUrl] = useState(() =>
     tutorialSurveyUrl(
       window.location.search,
@@ -348,15 +348,15 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }, [advanceScreen, legacy, screen, tutorial]);
 
   const showResult = useCallback(() => {
-    setSketchCelebrating(false);
+    setSketchCelebration(undefined);
     setScreen("result");
   }, [setScreen]);
 
   useEffect(() => {
-    if (screen !== "draw" || !sketchCelebrating) return;
+    if (screen !== "draw" || !sketchCelebration) return;
     const timer = window.setTimeout(showResult, 1800);
     return () => window.clearTimeout(timer);
-  }, [screen, sketchCelebrating, showResult]);
+  }, [screen, sketchCelebration, showResult]);
 
   function renderGalleryRecord(entry: ReplicaRecord) {
     if (!mounted.current) return;
@@ -558,7 +558,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     dispatchDrawing({ type: "reset" });
     setDrawingActions(0);
     setFeedback(undefined);
-    setSketchCelebrating(false);
+    setSketchCelebration(undefined);
     setShowHint(false);
     setScreen("draw");
   }
@@ -838,7 +838,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
               )}
               {screen === "draw" && (
                 <>
-                  <div inert={sketchCelebrating ? true : undefined}>
+                  <div inert={!!sketchCelebration}>
                     <ReplicaDraw
                       task={task}
                       observationTools={!legacy}
@@ -860,7 +860,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       }}
                       showHint={showHint}
                       onHint={() => setShowHint(true)}
-                      onDone={() => {
+                      onDone={(drawingMs) => {
                         if (!canFinishDrawing) return;
                         const evaluation = drawingEvaluator.evaluate(
                           task,
@@ -883,14 +883,20 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                         if (legacy) {
                           showResult();
                         } else {
-                          setSketchCelebrating(true);
+                          setSketchCelebration(
+                            evaluation.passed && evaluation.method === "automatic"
+                              ? "上手に描けたね！"
+                              : drawingMs >= 25_000
+                                ? "よく観察できたね！"
+                                : "すばやく描けたね！",
+                          );
                           void finishDrawing(false);
                         }
                       }}
                     />
                   </div>
-                  {sketchCelebrating && (
-                    <SketchCelebration onContinue={showResult} />
+                  {sketchCelebration && (
+                    <SketchCelebration message={sketchCelebration} onContinue={showResult} />
                   )}
                 </>
               )}

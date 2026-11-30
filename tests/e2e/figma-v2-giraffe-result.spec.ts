@@ -371,7 +371,6 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
         const drawing = Array.from(tongue.querySelectorAll<SVGPathElement>("path")).at(-1)!;
         const length = drawing.getTotalLength();
         const tip = drawing.getPointAtLength(length);
-        const middle = drawing.getPointAtLength(length / 2);
         const distance = Math.hypot(tip.x, tip.y);
         const furthest = Array.from({ length: 81 }, (_, index) => {
           const { x, y } = drawing.getPointAtLength(length * index / 80);
@@ -398,7 +397,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
           tip: { x: screenTip.x, y: screenTip.y },
           leaf: { x: leafAt.x, y: leafAt.y },
           rootGap: Math.hypot(root.x - attachedRoot.x, root.y - attachedRoot.y),
-          curl: Math.abs(tip.x * middle.y - tip.y * middle.x) / distance,
+          bendRatio: furthest.arc / distance,
           bendPosition: furthest.along,
           tipGap: Math.hypot(leafAt.x - screenTip.x, leafAt.y - screenTip.y),
           mouthGap: Math.hypot(leafAt.x - mouth.x, leafAt.y - mouth.y),
@@ -458,7 +457,8 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     const raised = await verticalShift();
     expect(raised).toBe(index >= 2 ? [-29, -26][index - 2] : [-15, -20][index]);
     expect(reachable.rootGap).toBeLessThan(0.1);
-    expect(reachable.curl).toBeGreaterThan(home.curl + 15);
+    expect(reachable.bendRatio).toBeGreaterThan(0.1);
+    expect(reachable.bendRatio).toBeLessThan(0.48);
     expect(reachable.leaf.x).toBeCloseTo(home.leaf.x, 2);
     expect(reachable.leaf.y).toBeCloseTo(home.leaf.y, 2);
     expect(reachable.tipGap).toBeLessThan(2);
@@ -470,7 +470,8 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     expect(shaken.tipGap).toBeLessThan(2);
     await seek(start + 1205);
     const curled = await geometry(index, center);
-    expect(curled.bendPosition).toBeGreaterThan(reachable.bendPosition + 0.07);
+    expect(curled.bendRatio).toBeLessThan(0.36);
+    expect(curled.bendPosition).toBeGreaterThan(reachable.bendPosition + 0.035);
     expect(curled.tipGap).toBeLessThan(2);
     if (index === 0)
       await stage.screenshot({ path: testInfo.outputPath("tongue-reach.png") });

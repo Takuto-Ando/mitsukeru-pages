@@ -67,10 +67,10 @@ function biteFor(root: Point, leaf: (typeof leaves)[number], index: number) {
   const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
   const reach = { x: center.x - root.x, y: center.y - root.y - leaf.lift };
   const wobble = [
-    { at: contact, angle: 0, bendAt: 0.36, curl: 0.32, width: 0.9 },
-    { at: contact + 105, angle: 4.5, bendAt: 0.52, curl: 0.34, width: 0.78 },
-    { at: contact + 215, angle: -1.9, bendAt: 0.74, curl: 0.36, width: 0.69 },
-    { at: carry, angle: 0, bendAt: 0.72, curl: 0.3, width: 0.78 },
+    { at: contact, angle: 0, bendAt: 0.35, curl: 0.14, width: 0.9 },
+    { at: contact + 105, angle: 4.5, bendAt: 0.48, curl: 0.16, width: 0.82 },
+    { at: contact + 215, angle: -1.9, bendAt: 0.64, curl: 0.17, width: 0.76 },
+    { at: carry, angle: 0, bendAt: 0.66, curl: 0.14, width: 0.78 },
   ];
   return {
     ...leaf,
@@ -145,12 +145,9 @@ function bendInk(
     points.map(({ x, y }) => {
       const along = (x * chord.x + y * chord.y) / originalLength ** 2;
       const across = (y * chord.x - x * chord.y) / originalLength;
-      // Move the strongest bend along the ink while leaving its endpoints in place.
+      // Shift one continuous curve along the ink without moving its endpoints.
       const t = Math.max(0, Math.min(1, along));
-      const phase =
-        t < bendAt
-          ? (0.5 * t) / bendAt
-          : 0.5 + (0.5 * (t - bendAt)) / (1 - bendAt);
+      const phase = t + 4 * (0.5 - bendAt) * t * (1 - t);
       const bow = Math.sin(Math.PI * phase) ** 2 * bend;
       return {
         x: along * goal.x - axis.y * (across * width + bow),
@@ -181,8 +178,8 @@ function bendStrokes(
             points,
             chord,
             { x: reach.x * 0.65, y: reach.y * 0.55 },
-            Math.hypot(reach.x, reach.y) * 0.19,
-            0.28,
+            Math.hypot(reach.x, reach.y) * 0.10,
+            0.34,
             0.95,
           ),
         ],
@@ -197,7 +194,7 @@ function bendStrokes(
             width,
           ),
         ]),
-        [start + retract, bendInk(points, chord, shorten, 12, 0.79, 0.28)],
+        [start + retract, bendInk(points, chord, shorten, 5, 0.67, 0.28)],
         [start + swallowed, bendInk(points, chord, swallowedAt, 0, 0.5, 0.12)],
         [start + biteDuration, rest],
       );

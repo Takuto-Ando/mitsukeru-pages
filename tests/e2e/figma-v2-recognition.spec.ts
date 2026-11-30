@@ -743,46 +743,34 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   const suggestion = review.getByRole("list", {
     name: "写真から見つけた候補",
   });
-  // 第13弾: 候補は「修正」を開く前からカードの説明枠の中に出て、
-  // そのままタップで選べる。
-  const inlineSuggestion = review
-    .locator(".design3-photo-fact")
-    .getByRole("list", { name: "写真から見つけた候補" });
-  await expect(inlineSuggestion).toBeVisible();
-  const inlineBird = inlineSuggestion.getByRole("button", {
+  const fact = review.locator(".design3-photo-fact");
+  await expect(fact).toHaveText("写真を見て、動物の名前を選んでください。");
+  await expect(suggestion).toHaveCount(0);
+  await expect(button(page, "描いてもらう")).toBeDisabled();
+  await button(page, "修正").click();
+  await expect(
+    review
+      .locator(".replica-photo-picker > :first-child")
+      .getByRole("searchbox", { name: "動物の名前で探す" }),
+  ).toBeVisible();
+  await expect(
+    review.locator(".replica-photo-picker").locator(":scope > :nth-child(2)"),
+  ).toHaveAttribute("aria-label", "写真から見つけた候補");
+  await expect(fact).toHaveText("写真を見て、動物の名前を選んでください。");
+  const suggestedBird = suggestion.getByRole("button", {
     name: "ホオアカトキ 候補",
   });
-  await expect(inlineBird.getByText("候補", { exact: true })).toBeVisible();
-  await expect(button(page, "描いてもらう")).toBeDisabled();
-  if (!photoReferenceOnly) {
-    await inlineBird.click();
-  } else {
-    await button(page, "修正").click();
-    await expect(
-      review
-        .locator(".replica-photo-picker > :first-child")
-        .getByRole("searchbox", { name: "動物の名前で探す" }),
-    ).toBeVisible();
-    await expect(
-      review.locator(".replica-photo-picker").locator(":scope > :nth-child(2)"),
-    ).toHaveAttribute("aria-label", "写真から見つけた候補");
-    const suggestedBird = suggestion.getByRole("button", {
-      name: "ホオアカトキ 候補",
-    });
-    await expect(
-      suggestedBird.getByText("候補", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      suggestedBird.locator(".photo-picker-candidate-tag"),
-    ).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(
-      review.getByRole("list", { name: "動物の一覧" }).getByRole("button", {
-        name: "ホオアカトキ",
-        exact: true,
-      }),
-    ).toHaveCount(0);
-    await suggestedBird.click();
-  }
+  await expect(suggestedBird.getByText("候補", { exact: true })).toBeVisible();
+  await expect(suggestedBird.locator(".photo-picker-candidate-tag")).toHaveCSS(
+    "color", "rgb(255, 255, 255)",
+  );
+  await expect(
+    review.getByRole("list", { name: "動物の一覧" }).getByRole("button", {
+      name: "ホオアカトキ",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await suggestedBird.click();
   await expect(
     review.getByRole("heading", { name: "ホオアカトキ" }),
   ).toBeVisible();

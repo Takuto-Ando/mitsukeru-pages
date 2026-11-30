@@ -37,13 +37,14 @@ export function ReplicaDraw({
   task: ObservationTask;
   showHint: boolean;
   onHint: () => void;
-  onDone: () => void;
+  onDone: (drawingMs: number) => void;
   canComplete: boolean;
   observationTools?: boolean;
   unrestrictedDrawing?: boolean;
 }) {
   const prompt = sketchPresentationFor(task.scene)?.prompt;
   const activeStroke = useRef(false);
+  const firstStrokeAt = useRef<number>(undefined);
   return (
     <section className="design3-draw">
       <SketchCanvas
@@ -55,8 +56,9 @@ export function ReplicaDraw({
         unrestrictedDrawing={unrestrictedDrawing}
         fixedPortrait
         inkBehindArtwork
-        onDrawingActivity={(active) => {
+        onDrawingActivity={(active, tool) => {
           activeStroke.current = active;
+          if (active && tool === "pen") firstStrokeAt.current ??= performance.now();
         }}
         showTarget={showHint}
         missionTitle={
@@ -92,7 +94,9 @@ export function ReplicaDraw({
             <button
               className="drawing-pill draw-complete"
               onClick={() => {
-                if (!activeStroke.current) onDone();
+                if (activeStroke.current) return;
+                const now = performance.now();
+                onDone(now - (firstStrokeAt.current ?? now));
               }}
               disabled={!canComplete}
             >
