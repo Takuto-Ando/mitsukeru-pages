@@ -7,6 +7,7 @@ import { assetPath } from "../content/artwork";
 import { PhotoRecognitionGuide, PhotoSparkle } from "./ChallengeIntro";
 import { Furi } from "../furigana/Furigana";
 import { normalizeAnimalSearch } from "../content/animalNameSearch";
+import "./photo-picker.css";
 
 const speciesName = (choice: Pick<Candidate, "groupId" | "speciesId">) =>
   kyotoSpeciesById.get(choice.speciesId ?? choice.groupId)?.name ??
