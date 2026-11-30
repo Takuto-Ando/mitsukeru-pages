@@ -6,15 +6,13 @@
   .giraffe-result-tongue {
     transform-box: view-box;
     transform-origin: 0 0;
-    animation: giraffe-tongue-chew 600ms ease-in-out 900ms 4 both;
+    animation:
+      giraffe-tongue-prepare 250ms ease-in-out 650ms forwards,
+      giraffe-tongue-bites 5000ms ease-in-out 900ms forwards;
   }
 
   .giraffe-result-leaf {
-    animation: giraffe-leaf-to-mouth 950ms ease-in-out 900ms both;
-  }
-
-  .giraffe-result-leaf[data-bite="3"] {
-    animation-delay: 2100ms;
+    animation: giraffe-leaf-to-mouth 1250ms ease-in-out both;
   }
 
   @keyframes giraffe-branch-arrive {
@@ -28,22 +26,35 @@
     }
   }
 
-  @keyframes giraffe-tongue-chew {
-    0%, 100% { transform: none; }
-    25% { transform: rotate(-2deg) scaleX(1.02); }
-    57% { transform: rotate(2deg) scaleX(0.94); }
+  @keyframes giraffe-tongue-prepare {
+    from { transform: none; }
+    to { transform: scale(0.1); }
+  }
+
+  /* Each 25% is one bite. Reach at 6%, pick at 9%, carry until 19%. */
+  @keyframes giraffe-tongue-bites {
+    0%, 22%, 25%, 47%, 50%, 72%, 75%, 97% { transform: scale(0.1); }
+    6%, 9% { transform: var(--tongue-reach-1); }
+    19%, 21% { transform: var(--tongue-pull-1); }
+    31%, 34% { transform: var(--tongue-reach-2); }
+    44%, 46% { transform: var(--tongue-pull-2); }
+    56%, 59% { transform: var(--tongue-reach-3); }
+    69%, 71% { transform: var(--tongue-pull-3); }
+    81%, 84% { transform: var(--tongue-reach-4); }
+    94%, 96% { transform: var(--tongue-pull-4); }
+    100% { transform: none; }
   }
 
   @keyframes giraffe-leaf-to-mouth {
-    0% {
+    0%, 36% {
       transform: none;
       opacity: 1;
     }
-    30%, 38% {
-      transform: translate(var(--leaf-tip-x), var(--leaf-tip-y));
+    76% {
+      transform: translate(var(--leaf-pull-x), var(--leaf-pull-y));
       opacity: 1;
     }
-    72%, 100% {
+    92%, 100% {
       transform: translate(var(--leaf-mouth-x), var(--leaf-mouth-y));
       opacity: 0;
     }

@@ -25,6 +25,12 @@
   white-space: nowrap;
 }
 
+.replica-app[data-variant="product"]
+  .difficulty-label
+  ruby[data-reading="なんいど"]::after {
+  inset-block-end: calc(100% + 1px);
+}
+
 .difficulty-icons {
   display: flex;
   flex: 0 0 47%;

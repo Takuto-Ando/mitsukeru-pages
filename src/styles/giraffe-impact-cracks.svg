@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <path id="cracks" d="
+      M49 49 L39 42 31 29 17 21 12 8
+      M39 42 L26 43 15 51 3 53
+      M31 29 L31 19 26 11
+      M49 49 L50 36 63 26 67 11 78 3
+      M63 26 L77 28 88 21 97 21
+      M50 36 L46 28 47 20
+      M49 49 L59 47 73 55 86 55 98 67
+      M73 55 L76 65 83 71 84 81
+      M49 49 L55 60 52 71 60 82 63 97
+      M52 71 L43 80 42 90
+      M49 49 L40 57 33 61 28 75 16 87 13 98
+      M33 61 L23 62 13 68
+      M28 75 L33 84 31 94
+      M40 57 L43 65 52 71
+      M55 60 L65 66 76 65
+      M59 47 L64 38 63 26" />
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <use href="#cracks" stroke="#fff9e8" stroke-opacity=".86" stroke-width="1.65" />
+    <use href="#cracks" stroke="#5b483c" stroke-opacity=".87" stroke-width=".72" />
+  </g>
+</svg>

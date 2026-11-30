@@ -70,7 +70,7 @@ test("長いスケッチ見出しも位置を保ち、難易度と並んで一�
     .toEqual({ fits: true, anchored: true, singleLine: true });
 });
 
-test("ふつうの舌はキリンの下に描けて、根元を動かさず4回かむ", async ({
+test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ運ぶ", async ({
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -243,8 +243,8 @@ test("ふつうの舌はキリンの下に描けて、根元を動かさず4回�
   ).toBeVisible();
 
   const effect = page.getByTestId("giraffe-leaf-bite");
-  const firstLeaf = effect.locator(".giraffe-result-leaf").nth(0);
-  const secondLeaf = effect.locator(".giraffe-result-leaf").nth(1);
+  const leaves = effect.locator(".giraffe-result-leaf");
+  await expect(leaves).toHaveCount(4);
   await expect(effect).toBeVisible();
   const resultCard = page.locator(".design3-result .sketch-result-card");
   const title = resultCard.getByRole("heading", {
@@ -255,6 +255,14 @@ test("ふつうの舌はキリンの下に描けて、根元を動かさず4回�
   await expect(title.locator(":scope > span")).toHaveCSS("transform", "none");
   const difficulty = resultCard.getByRole("img", { name: "難易度 2 / 3" });
   await expect(difficulty).toBeVisible();
+  const difficultyReading = difficulty.locator('ruby[data-reading="なんいど"]');
+  await expect(difficultyReading).toHaveCount(1);
+  const readingGap = await difficultyReading.evaluate(
+    (ruby) =>
+      parseFloat(getComputedStyle(ruby, "::after").insetBlockEnd) -
+      (ruby as HTMLElement).offsetHeight,
+  );
+  expect(readingGap).toBeGreaterThan(0);
   const difficultyBounds = (await difficulty.boundingBox())!;
   expect(difficultyBounds.width).toBeCloseTo(153.06, 1);
   expect(difficultyBounds.height).toBeCloseTo(32.93, 1);
@@ -307,11 +315,14 @@ test("ふつうの舌はキリンの下に描けて、根元を動かさず4回�
       [107, 92, 122, 255],
       [173, 130, 83, 255],
     ]);
-  await expect(firstLeaf).toHaveAttribute("href", /giraffe-result-leaf\.svg$/);
-  await expect(secondLeaf).toHaveAttribute(
-    "href",
-    /giraffe-result-leaf-2\.svg$/,
-  );
+  for (const [index, asset] of [
+    "giraffe-result-leaf.svg",
+    "giraffe-result-leaf-2.svg",
+    "giraffe-result-leaf-3.svg",
+    "giraffe-result-leaf-4.svg",
+  ].entries()) {
+    await expect(leaves.nth(index)).toHaveAttribute("href", new RegExp(`${asset}$`));
+  }
   await expect(
     effect.locator(".giraffe-result-branch image").first(),
   ).toHaveAttribute("href", /giraffe-result-branch\.svg$/);
@@ -342,44 +353,81 @@ test("ふつうの舌はキリンの下に描けて、根元を動かさず4回�
     ),
   ).toMatch(/giraffe\.svg$/);
 
-  const animatedOrigin = () =>
-    tongue.evaluate((element) => {
-      const matrix = (element as SVGGraphicsElement).getCTM()!;
-      const { x, y } = new DOMPoint(0, 0).matrixTransform(matrix);
-      return { x, y };
-    });
   const isAtRest = (part: typeof tongue) =>
     part.evaluate(
       (element) => new DOMMatrix(getComputedStyle(element).transform).isIdentity,
     );
+  const geometry = (bite: number, center: { x: number; y: number }) =>
+    effect.evaluate((element, { bite, center }) => {
+      const tongue = element.querySelector<SVGGraphicsElement>(
+        ".giraffe-result-tongue",
+      )!;
+      const leaf = element.querySelectorAll<SVGGraphicsElement>(
+        ".giraffe-result-leaf",
+      )[bite];
+      const drawing = tongue.querySelector<SVGPolylineElement>("polyline")!;
+      const drawnPoints = Array.from(
+        { length: drawing.points.numberOfItems },
+        (_, index) => drawing.points.getItem(index),
+      ).filter((point) => point.y <= 348);
+      const tip = drawnPoints.reduce((right, point) => (point.x > right.x ? point : right));
+      const screenTip = new DOMPoint(tip.x, tip.y).matrixTransform(drawing.getScreenCTM()!);
+      const leafAt = new DOMPoint(center.x, center.y).matrixTransform(leaf.getScreenCTM()!);
+      const root = new DOMPoint(0, 0).matrixTransform(tongue.getScreenCTM()!);
+      const mouth = new DOMPoint(326, 305).matrixTransform(leaf.ownerSVGElement!.getScreenCTM()!);
+      return {
+        root: { x: root.x, y: root.y },
+        tip: { x: screenTip.x, y: screenTip.y },
+        leaf: { x: leafAt.x, y: leafAt.y },
+        tipGap: Math.hypot(leafAt.x - screenTip.x, leafAt.y - screenTip.y),
+        mouthGap: Math.hypot(leafAt.x - mouth.x, leafAt.y - mouth.y),
+      };
+    }, { bite, center });
+  await expect(resultCard.locator(".comparison-overlay")).toHaveCSS("opacity", "1");
   await seek(500);
   expect(await isAtRest(branch)).toBe(false);
   expect(await isAtRest(tongue)).toBe(true);
-  const restingRoot = await animatedOrigin();
-  await expect(tongue).toHaveCSS("animation-iteration-count", "4");
-  for (const time of [1050, 1650, 2250, 2850]) {
-    await seek(time);
+  // The four positions are measured in the original branch artwork.
+  const bites = [
+    { start: 900, center: { x: 507.456, y: 239.966 } },
+    { start: 2150, center: { x: 533.976, y: 222.83 } },
+    { start: 3400, center: { x: 501.472, y: 182.888 } },
+    { start: 4650, center: { x: 540.912, y: 185.408 } },
+  ];
+  for (const [index, { start, center }] of bites.entries()) {
+    const leaf = leaves.nth(index);
+    await seek(start - 10);
+    const home = await geometry(index, center);
+    await seek(start + 330);
+    const reachable = await geometry(index, center);
     expect(await isAtRest(branch)).toBe(true);
-    expect(await isAtRest(tongue)).toBe(false);
-    const currentRoot = await animatedOrigin();
-    expect(currentRoot.x).toBeCloseTo(restingRoot.x, 3);
-    expect(currentRoot.y).toBeCloseTo(restingRoot.y, 3);
+    expect(reachable.root.x).toBeCloseTo(home.root.x, 3);
+    expect(reachable.root.y).toBeCloseTo(home.root.y, 3);
+    expect(reachable.leaf.x).toBeCloseTo(home.leaf.x, 2);
+    expect(reachable.leaf.y).toBeCloseTo(home.leaf.y, 2);
+    expect(reachable.tipGap).toBeLessThan(2);
+    expect(home.tipGap).toBeGreaterThan(10);
+    if (index === 0)
+      await stage.screenshot({ path: testInfo.outputPath("tongue-reach.png") });
+
+    await seek(start + 675);
+    const retracting = await geometry(index, center);
+    expect(retracting.tipGap).toBeLessThan(2);
+    expect(retracting.mouthGap).toBeLessThan(home.mouthGap - 6);
+    if (index === 0)
+      await stage.screenshot({ path: testInfo.outputPath("tongue-feeding.png") });
+
+    await seek(start + 1160);
+    await expect(leaf).toHaveCSS("opacity", "0");
+    expect((await geometry(index, center)).mouthGap).toBeLessThan(2);
+    if (index < bites.length - 1) await expect(leaves.nth(index + 1)).toHaveCSS("opacity", "1");
   }
-  await seek(1240);
-  expect(await isAtRest(firstLeaf)).toBe(false);
-  expect(await isAtRest(secondLeaf)).toBe(true);
-  await stage.screenshot({ path: testInfo.outputPath("tongue-feeding.png") });
-  await seek(2400);
-  await expect(firstLeaf).toHaveCSS("opacity", "0");
-  expect(await isAtRest(secondLeaf)).toBe(false);
-  await seek(3300);
-  await expect(secondLeaf).toHaveCSS("opacity", "0");
+  await seek(5900);
   expect(await isAtRest(tongue)).toBe(true);
   await expect(drawing).toHaveAttribute("points", points!);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(firstLeaf).toHaveCSS("opacity", "1");
-  await expect(secondLeaf).toHaveCSS("opacity", "1");
+  for (const leaf of await leaves.all()) await expect(leaf).toHaveCSS("opacity", "1");
   expect(await isAtRest(tongue)).toBe(true);
   await expect(drawing).toHaveAttribute("points", points!);
 });
@@ -538,16 +586,13 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   const stage = result.locator(".comparison-stage");
   const frameAt = (time: number) =>
     stage.evaluate(async (element, milliseconds) => {
-      const names = [
-        "charge-scene",
-        "giraffe-charge-smear",
-        "giraffe-charge-lines",
-        "giraffe-charge-impact",
-      ];
       const animations = element
         .getAnimations({ subtree: true })
-        .filter((animation) => animation instanceof CSSAnimation &&
-          names.includes(animation.animationName),
+        .filter(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            (animation.animationName === "charge-scene" ||
+              animation.animationName.startsWith("giraffe-charge-")),
         );
       for (const animation of animations) animation.pause();
       await Promise.all(animations.map((animation) => animation.ready));
@@ -557,45 +602,69 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
       const art = scene.querySelector<SVGGraphicsElement>('[data-testid="animal-background"] image')!;
       const ink = scene.querySelector<SVGGraphicsElement>('[data-testid="user-lines"] polyline')!;
       const box = scene.ownerSVGElement!.viewBox.baseVal;
-      const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)
-        .matrixTransform(scene.getCTM()!);
+      const midX = box.x + box.width / 2;
+      const center = new DOMPoint(midX, box.y + box.height / 2).matrixTransform(
+        scene.getCTM()!,
+      );
+      // The original illustration is opaque at y=350 down the neck's center.
+      const neckEnd = new DOMPoint(midX, 350).matrixTransform(scene.getCTM()!);
+      const cardEnd = new DOMPoint(midX, box.y + box.height).matrixTransform(
+        scene.ownerSVGElement!.getCTM()!,
+      );
       const style = getComputedStyle(scene);
       const matrix = new DOMMatrix(style.transform);
+      const impact = getComputedStyle(element, "::after");
       return {
         count: animations.length,
         art: art.getCTM()!.toString(),
         ink: ink.getCTM()!.toString(),
         center: { x: center.x, y: center.y },
+        neckBleed: neckEnd.y - cardEnd.y,
         scale: matrix.a,
         angle: matrix.b,
         blur: style.filter,
         lines: Number(getComputedStyle(element, "::before").opacity),
-        impact: Number(getComputedStyle(element, "::after").opacity),
+        impact: Number(impact.opacity),
+        impactArt: impact.backgroundImage,
+        impactSize: impact.backgroundSize,
       };
     }, time);
   await expect(result.locator(".comparison-overlay")).toHaveCSS("opacity", "1");
   const resting = await frameAt(0);
   expect(resting.count).toBe(4);
-  const pullingBack = await frameAt(1100);
-  const anticipation = await frameAt(1540);
-  expect(pullingBack.scale).toBeCloseTo(0.81, 2);
-  expect(anticipation.scale).toBeCloseTo(pullingBack.scale, 2);
-  await stage.screenshot({ path: testInfo.outputPath("horns-ready.png") });
+  expect(resting.impact).toBe(0);
+  const charges = [
+    { pull: 1100, hold: 1426, launch: 1509, hit: 1580, size: "35% 35%", scale: 0.81 },
+    { pull: 2650, hold: 2944, launch: 3027, hit: 3100, size: "94% 94%", scale: 0.78 },
+  ];
+  for (const [index, charge] of charges.entries()) {
+    const pullingBack = await frameAt(charge.pull);
+    const anticipation = await frameAt(charge.hold);
+    expect(pullingBack.scale).toBeCloseTo(charge.scale, 2);
+    expect(anticipation.scale).toBeCloseTo(pullingBack.scale, 2);
+    expect(pullingBack.neckBleed).toBeGreaterThan(0);
+    expect(anticipation.neckBleed).toBeGreaterThan(0);
+    if (index === 0)
+      await stage.screenshot({ path: testInfo.outputPath("horns-ready.png") });
 
-  const launch = await frameAt(1610);
-  expect(launch.scale).toBeGreaterThan(resting.scale);
-  expect(launch.blur).toMatch(/blur/);
-  expect(launch.lines).toBeGreaterThan(0.2);
-  const collision = await frameAt(1680);
-  expect(collision.scale).toBeGreaterThan(1.5);
-  expect(collision.angle).toBeCloseTo(0, 4);
-  expect(collision.center.x).toBeCloseTo(resting.center.x, 2);
-  expect(collision.center.y).toBeCloseTo(resting.center.y, 2);
-  expect(collision.art).toBe(collision.ink);
-  expect(collision.impact).toBeGreaterThan(0.8);
-  await stage.screenshot({ path: testInfo.outputPath("horns-charge.png") });
+    const launch = await frameAt(charge.launch);
+    expect(launch.scale).toBeGreaterThan(resting.scale);
+    expect(launch.blur).toMatch(/blur/);
+    expect(launch.lines).toBeGreaterThan(0.2);
 
-  const settled = await frameAt(2800);
+    const collision = await frameAt(charge.hit);
+    expect(collision.scale).toBeGreaterThan(1.5);
+    expect(collision.angle).toBeCloseTo(0, 4);
+    expect(collision.center.x).toBeCloseTo(resting.center.x, 2);
+    expect(collision.center.y).toBeCloseTo(resting.center.y, 2);
+    expect(collision.art).toBe(collision.ink);
+    expect(collision.impact).toBeGreaterThan(0.8);
+    expect(collision.impactArt).toMatch(/^url\(/);
+    expect(collision.impactSize).toBe(charge.size);
+    await stage.screenshot({ path: testInfo.outputPath(`horns-charge-${index + 1}.png`) });
+  }
+
+  const settled = await frameAt(4600);
   expect(settled.scale).toBeCloseTo(1, 3);
   expect(settled.impact).toBe(0);
   await stage.screenshot({ path: testInfo.outputPath("horns-result.png") });
