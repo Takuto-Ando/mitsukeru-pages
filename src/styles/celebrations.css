@@ -199,6 +199,8 @@
   }
 
   .comparison-stage:has(> .comparison-overlay > .charge-scene)::after {
+    /* Keep the crack's center near the horns at both impact sizes. */
+    inset: -27% 0 27%;
     background: url("./giraffe-impact-cracks.svg") center no-repeat;
     animation: giraffe-charge-impact var(--charge-duration) linear both;
   }
@@ -251,11 +253,5 @@
     34%, 90% { opacity: 1; }
     0%, 66.9% { background-size: 35% 35%; }
     67%, 100% { background-size: 94% 94%; }
-    0%, 33.9%, 42%, 66.9%, 76%, 100% { box-shadow: none; }
-    34%, 67% {
-      box-shadow:
-        inset 0 0 0 3px rgb(230 151 73 / 58%),
-        inset 0 0 22px rgb(230 151 73 / 42%);
-    }
   }
 }

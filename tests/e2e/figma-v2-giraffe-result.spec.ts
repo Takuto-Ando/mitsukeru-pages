@@ -389,16 +389,22 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   expect(await isAtRest(tongue)).toBe(true);
   // The four positions are measured in the original branch artwork.
   const bites = [
-    { start: 900, center: { x: 507.456, y: 239.966 } },
-    { start: 2150, center: { x: 533.976, y: 222.83 } },
-    { start: 3400, center: { x: 501.472, y: 182.888 } },
-    { start: 4650, center: { x: 540.912, y: 185.408 } },
+    { start: 1650, center: { x: 507.456, y: 239.966 } },
+    { start: 3900, center: { x: 533.976, y: 222.83 } },
+    { start: 6150, center: { x: 501.472, y: 182.888 } },
+    { start: 8400, center: { x: 540.912, y: 185.408 } },
   ];
+  await seek(650);
+  const falling = await geometry(3, bites[3].center);
+  await seek(1450);
+  const landed = await geometry(3, bites[3].center);
+  expect(falling.leaf.y).toBeLessThan(landed.leaf.y - 20);
   for (const [index, { start, center }] of bites.entries()) {
     const leaf = leaves.nth(index);
     await seek(start - 10);
+    expect(await isAtRest(tongue)).toBe(true);
     const home = await geometry(index, center);
-    await seek(start + 330);
+    await seek(start + 1100);
     const reachable = await geometry(index, center);
     expect(await isAtRest(branch)).toBe(true);
     expect(reachable.root.x).toBeCloseTo(home.root.x, 3);
@@ -410,19 +416,19 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     if (index === 0)
       await stage.screenshot({ path: testInfo.outputPath("tongue-reach.png") });
 
-    await seek(start + 675);
+    await seek(start + 1590);
     const retracting = await geometry(index, center);
     expect(retracting.tipGap).toBeLessThan(2);
     expect(retracting.mouthGap).toBeLessThan(home.mouthGap - 6);
     if (index === 0)
       await stage.screenshot({ path: testInfo.outputPath("tongue-feeding.png") });
 
-    await seek(start + 1160);
+    await seek(start + 2170);
     await expect(leaf).toHaveCSS("opacity", "0");
     expect((await geometry(index, center)).mouthGap).toBeLessThan(2);
     if (index < bites.length - 1) await expect(leaves.nth(index + 1)).toHaveCSS("opacity", "1");
   }
-  await seek(5900);
+  await seek(10650);
   expect(await isAtRest(tongue)).toBe(true);
   await expect(drawing).toHaveAttribute("points", points!);
 
@@ -627,6 +633,7 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
         impact: Number(impact.opacity),
         impactArt: impact.backgroundImage,
         impactSize: impact.backgroundSize,
+        impactTop: parseFloat(impact.top) / element.clientHeight,
       };
     }, time);
   await expect(result.locator(".comparison-overlay")).toHaveCSS("opacity", "1");
@@ -661,6 +668,27 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
     expect(collision.impact).toBeGreaterThan(0.8);
     expect(collision.impactArt).toMatch(/^url\(/);
     expect(collision.impactSize).toBe(charge.size);
+    expect(collision.impactTop).toBeCloseTo(-0.27, 2);
+    if (index === 0) {
+      const isGray = await page.evaluate(async (background) => {
+        const crack = new Image();
+        crack.src = background.slice(5, -2);
+        await crack.decode();
+        const surface = document.createElement("canvas");
+        surface.width = surface.height = 100;
+        const context = surface.getContext("2d")!;
+        context.drawImage(crack, 0, 0, 100, 100);
+        const { data } = context.getImageData(0, 0, 100, 100);
+        let drawn = false;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 128) continue;
+          drawn = true;
+          if (data[i] !== data[i + 1] || data[i] !== data[i + 2]) return false;
+        }
+        return drawn;
+      }, collision.impactArt);
+      expect(isGray).toBe(true);
+    }
     await stage.screenshot({ path: testInfo.outputPath(`horns-charge-${index + 1}.png`) });
   }
 

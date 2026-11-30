@@ -7,8 +7,8 @@ import "./giraffe-leaf-bite.css";
 const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
 const mouth = { x: 326, y: 305 };
 const jawBottom = 348;
-const firstBiteAt = 900;
-const biteDuration = 1250;
+const firstBiteAt = 1650;
+const biteDuration = 2250;
 const leaves = [
   { asset: "giraffe-result-leaf.svg", x: 49.6, y: 184.1 },
   { asset: "giraffe-result-leaf-2.svg", x: 69.1, y: 170.5 },
@@ -83,12 +83,16 @@ export function GiraffeLeafBite({
 }) {
   const mouthClip = useId();
   const bites = leaves.map((leaf, index) => biteMotion({ root, tip }, leaf, index));
-  const tongueStyle = Object.fromEntries(
-    bites.flatMap(({ reach, pull }, index) => [
-      [`--tongue-reach-${index + 1}`, reach],
-      [`--tongue-pull-${index + 1}`, pull],
-    ]),
-  ) as CSSProperties;
+  const tongueStyle = {
+    "--giraffe-first-bite": `${firstBiteAt}ms`,
+    "--giraffe-bite-duration": `${biteDuration}ms`,
+    ...Object.fromEntries(
+      bites.flatMap(({ reach, pull }, index) => [
+        [`--tongue-reach-${index + 1}`, reach],
+        [`--tongue-pull-${index + 1}`, pull],
+      ]),
+    ),
+  } as CSSProperties;
   return (
     <g data-testid="giraffe-leaf-bite" style={tongueStyle}>
       <defs>
@@ -119,15 +123,20 @@ export function GiraffeLeafBite({
           preserveAspectRatio="none"
         />
         {bites.map((bite, index) => (
-          <image
+          <g
             key={bite.asset}
-            className="giraffe-result-leaf"
-            data-bite={index + 1}
-            style={bite.leafStyle}
-            href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
-            {...branch}
-            preserveAspectRatio="none"
-          />
+            className="giraffe-leaf-entry"
+            style={{ animationDelay: `${index * 90}ms` }}
+          >
+            <image
+              className="giraffe-result-leaf"
+              data-bite={index + 1}
+              style={bite.leafStyle}
+              href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
+              {...branch}
+              preserveAspectRatio="none"
+            />
+          </g>
         ))}
       </g>
     </g>
