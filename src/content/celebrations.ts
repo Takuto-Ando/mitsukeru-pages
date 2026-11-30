@@ -8,7 +8,8 @@ export type CelebrationKind =
   | "wiggle" // 小刻みにふるえる（耳・角・お尻）
   | "bounce" // 跳ねる・叩く（ひづめ・爪）
   | "bob" // 上下に浮き沈み（水面の鼻）
-  | "pulse"; // ふくらむ（模様・ふくらみ）
+  | "pulse" // ふくらむ（模様・ふくらみ）
+  | "charge"; // 描いた角ごと、画面手前に突進する
 
 export type Celebration = { kind: CelebrationKind; caption: string };
 
@@ -39,7 +40,10 @@ const table: Record<string, Celebration> = {
   "meerkat-claws": { kind: "bounce", caption: "描いた爪が、ホリホリ！" },
   tapir: { kind: "sway", caption: "描いた鼻が、ゆらゆら！" },
   hyrax: { kind: "wiggle", caption: "描いたところが、ピクピク！" },
-  "giraffe-horns": { kind: "wiggle", caption: "描いた角が、ピクピク！" },
+  "giraffe-horns": {
+    kind: "charge",
+    caption: "描いた角で、ツノ突きの ケンカ！",
+  },
   "hippo-skin": { kind: "pulse", caption: "描いた皮膚が、つやつや！" },
   "bush-dog": { kind: "pulse", caption: "描いたところが、ゆらゆら！" },
   "macaque-face": { kind: "pulse", caption: "描いた顔の模様が、ゆらゆら！" },

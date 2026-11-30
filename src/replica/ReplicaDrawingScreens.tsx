@@ -49,7 +49,7 @@ export function ReplicaDraw({
         key={task.id}
         {...drawing}
         scene={task.scene}
-        initialPenColors={penColorsFor(task.groupId)}
+        initialPenColors={penColorsFor(task.groupId, task.id)}
         observationTools={observationTools}
         unrestrictedDrawing={unrestrictedDrawing}
         fixedPortrait

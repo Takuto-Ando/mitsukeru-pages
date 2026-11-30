@@ -81,11 +81,17 @@ const colors: Record<string, PenColors> = {
   tapir: ["#554d51", "#86777c"],
 };
 
+// Some tasks share a group's palette but use their own figma pen colors.
+const taskColors: Record<string, PenColors> = {
+  "giraffe-horns": ["#ad8253", "#936539"],
+};
+
 const draftColors = new Map(
   kyotoDrafts.map(({ groupId, draft }) => [groupId, draft.color]),
 );
 
-export function penColorsFor(groupId: string): PenColors {
+export function penColorsFor(groupId: string, taskId?: string): PenColors {
+  if (taskId && taskColors[taskId]) return taskColors[taskId];
   const draft = draftColors.get(groupId);
   return colors[groupId] ?? (draft ? [draft, neutral[0]] : neutral);
 }

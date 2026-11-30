@@ -16,6 +16,7 @@ const KINDS: CelebrationKind[] = [
   "bounce",
   "bob",
   "pulse",
+  "charge",
 ];
 
 test("全課題にアニメーションの割り当てがある（キリンの舌は専用）", () => {

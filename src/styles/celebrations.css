@@ -213,3 +213,18 @@
     93% { transform: var(--tongue-tuck-second); }
   }
 }
+
+/* Horns: the whole scene leans in, then charges toward the viewer. */
+@media (prefers-reduced-motion: no-preference) {
+  .charge-scene {
+    transform-box: view-box;
+    transform-origin: 50% 100%;
+    animation: charge-scene 2.8s ease-in-out both;
+  }
+
+  @keyframes charge-scene {
+    0%, 100% { transform: none; }
+    30% { transform: rotate(-3deg) scale(1.04); }
+    68%, 84% { transform: scale(1.5); }
+  }
+}

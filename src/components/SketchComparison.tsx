@@ -216,102 +216,113 @@ export function SketchComparison({
                 />
               </clipPath>
             </defs>
-            {!images && !giraffeInFront && (
-              <SceneBase scene={scene} completed />
-            )}
             <g
-              clipPath={mode === "slider" ? `url(#${left})` : undefined}
-              visibility={mode === "answer" ? "hidden" : "visible"}
-              data-testid="comparison-left"
-            >
-              {images ? (
-                <image href={images.own} width="600" height={height} />
-              ) : (
-                !giraffeInFront && <SceneBase scene={scene} completed />
-              )}
-            </g>
-            <motion.g
-              data-testid="answer-shape"
-              data-answer-kind={
-                art.reference || images ? "complete-animal" : "legacy"
+              className={
+                drawingMotion === "charge" ? "charge-scene" : undefined
               }
-              clipPath={mode === "slider" ? `url(#${right})` : undefined}
-              visibility={mode === "drawing" ? "hidden" : "visible"}
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: mode === "drawing" ? 0 : 1 }}
-              transition={{ duration: reduce ? 0 : 0.8 }}
             >
-              {images ? (
-                <image href={images.answer} width="600" height={height} />
-              ) : art.reference ? (
-                <image
-                  href={assetPath(art.reference)}
-                  width="600"
-                  height={height}
-                  preserveAspectRatio="none"
-                />
-              ) : (
-                <g clipPath={`url(#${clip})`}>
+              {!images && !giraffeInFront && (
+                <SceneBase scene={scene} completed />
+              )}
+              <g
+                clipPath={mode === "slider" ? `url(#${left})` : undefined}
+                visibility={mode === "answer" ? "hidden" : "visible"}
+                data-testid="comparison-left"
+              >
+                {images ? (
+                  <image href={images.own} width="600" height={height} />
+                ) : (
+                  !giraffeInFront && <SceneBase scene={scene} completed />
+                )}
+              </g>
+              <motion.g
+                data-testid="answer-shape"
+                data-answer-kind={
+                  art.reference || images ? "complete-animal" : "legacy"
+                }
+                clipPath={mode === "slider" ? `url(#${right})` : undefined}
+                visibility={mode === "drawing" ? "hidden" : "visible"}
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: mode === "drawing" ? 0 : 1 }}
+                transition={{ duration: reduce ? 0 : 0.8 }}
+              >
+                {images ? (
+                  <image href={images.answer} width="600" height={height} />
+                ) : art.reference ? (
                   <image
-                    href={assetPath(art.answer || art.explanation!)}
+                    href={assetPath(art.reference)}
                     width="600"
                     height={height}
+                    preserveAspectRatio="none"
                   />
-                </g>
-              )}
-            </motion.g>
-            {giraffeTip ? (
-              <>
-                {outside.length > 0 && (
-                  <g data-testid="untargeted-lines">
-                    <UserSketchLines
-                      strokes={outside}
+                ) : (
+                  <g clipPath={`url(#${clip})`}>
+                    <image
+                      href={assetPath(art.answer || art.explanation!)}
+                      width="600"
                       height={height}
-                      replayKey={replayKey}
                     />
                   </g>
                 )}
-                <GiraffeLeafBite tip={giraffeTip}>
-                  <g clipPath={userClip} data-testid="user-lines">
-                    <UserSketchLines
-                      strokes={target}
-                      height={height}
-                      replayKey={replayKey}
-                    />
-                  </g>
-                </GiraffeLeafBite>
-              </>
-            ) : (
-              <g clipPath={mode === "slider" ? `url(#${left})` : undefined}>
-                <g clipPath={userClip}>
-                  <motion.g
-                    data-testid="user-lines"
-                    visibility={mode === "answer" ? "hidden" : "visible"}
-                    animate={{ opacity: mode === "answer" ? 0 : 1 }}
-                    transition={{ duration: reduce ? 0 : 0.2 }}
-                  >
-                    {drawingMotion && drawingPivot && !giraffeInFront ? (
-                      <g
-                        transform={`translate(${drawingPivot.x} ${drawingPivot.y})`}
-                      >
+              </motion.g>
+              {giraffeTip ? (
+                <>
+                  {outside.length > 0 && (
+                    <g data-testid="untargeted-lines">
+                      <UserSketchLines
+                        strokes={outside}
+                        height={height}
+                        replayKey={replayKey}
+                      />
+                    </g>
+                  )}
+                  <GiraffeLeafBite tip={giraffeTip}>
+                    <g clipPath={userClip} data-testid="user-lines">
+                      <UserSketchLines
+                        strokes={target}
+                        height={height}
+                        replayKey={replayKey}
+                      />
+                    </g>
+                  </GiraffeLeafBite>
+                </>
+              ) : (
+                <g clipPath={mode === "slider" ? `url(#${left})` : undefined}>
+                  <g clipPath={userClip}>
+                    <motion.g
+                      data-testid="user-lines"
+                      visibility={mode === "answer" ? "hidden" : "visible"}
+                      animate={{ opacity: mode === "answer" ? 0 : 1 }}
+                      transition={{ duration: reduce ? 0 : 0.2 }}
+                    >
+                      {drawingMotion &&
+                      drawingMotion !== "charge" &&
+                      drawingPivot &&
+                      !giraffeInFront ? (
                         <g
-                          className={`feature-lines feature-anim-${drawingMotion} comparison-drawing-motion`}
+                          transform={`translate(${drawingPivot.x} ${drawingPivot.y})`}
                         >
                           <g
-                            transform={`translate(${-drawingPivot.x} ${-drawingPivot.y})`}
+                            className={`feature-lines feature-anim-${drawingMotion} comparison-drawing-motion`}
                           >
-                            {userLines}
+                            <g
+                              transform={`translate(${-drawingPivot.x} ${-drawingPivot.y})`}
+                            >
+                              {userLines}
+                            </g>
                           </g>
                         </g>
-                      </g>
-                    ) : (
-                      userLines
-                    )}
-                  </motion.g>
+                      ) : (
+                        userLines
+                      )}
+                    </motion.g>
+                  </g>
                 </g>
-              </g>
-            )}
-            {giraffeInFront && <SceneBase scene={scene} completed foreground />}
+              )}
+              {giraffeInFront && (
+                <SceneBase scene={scene} completed foreground />
+              )}
+            </g>
           </motion.svg>
           {mode === "slider" && (
             <div

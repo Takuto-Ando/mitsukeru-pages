@@ -217,7 +217,7 @@ function SketchReplay({
   const strokes = useMemo(() => {
     if (!entry.strokes || !task) return;
     const copied = entry.strokes.map((stroke) => [...stroke]);
-    const color = penColorsFor(task.groupId)[0];
+    const color = penColorsFor(task.groupId, task.id)[0];
     applyStyles(
       copied,
       entry.strokeStyles ?? copied.map(() => ({ color, width: 7 })),

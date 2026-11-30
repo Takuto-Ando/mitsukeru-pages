@@ -46,11 +46,13 @@ export function FeatureCelebration({
     "--fx": `${origin.x}px`,
     "--fy": `${origin.y}px`,
   } as CSSProperties;
+  // The charge moves the whole scene (body and drawn horns) toward the viewer.
+  const charging = celebration.kind === "charge";
   return (
     <div className="feature-party" data-testid="feature-celebration">
       <svg
         key={run}
-        className="feature-party-stage"
+        className={`feature-party-stage${charging ? " charge-scene" : ""}`}
         viewBox={`0 0 600 ${height}`}
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -58,7 +60,7 @@ export function FeatureCelebration({
       >
         <SceneBase scene={scene} completed />
         <g
-          className={`feature-lines feature-anim-${celebration.kind}`}
+          className={charging ? undefined : `feature-lines feature-anim-${celebration.kind}`}
           style={motionStyle}
         >
           <SketchLines strokes={lines} />

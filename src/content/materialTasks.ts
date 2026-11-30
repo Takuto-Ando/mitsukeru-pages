@@ -212,9 +212,9 @@ export const materialTasks: MaterialTask[] = [
     answerPath:
       "M174 112L161 77Q158 61 170 61Q184 61 180 77L187 111M241 108L246 66Q245 53 256 53Q267 54 263 69L258 112",
     explanation: {
-      name: "毛におおわれた角",
-      form: "キリンの頭には、皮膚と毛におおわれた角があります。先の毛や見え方には個体差があります。",
-      ecology: "角だけでなく、長い耳やまつ毛も見くらべてみよう。",
+      name: "キリンのツノ",
+      form: "キリンの角はよく見ると５本あります。",
+      ecology: "大きな２本は主にケンカの時に使っています。",
     },
     source: zoo + "g_camelopardalis",
   },
