@@ -473,7 +473,7 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
   await expect
     .poll(() => savedObservations(page))
     .toMatchObject([
-      { groupId: "giraffe", taskId: "giraffe", photo: /^data:image\/jpeg/ },
+      { groupId: "giraffe", taskId: "giraffe-hoof", photo: /^data:image\/jpeg/ },
     ]);
   await expect(page.locator("[data-screen=review]")).toBeVisible();
   await expect(button(page, "描いてもらう")).toBeEnabled();
