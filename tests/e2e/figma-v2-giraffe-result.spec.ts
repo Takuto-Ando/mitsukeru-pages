@@ -396,25 +396,30 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   const hint = draw.getByTestId("drawing-target").locator("image");
   await expect(hint).toBeVisible();
   await expect(hint).toHaveAttribute("href", /giraffe-horns-hint\.svg$/);
-  const paper = (await canvas.boundingBox())!;
-  const region = taskById["giraffe-horns"].scene.regions[0];
-  const bounds = {
-    x: paper.x + paper.width * region.x,
-    y: paper.y + paper.height * region.y,
-    width: paper.width * region.width,
-    height: paper.height * region.height,
-  };
-  for (const position of [0.28, 0.72]) {
-    const x = bounds.x + bounds.width * position;
-    const bottom = bounds.y + bounds.height * 0.92;
-    const top = bounds.y + bounds.height * 0.12;
-    await page.mouse.move(x, bottom);
+  const canvasBounds = (await canvas.boundingBox())!;
+  // Trace the two horns and the middle detail of Figma's dashed guide in
+  // canvas coordinates. These points deliberately don't come from regions.
+  const guideStrokes = [
+    [[160, 177], [157, 161], [151, 149], [144, 141], [147, 126],
+      [156, 120], [168, 120], [178, 126], [182, 137], [181, 145],
+      [186, 160], [195, 177]],
+    [[238, 175], [246, 161], [252, 143], [250, 132], [257, 123],
+      [268, 119], [280, 122], [289, 131], [289, 142], [280, 150],
+      [276, 161], [273, 175]],
+    [[195, 185], [202, 180], [209, 167], [216, 162], [225, 166],
+      [231, 177], [239, 185]],
+  ];
+  const position = ([x, y]: number[]) =>
+    [
+      canvasBounds.x + (canvasBounds.width * x) / 600,
+      canvasBounds.y + (canvasBounds.height * y) / 600,
+    ] as const;
+  for (const [start, ...points] of guideStrokes) {
+    await page.mouse.move(...position(start));
     await page.mouse.down();
-    await page.mouse.move(x + 2, top, { steps: 10 });
-    await page.mouse.up();
-    await page.mouse.move(x + 9, top);
-    await page.mouse.down();
-    await page.mouse.move(x + 11, bottom, { steps: 10 });
+    for (const point of points) {
+      await page.mouse.move(...position(point), { steps: 4 });
+    }
     await page.mouse.up();
   }
 
@@ -434,20 +439,19 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   ).toBeVisible();
   const charge = result.locator(".charge-scene");
   const strokes = charge.getByTestId("user-lines").locator("polyline");
-  await expect(strokes).toHaveCount(4);
+  await expect(strokes).toHaveCount(guideStrokes.length);
   await expect(strokes.first()).toHaveAttribute("stroke", "#ad8253");
   const points = await strokes.evaluateAll((lines) =>
     lines.map((line) => line.getAttribute("points")!),
   );
-  const bases = points.map((line) =>
-    line
-      .split(" ")
-      .map((point) => point.split(",").map(Number))
-      .reduce((lowest, point) => (point[1] > lowest[1] ? point : lowest)),
-  );
+  const bases = [
+    guideStrokes[0].at(-1)!,
+    guideStrokes[1][0],
+    guideStrokes[2][0],
+  ];
 
-  // The user's stroke endpoints should meet an opaque pixel in the same head
-  // SVG used to compose the drawing, before the charge transform is applied.
+  // Verify that the traced bases overlap the head artwork. The left base
+  // meets an anti-aliased edge, so a partially opaque pixel is valid.
   const artwork = charge
     .getByTestId("animal-background")
     .first()
@@ -473,7 +477,8 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
     },
     { href, bases },
   );
-  expect(samplesInArt).toEqual({ bases: [255, 255, 255, 255], blankSpace: 0 });
+  for (const alpha of samplesInArt.bases) expect(alpha).toBeGreaterThan(128);
+  expect(samplesInArt.blankSpace).toBe(0);
 
   const seek = (time: number) =>
     charge.evaluate(async (element, milliseconds) => {
@@ -518,7 +523,7 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   await expect(thumbnail).toHaveAttribute("viewBox", viewBox!);
   const png = await thumbnail.locator("image").getAttribute("href");
   expect(png).toMatch(/^data:image\/png;base64,/);
-  const samples = bases.map(([x, y]) => [x, y - 24]);
+  const samples = [guideStrokes[0][5], guideStrokes[1][5], guideStrokes[2][3]];
   const row = await page.evaluate(
     async ({ png, samples }) => {
       const image = new Image();
@@ -537,13 +542,13 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
     },
     { png, samples },
   );
-  expect(row).toEqual(bases.map(() => [173, 130, 83, 255]));
+  expect(row).toEqual(samples.map(() => [173, 130, 83, 255]));
 
   await entry.click();
   const replay = page.getByRole("dialog").locator(".charge-scene");
   await expect(
     replay.getByTestId("user-lines").locator("polyline"),
-  ).toHaveCount(4);
+  ).toHaveCount(guideStrokes.length);
   expect(
     await replay
       .getByTestId("user-lines")

@@ -208,8 +208,11 @@ export const materialTasks: MaterialTask[] = [
       "角の先まで、毛の生え方と輪郭をたどろう。",
     ],
     next: "別のキリンと、角の先の毛を見くらべよう。",
-    // The Figma close-up's forehead begins below the old full-body target.
-    rects: [[146, 74, 140, 64]],
+    // The two outer horns in Figma hint 613:2554, in scene coordinates.
+    rects: [
+      [139, 115, 59, 64],
+      [235, 115, 58, 61],
+    ],
     answerPath:
       "M174 112L161 77Q158 61 170 61Q184 61 180 77L187 111M241 108L246 66Q245 53 256 53Q267 54 263 69L258 112",
     explanation: {
