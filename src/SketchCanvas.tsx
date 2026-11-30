@@ -1063,12 +1063,12 @@ export function SketchCanvas({
                 }}
               >
                 <svg
-                  className="drawing-tool-art"
+                  className="drawing-tool-art drawing-tool-pen"
                   aria-hidden="true"
                   viewBox="0 0 50 50"
                 >
                   <path
-                    d="M14.937 30.063H35V50H14.937Z"
+                    d="M14.937 30.063H35V70H14.937Z"
                     fill={penColors[pen]}
                   />
                   <path
