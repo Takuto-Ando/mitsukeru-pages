@@ -645,7 +645,8 @@
   aspect-ratio: 95 / 91.6071;
 }
 
-.mission-pitsune-row > img.mission-pitsune-face {
+.mission-pitsune-row > img.mission-pitsune-face,
+.result-pitsune > img.result-pitsune-face {
   align-self: end;
 }
 
@@ -882,6 +883,30 @@
 
 .design3-result .result-actions {
   margin-top: 27px;
+}
+
+body:has(.replica-app[data-variant="product"][data-screen="result"]),
+.replica-app[data-variant="product"] .design3-result {
+  background: #fff9ef;
+}
+
+.replica-app[data-variant="product"] .design3-result {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.replica-app[data-variant="product"] .design3-result .sketch-comparison {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.replica-app[data-variant="product"] .design3-result .result-actions {
+  margin-top: auto;
+  padding-top: 27px;
 }
 
 /* ましましバッチC：スタンプ・ズーム・ぬりえ */

@@ -199,10 +199,10 @@
 
   .design3-photo-card[data-photo-arrival]::after {
     position: absolute;
-    z-index: 1;
-    inset: 0;
+    z-index: -2;
+    inset: 0 -7px -7px 0;
     border-radius: inherit;
-    background: #fff9dc;
+    box-shadow: 0 0 23px 10px #ffe2a3;
     pointer-events: none;
     content: "";
     animation: photo-card-flash 640ms ease-out both;
@@ -288,10 +288,11 @@
 @keyframes photo-card-arrive {
   0% {
     opacity: 0;
-    transform: perspective(850px) translate3d(0, 23px, -360px) rotateX(13deg);
+    transform: perspective(850px) translate3d(0, 29px, -740px) rotateX(15deg);
   }
-  33% {
+  18% {
     opacity: 1;
+    transform: perspective(850px) translate3d(0, 14px, -520px) rotateX(10deg);
   }
   60% {
     transform: perspective(850px) translate3d(0, -6px, 25px);
@@ -313,8 +314,8 @@
   100% {
     opacity: 0;
   }
-  48% {
-    opacity: 0.72;
+  52% {
+    opacity: 0.95;
   }
   60% {
     opacity: 0.2;

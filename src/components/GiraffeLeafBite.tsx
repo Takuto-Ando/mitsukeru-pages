@@ -1,20 +1,28 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { assetPath } from "../content/artwork";
+import { getStrokeStyle } from "../drawing/styles";
 import type { Point, Stroke } from "../types";
-import "./giraffe-leaf-bite.css";
 
 // Coordinates within the Figma branch group, mapped to the drawing's scene.
 const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
 const mouth = { x: 326, y: 305 };
 const firstBiteAt = 1650;
 const biteDuration = 2250;
-const tucked = 0.1;
+const tucked = 0.12;
+const contact = 990;
+const carry = 1327.5;
+const retract = 1935;
+const swallowed = 2115;
 const leaves = [
-  { asset: "giraffe-result-leaf.svg", x: 49.6, y: 184.1, lift: 0 },
-  { asset: "giraffe-result-leaf-2.svg", x: 69.1, y: 170.5, lift: 0 },
+  { asset: "giraffe-result-leaf.svg", x: 49.6, y: 184.1, lift: -15 },
+  { asset: "giraffe-result-leaf-2.svg", x: 69.1, y: 170.5, lift: -20 },
   { asset: "giraffe-result-leaf-3.svg", x: 45.2, y: 138.8, lift: -29 },
   { asset: "giraffe-result-leaf-4.svg", x: 74.2, y: 140.8, lift: -26 },
 ] as const;
+
+const feedingDuration = biteDuration * leaves.length;
+const settleDuration = 900;
+const ease = "0.42 0 0.58 1";
 
 type TongueStroke = { root: Point; tip: Point };
 
@@ -38,110 +46,280 @@ export function giraffeTongueStroke(
   if (Math.hypot(tip.x - root.x, tip.y - root.y) >= 12) return { root, tip };
 }
 
-function biteMotion(
-  { root, tip }: TongueStroke,
-  leaf: (typeof leaves)[number],
-  index: number,
-) {
-  const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
-  const dx = tip.x - root.x;
-  const dy = tip.y - root.y;
-  const lengthSquared = dx * dx + dy * dy;
-  const tx = center.x - root.x;
-  const leafOffsetY = center.y - root.y;
-  const ty = leafOffsetY - leaf.lift;
-  const reach = Math.hypot(tx, ty);
-  // Map the drawn root-to-tip vector onto the leaf while retaining the width
-  // of the stroke perpendicular to that direction.
-  const cross = reach ? (0.9 * Math.sqrt(lengthSquared)) / reach : 0;
-  const coefficients = [
-    (tx * dx + cross * ty * dy) / lengthSquared,
-    (ty * dx - cross * tx * dy) / lengthSquared,
-    (tx * dy - cross * ty * dx) / lengthSquared,
-    (ty * dy + cross * tx * dx) / lengthSquared,
-  ];
-  // Head lift and tongue extension retract by the same ratio, so the leaf
-  // follows the tip in the fixed branch coordinates.
-  const matrix = (scale: number) =>
-    `matrix(${coefficients.map((value) => value * scale).join(", ")}, 0, 0)`;
+type Frame = readonly [time: number, value: string];
+
+function timeline(frames: Frame[], duration: number) {
   return {
-    asset: leaf.asset,
-    lift: leaf.lift,
-    reach: matrix(1),
-    pull: matrix(tucked),
-    leafStyle: {
-      animationDelay: `${firstBiteAt + index * biteDuration}ms`,
-      "--leaf-pull-x": `${tx * (tucked - 1)}px`,
-      "--leaf-pull-y": `${leafOffsetY * (tucked - 1)}px`,
-      "--leaf-mouth-x": `${mouth.x - center.x}px`,
-      "--leaf-mouth-y": `${mouth.y - center.y}px`,
-    } as CSSProperties,
+    dur: `${duration}ms`,
+    values: frames.map(([, value]) => value).join(";"),
+    keyTimes: frames.map(([time]) => time / duration).join(";"),
+    calcMode: "spline" as const,
+    keySplines: frames
+      .slice(1)
+      .map(() => ease)
+      .join(";"),
+    fill: "freeze" as const,
   };
 }
 
+function biteFor(root: Point, leaf: (typeof leaves)[number], index: number) {
+  const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
+  const reach = { x: center.x - root.x, y: center.y - root.y - leaf.lift };
+  return {
+    ...leaf,
+    reach,
+    shorten: { x: reach.x * tucked, y: reach.y * tucked },
+    swallowedAt: { x: mouth.x - root.x, y: mouth.y - root.y },
+    start: index * biteDuration,
+  };
+}
+
+// Subdivide long hand-drawn segments so straight strokes bend smoothly too.
+function localInk(stroke: Stroke, root: Point): Point[] {
+  return stroke.flatMap((point, index) => {
+    const previous = stroke[index - 1];
+    if (!previous) return [{ x: point.x - root.x, y: point.y - root.y }];
+    const dx = point.x - previous.x;
+    const dy = point.y - previous.y;
+    const pieces = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 16));
+    return Array.from({ length: pieces }, (_, i) => ({
+      x: previous.x - root.x + (dx * (i + 1)) / pieces,
+      y: previous.y - root.y + (dy * (i + 1)) / pieces,
+    }));
+  });
+}
+
+function inkPath(points: Point[]) {
+  const vertices = points.length === 1 ? [points[0], points[0]] : points;
+  return vertices
+    .map(
+      ({ x, y }, index) =>
+        `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`,
+    )
+    .join(" ");
+}
+
+function bendInk(
+  points: Point[],
+  chord: Point,
+  goal: Point,
+  bend: number,
+  width: number,
+) {
+  const originalLength = Math.hypot(chord.x, chord.y);
+  const length = Math.hypot(goal.x, goal.y);
+  const axis = length
+    ? { x: goal.x / length, y: goal.y / length }
+    : { x: 1, y: 0 };
+  return inkPath(
+    points.map(({ x, y }) => {
+      const along = (x * chord.x + y * chord.y) / originalLength ** 2;
+      const across = (y * chord.x - x * chord.y) / originalLength;
+      // The bow is zero at the root and tip, including lines outside the nominal
+      // tongue. This keeps the painted root attached and the tip on the leaf.
+      const bow = Math.sin(Math.PI * Math.max(0, Math.min(1, along))) * bend;
+      return {
+        x: along * goal.x - axis.y * (across * width + bow),
+        y: along * goal.y + axis.x * (across * width + bow),
+      };
+    }),
+  );
+}
+
+function bendStrokes(strokes: Stroke[], { root, tip }: TongueStroke) {
+  const chord = { x: tip.x - root.x, y: tip.y - root.y };
+  const bites = leaves.map((leaf, index) => biteFor(root, leaf, index));
+  return strokes.map((stroke) => {
+    const style = getStrokeStyle(stroke);
+    const points = localInk(stroke, root);
+    if (!points.length || style?.fill) return { style };
+    const rest = inkPath(points);
+    const frames: Frame[] = [[0, rest]];
+    for (const { start, reach, shorten, swallowedAt } of bites) {
+      const extended = bendInk(
+        points,
+        chord,
+        reach,
+        Math.hypot(reach.x, reach.y) * 0.28,
+        0.9,
+      );
+      frames.push(
+        [start + 450, rest],
+        [start + contact, extended],
+        [start + carry, extended],
+        [start + retract, bendInk(points, chord, shorten, 12, 0.28)],
+        [start + swallowed, bendInk(points, chord, swallowedAt, 0, 0.12)],
+        [start + biteDuration, rest],
+      );
+    }
+    return { style, rest, animation: timeline(frames, feedingDuration) };
+  });
+}
+
 export function GiraffeLeafBite({
-  stroke: { root, tip },
-  children,
+  stroke,
+  strokes,
+  height,
+  waitingForArt,
 }: {
   stroke: TongueStroke;
-  children: ReactNode;
+  strokes: Stroke[];
+  height: number;
+  waitingForArt: boolean;
 }) {
-  const bites = leaves.map((leaf, index) =>
-    biteMotion({ root, tip }, leaf, index),
+  const { root } = stroke;
+  const layer = useRef<SVGGElement>(null);
+  const drawings = useMemo(
+    () => bendStrokes(strokes, stroke),
+    [strokes, stroke],
   );
-  const tongueStyle = {
-    "--giraffe-first-bite": `${firstBiteAt}ms`,
-    "--giraffe-bite-duration": `${biteDuration}ms`,
-    ...Object.fromEntries(
-      bites.flatMap(({ reach, pull, lift }, index) => [
-        [`--tongue-reach-${index + 1}`, reach],
-        [`--tongue-pull-${index + 1}`, pull],
-        ...(lift
-          ? [
-              [`--giraffe-lift-${index + 1}`, `${lift}px`],
-              [`--giraffe-tuck-${index + 1}`, `${lift * tucked}px`],
-            ]
-          : []),
+  const bites = leaves.map((leaf, index) => biteFor(root, leaf, index));
+  const bodyMotion = timeline(
+    [
+      [0, "0 0"],
+      ...bites.flatMap(({ start, lift }): Frame[] => [
+        [start + 870, `0 ${lift}`],
+        [start + swallowed, `0 ${lift}`],
       ]),
-    ),
-  } as CSSProperties;
+      [feedingDuration + settleDuration, "0 0"],
+    ],
+    feedingDuration + settleDuration,
+  );
+  const rise = (
+    <animateTransform
+      attributeName="transform"
+      type="translate"
+      begin={`${firstBiteAt}ms`}
+      {...bodyMotion}
+    />
+  );
+
+  useLayoutEffect(() => {
+    const svg = layer.current?.ownerSVGElement;
+    if (!svg) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const setPlayback = () => {
+      svg.pauseAnimations();
+      svg.setCurrentTime(0);
+      if (!waitingForArt && motion.matches) svg.unpauseAnimations();
+    };
+    setPlayback();
+    motion.addEventListener("change", setPlayback);
+    return () => motion.removeEventListener("change", setPlayback);
+  }, [waitingForArt]);
+
   return (
-    <g data-testid="giraffe-leaf-bite" style={tongueStyle}>
-      <g className="giraffe-bite-sway">
-        {/* 1:1 local viewport puts the animated origin on the drawn root. */}
-        <svg
-          x={root.x}
-          y={root.y}
-          width={600}
-          height={600}
-          viewBox="0 0 600 600"
-          overflow="visible"
+    <g data-testid="giraffe-leaf-bite" ref={layer}>
+      <g>
+        {rise}
+        <g
+          transform={`translate(${root.x} ${root.y})`}
           data-testid="giraffe-tongue-root"
         >
-          <g className="giraffe-result-tongue">
-            <g transform={`translate(${-root.x} ${-root.y})`}>{children}</g>
+          <g className="giraffe-result-tongue" data-testid="user-lines">
+            {drawings.map(({ rest, animation, style }, index) =>
+              animation ? (
+                <path
+                  key={index}
+                  d={rest}
+                  fill="none"
+                  stroke={style?.color ?? "#277e78"}
+                  strokeWidth={style?.width ?? 7}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <animate
+                    attributeName="d"
+                    begin={`${firstBiteAt}ms`}
+                    {...animation}
+                  />
+                </path>
+              ) : style?.fill ? (
+                <image
+                  key={index}
+                  href={style.fill}
+                  x={-root.x}
+                  y={-root.y}
+                  width={600}
+                  height={height}
+                  preserveAspectRatio="none"
+                />
+              ) : null,
+            )}
           </g>
-        </svg>
+        </g>
       </g>
       <g className="giraffe-result-branch" aria-hidden="true">
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          begin="1ms"
+          dur="1200ms"
+          values="0 -280;0 0"
+          keyTimes="0;1"
+          keySplines="0 0 0.58 1"
+          calcMode="spline"
+          fill="freeze"
+        />
         <image
           href={assetPath("illustrations/pdf-design/giraffe-result-branch.svg")}
           {...branch}
           preserveAspectRatio="none"
         />
-        {bites.map((bite, index) => (
-          <image
-            key={bite.asset}
-            className="giraffe-result-leaf"
-            data-bite={index + 1}
-            style={bite.leafStyle}
-            href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
-            {...branch}
-            preserveAspectRatio="none"
-          />
-        ))}
+        {bites.map((bite, index) => {
+          const begin = `${firstBiteAt + bite.start}ms`;
+          return (
+            <image
+              key={bite.asset}
+              className="giraffe-result-leaf"
+              data-bite={index + 1}
+              href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
+              {...branch}
+              preserveAspectRatio="none"
+            >
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                begin={begin}
+                {...timeline(
+                  [
+                    [0, "0 0"],
+                    [carry, "0 0"],
+                    [
+                      retract,
+                      `${bite.shorten.x - bite.reach.x} ${bite.shorten.y - bite.reach.y}`,
+                    ],
+                    [
+                      swallowed,
+                      `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
+                    ],
+                    [
+                      biteDuration,
+                      `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
+                    ],
+                  ],
+                  biteDuration,
+                )}
+              />
+              <animate
+                attributeName="opacity"
+                begin={begin}
+                {...timeline(
+                  [
+                    [0, "1"],
+                    [retract, "1"],
+                    [swallowed, "0"],
+                    [biteDuration, "0"],
+                  ],
+                  biteDuration,
+                )}
+              />
+            </image>
+          );
+        })}
       </g>
-      <g className="giraffe-bite-sway" data-testid="giraffe-bite-body">
+      <g data-testid="giraffe-bite-body">
+        {rise}
         <image
           href={assetPath("illustrations/pdf-design/giraffe-body-motion.svg")}
           width={600}

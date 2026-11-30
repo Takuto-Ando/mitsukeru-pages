@@ -282,16 +282,21 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   const photoCard = page.locator(".design3-photo-card");
   const flash = () =>
     photoCard.evaluate((card) => {
-      const { animationName, boxShadow } = getComputedStyle(card, "::after");
-      return { animationName, boxShadow };
+      const { animationName, backgroundColor, boxShadow, zIndex } = getComputedStyle(card, "::after");
+      return { animationName, backgroundColor, boxShadow, zIndex };
     });
   const spark = photoCard.locator(".photo-card-sparks i").first();
   await expect(photoCard).toHaveCSS("animation-name", "photo-card-arrive");
   await expect
     .poll(flash)
-    .toEqual({ animationName: "photo-card-flash", boxShadow: "none" });
+    .toMatchObject({
+      animationName: "photo-card-flash",
+      backgroundColor: "rgba(0, 0, 0, 0)",
+      boxShadow: expect.stringMatching(/23px 10px/),
+      zIndex: "-2",
+    });
   await expect(spark).toHaveCSS("animation-name", "photo-card-spark");
-  const arrivalTransform = await photoCard.evaluate(async (card) => {
+  const distantScale = await photoCard.evaluate(async (card) => {
     const animations = card.getAnimations({ subtree: true });
     for (const animation of animations) animation.pause();
     await Promise.all(animations.map((animation) => animation.ready));
@@ -300,12 +305,21 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
         animation instanceof CSSAnimation &&
         animation.animationName === "photo-card-arrive",
     )!;
-    arrival.currentTime = 80;
-    const approach = new DOMMatrix(getComputedStyle(card).transform);
-    for (const animation of animations) animation.currentTime = 530;
-    return approach.is2D;
+    arrival.currentTime = 0;
+    const distantWidth = card.getBoundingClientRect().width;
+    arrival.currentTime = 640;
+    const finalWidth = card.getBoundingClientRect().width;
+    for (const animation of animations) animation.currentTime = 340;
+    return distantWidth / finalWidth;
   });
-  expect(arrivalTransform).toBe(false);
+  expect(distantScale).toBeLessThan(0.65);
+  await page.locator(".design3-photo-review").screenshot({
+    path: testInfo.outputPath("photo-card-exterior-flash.png"),
+  });
+  await photoCard.evaluate((card) => {
+    for (const animation of card.getAnimations({ subtree: true }))
+      animation.currentTime = 530;
+  });
   await page.locator(".design3-photo-review").screenshot({
     path: testInfo.outputPath("photo-card-sparks.png"),
   });

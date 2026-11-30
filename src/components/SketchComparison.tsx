@@ -296,9 +296,12 @@ export function SketchComparison({
                   <g data-testid="user-lines">{userLines}</g>
                 </AnimalSketchMotion>
               ) : giraffeBite ? (
-                <GiraffeLeafBite stroke={giraffeBite}>
-                  <g data-testid="user-lines">{userLines}</g>
-                </GiraffeLeafBite>
+                <GiraffeLeafBite
+                  stroke={giraffeBite}
+                  strokes={visible}
+                  height={height}
+                  waitingForArt={!!waitingForArt}
+                />
               ) : (
                 <g clipPath={mode === "slider" ? `url(#${left})` : undefined}>
                   <g clipPath={userClip}>

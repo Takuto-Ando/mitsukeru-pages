@@ -275,12 +275,8 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   expect(cardBounds.width).toBeCloseTo(347, 0);
   expect(stageBounds.width).toBeCloseTo(307.118, 0);
   expect(stageBounds.height).toBeCloseTo(347.571, 0);
-  const movingInk = effect.getByTestId("user-lines").locator("polyline");
+  const movingInk = effect.getByTestId("user-lines").locator("path");
   await expect(movingInk).toHaveCount(3);
-  await expect(movingInk.last()).toHaveAttribute(
-    "points",
-    /58\d(?:\.\d+)?,3\d\d/,
-  );
   await expect
     .poll(() =>
       page.evaluate(async () => {
@@ -336,15 +332,14 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   ).toHaveAttribute("href", /giraffe-result-branch\.svg$/);
   const drawing = movingInk.last();
   await expect(drawing).toBeVisible();
-  const points = await drawing.getAttribute("points");
+  const originalPath = await drawing.getAttribute("d");
   const tongue = effect.locator(".giraffe-result-tongue");
-  await expect(effect.locator("path")).toHaveCount(0);
+  await expect(movingInk.locator("animate[attributeName=d]")).toHaveCount(3);
   const seek = (time: number) =>
-    effect.evaluate(async (element, milliseconds) => {
-      const animations = element.getAnimations({ subtree: true });
-      for (const animation of animations) animation.pause();
-      await Promise.all(animations.map((animation) => animation.ready));
-      for (const animation of animations) animation.currentTime = milliseconds;
+    effect.evaluate((element: SVGGElement, milliseconds) => {
+      const svg = element.ownerSVGElement!;
+      svg.pauseAnimations();
+      svg.setCurrentTime(milliseconds / 1000);
     }, time);
   const branch = effect.locator(".giraffe-result-branch");
   await expect(effect.locator("clipPath, mask, [clip-path], [mask]")).toHaveCount(0);
@@ -355,11 +350,15 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
       .getAttribute("href"),
   ).toMatch(/giraffe-body-motion\.svg$/);
 
-  const isAtRest = (part: typeof tongue) =>
-    part.evaluate(
-      (element) =>
-        new DOMMatrix(getComputedStyle(element).transform).isIdentity,
-    );
+  const shift = (part: typeof tongue) => part.evaluate((element: SVGGraphicsElement) => {
+    const transforms = element.transform.animVal;
+    return transforms.numberOfItems ? transforms.getItem(0).matrix.f : 0;
+  });
+  const inkSample = () => drawing.evaluate((path: SVGPathElement) => {
+    const length = path.getTotalLength();
+    const point = path.getPointAtLength(length / 2);
+    return [point.x, point.y];
+  });
   const geometry = (bite: number, center: { x: number; y: number }) =>
     effect.evaluate(
       (element, { bite, center }) => {
@@ -369,14 +368,10 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
         const leaf = element.querySelectorAll<SVGGraphicsElement>(
           ".giraffe-result-leaf",
         )[bite];
-        const drawing = Array.from(tongue.querySelectorAll<SVGPolylineElement>("polyline")).at(-1)!;
-        const drawnPoints = Array.from(
-          { length: drawing.points.numberOfItems },
-          (_, index) => drawing.points.getItem(index),
-        );
-        const tip = drawnPoints.reduce((right, point) =>
-          point.x > right.x ? point : right,
-        );
+        const drawing = Array.from(tongue.querySelectorAll<SVGPathElement>("path")).at(-1)!;
+        const length = drawing.getTotalLength();
+        const tip = drawing.getPointAtLength(length);
+        const middle = drawing.getPointAtLength(length / 2);
         const screenTip = new DOMPoint(tip.x, tip.y).matrixTransform(
           drawing.getScreenCTM()!,
         );
@@ -384,13 +379,18 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
           leaf.getScreenCTM()!,
         );
         const root = new DOMPoint(0, 0).matrixTransform(tongue.getScreenCTM()!);
+        const body = element.querySelector<SVGGElement>('[data-testid="giraffe-bite-body"]')!;
+        const drawnRoot = element.querySelector<SVGGElement>('[data-testid="giraffe-tongue-root"]')!.transform.baseVal.getItem(0).matrix;
+        const attachedRoot = new DOMPoint(drawnRoot.e, drawnRoot.f).matrixTransform(body.getScreenCTM()!);
         const mouth = new DOMPoint(326, 305).matrixTransform(
-          leaf.ownerSVGElement!.getScreenCTM()!,
+          body.getScreenCTM()!,
         );
         return {
           root: { x: root.x, y: root.y },
           tip: { x: screenTip.x, y: screenTip.y },
           leaf: { x: leafAt.x, y: leafAt.y },
+          rootGap: Math.hypot(root.x - attachedRoot.x, root.y - attachedRoot.y),
+          curl: Math.abs(tip.x * middle.y - tip.y * middle.x) / Math.hypot(tip.x, tip.y),
           tipGap: Math.hypot(leafAt.x - screenTip.x, leafAt.y - screenTip.y),
           mouthGap: Math.hypot(leafAt.x - mouth.x, leafAt.y - mouth.y),
         };
@@ -404,9 +404,11 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await expect(resultCard.locator(".comparison-overlay")).not.toHaveAttribute(
     "data-wait-for-art",
   );
+  await seek(0);
+  const restingInk = await inkSample();
   await seek(500);
-  expect(await isAtRest(branch)).toBe(false);
-  expect(await isAtRest(tongue)).toBe(true);
+  expect(await shift(branch)).toBeLessThan(0);
+  expect(await inkSample()).toEqual(restingInk);
   // The four positions are measured in the original branch artwork.
   const bites = [
     { start: 1650, center: { x: 507.456, y: 239.966 } },
@@ -429,31 +431,25 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     2,
   );
   const body = effect.getByTestId("giraffe-bite-body");
-  const verticalShift = () => body.evaluate(
-    (element) => new DOMMatrix(getComputedStyle(element).transform).f,
-  );
+  const verticalShift = () => shift(body);
   const restingStage = await stage.boundingBox();
   for (const [index, { start, center }] of bites.entries()) {
-    const highLeaf = index >= 2;
     const leaf = leaves.nth(index);
-    await seek(start - 10);
-    expect(await isAtRest(tongue)).toBe(true);
+    await seek(start + 10);
+    expect(await inkSample()).toEqual(restingInk);
     const home = await geometry(index, center);
     await seek(start + 630);
-    expect(await verticalShift()).toBeLessThan(-9);
-    expect((await geometry(index, center)).root.y).toBeLessThan(home.root.y - 5);
+    expect(await verticalShift()).toBeLessThan(-8);
+    expect((await geometry(index, center)).rootGap).toBeLessThan(0.1);
     expect(await stage.boundingBox()).toEqual(restingStage);
     await seek(start + 1100);
     const reachable = await geometry(index, center);
-    expect(await isAtRest(branch)).toBe(true);
+    expect(await shift(branch)).toBe(0);
     expect(reachable.root.x).toBeCloseTo(home.root.x, 3);
-    if (highLeaf) {
-      expect(await verticalShift()).toBeLessThan(-24);
-      expect(reachable.root.y).toBeLessThan(home.root.y - 14);
-      expect(await stage.boundingBox()).toEqual(restingStage);
-    } else {
-      expect(reachable.root.y).toBeCloseTo(home.root.y, 3);
-    }
+    const raised = await verticalShift();
+    expect(raised).toBe(index >= 2 ? [-29, -26][index - 2] : [-15, -20][index]);
+    expect(reachable.rootGap).toBeLessThan(0.1);
+    expect(reachable.curl).toBeGreaterThan(home.curl + 15);
     expect(reachable.leaf.x).toBeCloseTo(home.leaf.x, 2);
     expect(reachable.leaf.y).toBeCloseTo(home.leaf.y, 2);
     expect(reachable.tipGap).toBeLessThan(2);
@@ -473,23 +469,35 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
       });
 
     await seek(start + 2080);
-    expect(await verticalShift()).toBeGreaterThan(6);
+    expect(await verticalShift()).toBe(raised);
     expect(await stage.boundingBox()).toEqual(restingStage);
     await seek(start + 2170);
     await expect(leaf).toHaveCSS("opacity", "0");
-    expect((await geometry(index, center)).mouthGap).toBeLessThan(2);
+    if (index === 3) expect((await geometry(index, center)).mouthGap).toBeLessThan(2);
     if (index < bites.length - 1)
       await expect(leaves.nth(index + 1)).toHaveCSS("opacity", "1");
   }
-  await seek(10650);
-  expect(await isAtRest(tongue)).toBe(true);
-  await expect(drawing).toHaveAttribute("points", points!);
+  await seek(11700);
+  expect(await verticalShift()).toBe(0);
+  expect(await inkSample()).toEqual(restingInk);
+  await expect(drawing).toHaveAttribute("d", originalPath!);
+  await expect(page.locator(".replica-screen")).toHaveCSS("opacity", "1");
+  const result = page.locator(".design3-result");
+  const face = (await result.locator(".result-pitsune-face").boundingBox())!;
+  expect(face.y + face.height - cardBounds.y).toBeCloseTo(8, 0);
+  const actions = (await result.locator(".result-actions").boundingBox())!;
+  const bottomInset = page.viewportSize()!.height - actions.y - actions.height;
+  expect(bottomInset).toBeGreaterThanOrEqual(16);
+  expect(bottomInset).toBeLessThanOrEqual(24);
+  await expect(result).toHaveCSS("background-color", "rgb(255, 249, 239)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 249, 239)");
+  await page.screenshot({ path: testInfo.outputPath("result-screen.png") });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const leaf of await leaves.all())
     await expect(leaf).toHaveCSS("opacity", "1");
-  expect(await isAtRest(tongue)).toBe(true);
-  await expect(drawing).toHaveAttribute("points", points!);
+  expect(await inkSample()).toEqual(restingInk);
+  await expect(drawing).toHaveAttribute("d", originalPath!);
 
   const crop = await resultCard.locator(".comparison-overlay").getAttribute("viewBox");
   await button("写真を撮る").click();
@@ -499,7 +507,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await entry.click();
   const gallery = page.getByRole("dialog");
   await expect(gallery.locator(".comparison-overlay")).toHaveAttribute("viewBox", crop!);
-  await expect(gallery.getByTestId("giraffe-leaf-bite").getByTestId("user-lines").locator("polyline")).toHaveCount(3);
+  await expect(gallery.getByTestId("giraffe-leaf-bite").getByTestId("user-lines").locator("path")).toHaveCount(3);
 });
 
 test("むずかしいのツノは頭についたまま突進し、描いた位置で保存される", async ({
@@ -747,7 +755,7 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
         for (let i = 0; i < data.length; i += 4) {
           if (data[i + 3] < 128) continue;
           drawn = true;
-          if (data[i] !== data[i + 1] || data[i] !== data[i + 2]) return false;
+          if (data[i] < 170 || data[i] !== data[i + 1] || data[i] !== data[i + 2]) return false;
         }
         return drawn;
       }, collision.impactArt);

@@ -432,6 +432,7 @@ export function ReplicaGallery({
   const [shareError, setShareError] = useState(false);
   const sharingCard = useRef(false);
   const outgoingTurn = useRef<Animation | undefined>(undefined);
+  const pressedBackdrop = useRef(false);
   const selectedButton = useRef<HTMLButtonElement | null>(null);
   const filterKey = legacy ? tab : "sketch";
   const entries = useMemo(
@@ -542,6 +543,7 @@ export function ReplicaGallery({
   }
 
   function closeDetail() {
+    pressedBackdrop.current = false;
     outgoingTurn.current?.cancel();
     outgoingTurn.current = undefined;
     dialog.current?.close();
@@ -554,6 +556,12 @@ export function ReplicaGallery({
       (tab === "sketch" ? sketchTab : photoTab).current?.focus({
         preventScroll: true,
       });
+  }
+
+  function isBackdrop(target: EventTarget) {
+    return target instanceof Element && !target.closest(
+      ".sketch-comparison-card, .replica-gallery-photo-card, button, [role=alert]",
+    );
   }
 
   async function shareCard() {
@@ -744,8 +752,13 @@ export function ReplicaGallery({
             event.preventDefault();
             closeDetail();
           }}
+          onPointerDown={(event) => {
+            pressedBackdrop.current = event.button === 0 && isBackdrop(event.target);
+          }}
           onClick={(event) => {
-            if (event.target === event.currentTarget) closeDetail();
+            const dismiss = pressedBackdrop.current && isBackdrop(event.target);
+            pressedBackdrop.current = false;
+            if (dismiss) closeDetail();
           }}
         >
           <button

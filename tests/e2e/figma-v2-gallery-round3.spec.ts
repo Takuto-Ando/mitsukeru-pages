@@ -383,4 +383,12 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
   await expect(photo.locator(".replica-gallery-photo-card")).toHaveCSS("animation-name", "none");
+  await photo.getByRole("img", { name: "撮影した写真", exact: true }).click();
+  await expect(photo).toBeVisible();
+  await page.mouse.click(5, 22);
+  await expect(photo).toBeHidden();
+  await button(page, "アミメキリンの写真を見る").click();
+  const controls = (await photo.locator(".gallery-card-controls").boundingBox())!;
+  await page.mouse.click(controls.x + 54, controls.y + 24);
+  await expect(photo).toBeHidden();
 });

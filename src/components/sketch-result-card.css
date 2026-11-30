@@ -100,10 +100,6 @@
   line-height: 1.9;
 }
 
-.replica-app .design3-result:has(.sketch-result-card) .result-pitsune {
-  margin-bottom: -1px;
-}
-
 /* The result and gallery share the same fixed stage and rounded art clip. */
 .replica-app .sketch-comparison-card.sketch-result-card[data-figma-card] {
   position: relative;
