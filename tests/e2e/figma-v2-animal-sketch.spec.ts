@@ -1,0 +1,227 @@
+import { expect, test } from "./fixtures";
+
+const scenarios = [
+  {
+    animal: "キリン",
+    title: "キリンの足先",
+    difficulty: 1,
+    motion: "hoof-run",
+    asset: "giraffe-hoof",
+    behind: true,
+  },
+  {
+    animal: "フラミンゴ",
+    title: "フラミンゴの嘴",
+    difficulty: 3,
+    motion: "flamingo-feed",
+    asset: "flamingo",
+    behind: true,
+  },
+  {
+    animal: "ホロホロチョウ",
+    title: "体の模様",
+    difficulty: 2,
+    motion: "guineafowl-hide",
+    asset: "guineafowl",
+    behind: false,
+  },
+] as const;
+
+for (const scenario of scenarios) {
+  test(`${scenario.animal}のFigma原画と完成アニメーション`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((difficulty) => {
+      localStorage.setItem("zooketch-replica-tutorial-v2", "1");
+      localStorage.setItem(
+        "zooketch-observation-preferences-v1",
+        JSON.stringify({ difficulty }),
+      );
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: {
+          getUserMedia: async () => {
+            throw new DOMException("Permission denied", "NotAllowedError");
+          },
+        },
+      });
+    }, scenario.difficulty);
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await page.goto("./");
+    await button("つづきから").click();
+    await button("シャッター").click();
+    await button("修正").click();
+    await button(scenario.animal).click();
+    await button("描いてもらう").click();
+
+    const canvas = page.getByTestId("canvas");
+    await expect(canvas).toBeVisible({ timeout: 10_000 });
+    const stage = page.getByTestId("full-animal-stage");
+    const art = stage.locator(
+      scenario.behind ? ".drawing-foreground image" : ".eye-template image",
+    );
+    await expect(art).toHaveAttribute(
+      "href",
+      new RegExp(`${scenario.asset}-draw\\.svg$`),
+    );
+    await expect(stage.locator(".drawing-foreground")).toHaveCount(
+      scenario.behind ? 1 : 0,
+    );
+    await button("ヒントを見る").click();
+    await expect(
+      stage.getByTestId("drawing-target").locator("image"),
+    ).toHaveAttribute("href", new RegExp(`${scenario.asset}-guide\\.svg$`));
+    const bounds = (await canvas.boundingBox())!;
+    const strokes =
+      scenario.motion === "hoof-run"
+        ? [
+            [
+              [0.22, 0.63],
+              [0.19, 0.67],
+              [0.2, 0.76],
+              [0.35, 0.77],
+              [0.36, 0.69],
+              [0.39, 0.77],
+              [0.51, 0.76],
+              [0.53, 0.69],
+              [0.5, 0.63],
+            ],
+            [
+              [0.35, 0.77],
+              [0.36, 0.7],
+              [0.37, 0.67],
+            ],
+            [
+              [0.41, 0.73],
+              [0.49, 0.74],
+            ],
+          ]
+        : scenario.motion === "flamingo-feed"
+          ? [
+              [
+                [0.61, 0.3],
+                [0.7, 0.29],
+                [0.79, 0.32],
+                [0.8, 0.38],
+                [0.75, 0.44],
+                [0.7, 0.45],
+              ],
+              [
+                [0.6, 0.44],
+                [0.68, 0.46],
+                [0.71, 0.43],
+              ],
+              [
+                [0.69, 0.36],
+                [0.74, 0.38],
+              ],
+            ]
+          : [
+              [
+                [0.45, 0.48],
+                [0.46, 0.485],
+              ],
+              [
+                [0.49, 0.49],
+                [0.5, 0.495],
+              ],
+              [
+                [0.54, 0.52],
+                [0.55, 0.525],
+              ],
+            ];
+    for (const points of strokes) {
+      for (const [i, [x, y]] of points.entries()) {
+        await page.mouse.move(
+          bounds.x + x * bounds.width,
+          bounds.y + y * bounds.height,
+          { steps: 4 },
+        );
+        if (!i) await page.mouse.down();
+      }
+      await page.mouse.up();
+    }
+    await button("できた！").click();
+    await button("スケッチの結果を見る").click();
+    const result = page.locator(".design3-result");
+    await expect(
+      result.getByRole("heading", { name: scenario.title, exact: true }),
+    ).toBeVisible();
+    const motion = result.getByTestId("figma-animal-motion");
+    await expect(motion).toHaveAttribute("data-motion", scenario.motion);
+    await expect(motion.locator("[stroke-dasharray]")).toHaveCount(0);
+    await expect(result.locator(".comparison-overlay")).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const seek = (milliseconds: number) =>
+      motion.evaluate(async (element, time) => {
+        const animations = element.getAnimations({ subtree: true });
+        for (const animation of animations) animation.pause();
+        await Promise.all(animations.map((animation) => animation.ready));
+        for (const animation of animations) animation.currentTime = time;
+      }, milliseconds);
+    await seek(0);
+    if (scenario.motion === "hoof-run") {
+      const legs = motion.locator(".hoof-stride");
+      await expect(legs).toHaveCount(2);
+      await expect(motion.getByTestId("running-hoof-ink")).toHaveCount(2);
+      await seek(150);
+      expect(
+        await legs.nth(0).evaluate((e) => getComputedStyle(e).transform),
+      ).not.toBe(
+        await legs.nth(1).evaluate((e) => getComputedStyle(e).transform),
+      );
+    } else if (scenario.motion === "flamingo-feed") {
+      await expect(motion.locator(".flamingo-shrimp-caught")).toHaveCSS(
+        "opacity",
+        "0",
+      );
+      const start = await motion
+        .locator(".flamingo-shrimp-swim")
+        .evaluate((e) => getComputedStyle(e).transform);
+      await seek(728);
+      expect(
+        await motion
+          .locator(".flamingo-shrimp-swim")
+          .evaluate((e) => getComputedStyle(e).transform),
+      ).not.toBe(start);
+      await seek(2260);
+      await expect(motion.locator(".flamingo-shrimp-swim")).toHaveCSS(
+        "opacity",
+        "0",
+      );
+      await expect(motion.locator(".flamingo-shrimp-caught")).toHaveCSS(
+        "opacity",
+        "1",
+      );
+      await expect(motion.locator(".flamingo-dive")).not.toHaveCSS(
+        "transform",
+        "none",
+      );
+    } else {
+      const light = motion.locator(".guineafowl-dapple");
+      const bird = motion.locator(".guineafowl-camouflage");
+      await expect(light).toHaveCSS("opacity", "0");
+      await expect(bird.getByTestId("user-lines")).toBeVisible();
+      await seek(4400);
+      await expect(light).toHaveCSS("opacity", "1");
+      await expect(bird).toHaveCSS("opacity", "0.64");
+    }
+    await result
+      .locator(".comparison-stage")
+      .screenshot({ path: testInfo.outputPath(scenario.asset + ".png") });
+    await button("写真を撮る").click();
+    await button("ギャラリー").click();
+    await button(`${scenario.animal}のスケッチを見る`).click();
+    const gallery = page.getByRole("dialog");
+    await expect(gallery.getByTestId("figma-animal-motion")).toHaveAttribute(
+      "data-motion",
+      scenario.motion,
+    );
+    await button("スケッチの動きをもう一度見る").click();
+    await expect(gallery.getByTestId("figma-animal-motion")).toBeVisible();
+  });
+}

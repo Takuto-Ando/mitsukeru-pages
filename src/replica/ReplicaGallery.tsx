@@ -12,7 +12,10 @@ import { assetPath } from "../content/artwork";
 import { taskById } from "../content/tasks";
 import { challengeTitle } from "../content/challengeTitle";
 import { groups } from "../content/groups";
-import { penColorsFor } from "../content/sketchPresentation";
+import {
+  penColorsFor,
+  sketchPresentationFor,
+} from "../content/sketchPresentation";
 import { applyStyles } from "../drawing/styles";
 import { designCardViewport, type SceneViewport } from "../drawing/viewport";
 import type { Difficulty } from "../content/taskDifficulty";
@@ -180,7 +183,12 @@ function Sketch({
   const sceneHeight = scene.frameHeight || 400;
   const width = Math.min(viewport?.width ?? sceneWidth, sceneWidth);
   const height = Math.min(viewport?.height ?? sceneHeight, sceneHeight);
-  const x = Math.max(0, Math.min(viewport?.x ?? 0, sceneWidth - width));
+  // The tongue card starts on the Figma art's left edge and extends a
+  // little past the saved image at the right. Shifting it left exposes paper.
+  const x =
+    scene.id === "giraffe" && viewport
+      ? viewport.x
+      : Math.max(0, Math.min(viewport?.x ?? 0, sceneWidth - width));
   const y = Math.max(0, Math.min(viewport?.y ?? 0, sceneHeight - height));
   return (
     <svg
@@ -252,12 +260,15 @@ function SketchReplay({
       difficulty={entry.difficulty}
     />
   );
-  // Old horn records were stored against different background artwork.
+  // Existing sketches stay on their saved illustration when the replacement
+  // uses a different set of drawing coordinates.
   if (
     !task ||
     !group ||
     !strokes?.length ||
-    (task.id === "giraffe-horns" && !entry.sketchViewport)
+    (!entry.sketchViewport &&
+      (task.id === "giraffe-horns" ||
+        sketchPresentationFor(task.scene)?.resultMotion))
   ) {
     return (
       <article

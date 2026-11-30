@@ -4,7 +4,9 @@ import { tasks, tasksForGroup } from "../../src/content/tasks";
 import { groups } from "../../src/content/groups";
 import { artwork } from "../../src/content/artwork";
 import { createResearchRecorder } from "../../src/research/recorder";
-const legacyTasks = tasks.filter((task) => !task.provisional);
+const legacyTasks = tasks.filter(
+  (task) => !task.provisional && !task.id.startsWith("kyoto-"),
+);
 test("20グループ34課題、別部位を別IDと固有素材・マスクで管理", () => {
   expect(legacyTasks).toHaveLength(34);
   expect(new Set(legacyTasks.map((t) => t.id)).size).toBe(34);
@@ -33,7 +35,13 @@ test("20グループ34課題、別部位を別IDと固有素材・マスクで�
       expect(
         r.x >= 0 && r.y >= 0 && r.x + r.width <= 1 && r.y + r.height <= 1,
       ).toBe(true);
-    expect(t.scene.answerPath || t.id === "goat").toBeTruthy();
+    if (t.id === "giraffe-hoof") {
+      expect(t.scene.answerAsset).toBe(
+        "illustrations/figma-sketch/giraffe-hoof-example.svg",
+      );
+    } else {
+      expect(t.scene.answerPath || t.id === "goat").toBeTruthy();
+    }
     expect(t.hints?.length).toBeGreaterThanOrEqual(2);
   }
   const allHints = legacyTasks.flatMap((t) => t.hints || []);

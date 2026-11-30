@@ -58,27 +58,35 @@ test("新規観察は指定の30組のみ選択でき、全組の課題と識別
   });
 });
 
-test("仮課題78件は固有のSVGと正規化された描画位置を持ち、比較で自己確認する", () => {
+test("京都の78課題のうち仮課題76件は固有のSVGで比較し、鳥の2件はFigmaの原画を使う", () => {
   expect(kyotoDrafts).toHaveLength(78);
   const added = tasks.filter((task) => task.provisional);
-  expect(added).toHaveLength(78);
+  expect(added).toHaveLength(76);
   expect(new Set(added.map((task) => artwork[task.id].reference)).size).toBe(
-    78,
+    76,
   );
   for (const species of kyotoDrafts) {
     const [task] = challengeProvider.forSpecies(species.id);
+    const authored = ["kyoto-n-meleagris", "kyoto-p-chilensis"].includes(
+      task.id,
+    );
     expect(task).toMatchObject({
       source: zooSource(species.slug),
       method: "selfCheck",
       automatic: false,
-      provisional: true,
+      provisional: !authored,
     });
-    const art = artwork[task.id];
+    const art = authored ? task.scene.artworkOverride! : artwork[task.id];
     const incomplete = readFileSync("public/" + art.incomplete, "utf8");
     const complete = readFileSync("public/" + art.reference, "utf8");
-    expect(incomplete).not.toContain(task.scene.answerPath);
-    expect(complete).toContain(task.scene.answerPath);
-    expect(complete).toContain('viewBox="0 0 600 600"');
+    if (authored) {
+      expect(art.incomplete).toMatch(/^illustrations\/figma-sketch\//);
+      expect(complete).not.toBe(incomplete);
+    } else {
+      expect(incomplete).not.toContain(task.scene.answerPath);
+      expect(complete).toContain(task.scene.answerPath);
+      expect(complete).toContain('viewBox="0 0 600 600"');
+    }
     for (const { x, y, width, height } of task.scene.regions) {
       expect(x).toBeGreaterThanOrEqual(0);
       expect(y).toBeGreaterThanOrEqual(0);

@@ -235,14 +235,14 @@ extra(
 extra(
   "giraffe",
   "giraffe-hoof",
-  "二つに分かれたひづめ",
+  "足先",
   "足先の真ん中は、どう分かれている？",
   "左右のひづめの境目を見よう。",
   "シマウマの足先とはどう違う？",
   [190, 200, 220, 140],
   "M245 210Q205 250 200 325L290 325L300 255L310 325L400 325Q395 250 355 210",
-  "キリンの足先には、二つに分かれたひづめがあります。",
-  "硬いひづめに包まれた足先で、体を支えます。",
+  "2本の指は重たい体をしっかりと支えながらも、",
+  "安定して速く走るのに役立ちます。",
   groups.find((g) => g.id === "giraffe")!.source,
 );
 extra(
@@ -307,9 +307,8 @@ for (const m of materialTasks) {
     sourceNote: `提供PDF ${m.page}ページのカードをもとに描画課題を設計。模様の働きの未検証説明は採用していない。`,
   });
 }
-// Position the missing part in the shared 600×600 illustration. The giraffe
-// tongue task alone uses a head close-up from the owner's design reference;
-// giraffe-hoof, giraffe-horns, giraffe-lashes and all other tasks stay full-body.
+// Position the missing part in the shared base illustration. The Figma
+// close-ups replace the layout for their specific tasks below.
 for (const task of tasks) {
   if (materialTasks.some((m) => m.id === task.id)) continue;
   task.hints = observationHints[task.id];
@@ -344,7 +343,42 @@ for (const task of tasks) {
 }
 
 tasks.push(...kyotoDraftTasks);
+const authoredBirdTasks = {
+  "kyoto-p-chilensis": {
+    part: "嘴",
+    question: "曲がった嘴はどんな形をしていますか？",
+    hints: ["嘴のつけ根を探そう。", "嘴はどこで曲がっているかな？"],
+    form: "曲がった嘴で、水や泥の中のエサをすくいあげ、",
+    ecology: "内側で細かいエサをこし取って食べています。",
+  },
+  "kyoto-n-meleagris": {
+    part: "体の模様",
+    question: "体にどんな模様が並んでいますか？",
+    hints: [
+      "体の黒っぽい羽を見てみよう。",
+      "小さな模様はどんなふうに並ぶかな？",
+    ],
+    form: "白い斑点模様は、木漏れ日にまぎれて敵に体を",
+    ecology: "見えにくくするためのカモフラージュです。",
+  },
+};
+
 for (const task of tasks) {
+  const bird = authoredBirdTasks[task.id as keyof typeof authoredBirdTasks];
+  if (bird) {
+    Object.assign(task, {
+      part: bird.part,
+      question: bird.question,
+      hint: bird.hints[0],
+      hints: bird.hints,
+      next: bird.hints[1],
+      provisional: false,
+      comparisonNote: undefined,
+      sourceNote: "提供されたFigmaの観察課題。",
+      explanation: { name: bird.part, form: bird.form, ecology: bird.ecology },
+    });
+    task.scene.label = bird.part;
+  }
   task.scene = applySketchDesign(task.id, task.scene);
 }
 export const taskById = Object.fromEntries(tasks.map((t) => [t.id, t]));

@@ -1,0 +1,274 @@
+import type { CSSProperties, ReactNode } from "react";
+import { assetPath } from "../content/artwork";
+import {
+  figmaDrawingCard,
+  figmaSketchAssets,
+  type AnimalResultMotion,
+} from "../content/sketchPresentation";
+import type { Point, Stroke } from "../types";
+import "./animal-sketch-motion.css";
+
+const hoofArtwork = { x: 36, y: 115, width: 330, height: 373.5 };
+const hoofFrame = { x: 11, y: 103, width: 377, height: 426 };
+const flamingoArtwork = { x: -112, y: 142, width: 452, height: 511.55 };
+const flamingoFrame = { x: -112, y: 122, width: 484, height: 548 };
+const guineafowlFrame = { x: 46, y: 190, width: 306, height: 346 };
+// Fit drawing endpoints (271.03,286.04) and (235.08,354.05) to the
+// matching beak openings in the result frame.
+const beakAngle = 61.52;
+const beakScale = 0.9085;
+const beakDrawRoot = { x: 253.06, y: 320.04 };
+const beakResultRoot = { x: 247.59, y: 369.04 };
+const neckPivot = { x: 12, y: 410 };
+
+function stageViewBox({ x, y, width, height }: typeof hoofArtwork) {
+  return `${x} ${y} ${width} ${height}`;
+}
+
+function OriginalLayer({
+  name,
+  frame,
+  className,
+}: {
+  name: string;
+  frame: typeof hoofArtwork;
+  className?: string;
+}) {
+  return (
+    <image
+      href={assetPath(`${figmaSketchAssets}${name}.svg`)}
+      {...frame}
+      className={className}
+      preserveAspectRatio="none"
+    />
+  );
+}
+
+function transformed(
+  point: Point,
+  from: Point,
+  to: Point,
+  angle: number,
+  scale = 1,
+): Point {
+  const radians = (angle * Math.PI) / 180;
+  const dx = (point.x - from.x) * scale;
+  const dy = (point.y - from.y) * scale;
+  return {
+    x: to.x + dx * Math.cos(radians) - dy * Math.sin(radians),
+    y: to.y + dx * Math.sin(radians) + dy * Math.cos(radians),
+  };
+}
+
+function DrawnInFigmaSpace({
+  children,
+  drawingHeight,
+}: {
+  children: ReactNode;
+  drawingHeight: number;
+}) {
+  const { x, y, width, height } = figmaDrawingCard;
+  return (
+    <g
+      transform={`translate(${x} ${y}) scale(${width / 600} ${height / drawingHeight})`}
+    >
+      {children}
+    </g>
+  );
+}
+
+function HoofRun({ ink }: { ink: ReactNode }) {
+  return (
+    <svg
+      viewBox={stageViewBox(hoofFrame)}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      width="100%"
+      height="100%"
+    >
+      <path d="M11 324H388V529H11Z" fill="#DEB861" />
+      <path d="M11 375Q102 354 164 371T388 364V529H11Z" fill="#E5C572" />
+      <path
+        className="hoof-dust"
+        d="M44 433h34m134 12h29m57-9h40m-274 31h62m145 12h38"
+        fill="none"
+        stroke="#F9E6BE"
+        strokeWidth="4"
+        strokeLinecap="round"
+        opacity=".64"
+      />
+      {(
+        [
+          {
+            name: "giraffe-hoof-left",
+            x: 74,
+            y: 149,
+            pivot: 133,
+            side: "left",
+          },
+          {
+            name: "giraffe-hoof-right",
+            x: 210,
+            y: 188,
+            pivot: 270,
+            side: "right",
+          },
+        ] as const
+      ).map(({ name, x, y, pivot, side }) => (
+        <g key={name} transform={`translate(${pivot} ${y + 9})`}>
+          <g className={`hoof-stride hoof-stride--${side}`}>
+            <g transform={`translate(${-pivot} ${-y - 9})`}>
+              <g
+                data-testid="running-hoof-ink"
+                transform={`translate(${x} ${y}) scale(.576 .631) translate(-90 -68)`}
+              >
+                {ink}
+              </g>
+              <OriginalLayer name={name} frame={hoofArtwork} />
+            </g>
+          </g>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function FlamingoFeed({
+  ink,
+  strokes,
+  drawingHeight,
+}: {
+  ink: ReactNode;
+  strokes: Stroke[];
+  drawingHeight: number;
+}) {
+  const { x, y, width, height } = figmaDrawingCard;
+  const distance = ({ x, y }: Point) =>
+    Math.hypot(x - beakDrawRoot.x, y - beakDrawRoot.y);
+  const tip = strokes.flat().reduce<Point>(
+    (best, point) => {
+      const px = x + (point.x * width) / 600;
+      const py = y + (point.y * height) / drawingHeight;
+      if (
+        px >= 230 &&
+        px <= 355 &&
+        py >= 280 &&
+        py <= 491 &&
+        distance({ x: px, y: py }) > distance(best)
+      )
+        return { x: px, y: py };
+      return best;
+    },
+    { x: 253, y: 338 },
+  );
+  const beakTip = transformed(
+    tip,
+    beakDrawRoot,
+    beakResultRoot,
+    beakAngle,
+    beakScale,
+  );
+  // Match the held pose in flamingo-dive. At the catch the moving shrimp
+  // changes from the water coordinate space to the drawn beak's tip.
+  const catchTip = transformed(beakTip, neckPivot, { x: 9, y: 420 }, 12);
+  const style = {
+    "--shrimp-catch-x": `${catchTip.x}px`,
+    "--shrimp-catch-y": `${catchTip.y}px`,
+    "--shrimp-swallow-x": `${beakResultRoot.x - beakTip.x}px`,
+    "--shrimp-swallow-y": `${beakResultRoot.y - beakTip.y}px`,
+  } as CSSProperties;
+  const shrimp = { x: -23.05, y: -17.1, width: 46.1, height: 34.2 };
+  return (
+    <svg
+      viewBox={stageViewBox(flamingoFrame)}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      width="100%"
+      height="100%"
+      style={style}
+    >
+      <g className="flamingo-shrimp-swim">
+        <OriginalLayer name="flamingo-shrimp" frame={shrimp} />
+      </g>
+      <g transform={`translate(${neckPivot.x} ${neckPivot.y})`}>
+        <g className="flamingo-dive">
+          <g transform={`translate(${-neckPivot.x} ${-neckPivot.y})`}>
+            <g
+              transform={`translate(${beakResultRoot.x} ${beakResultRoot.y}) rotate(${beakAngle}) scale(${beakScale}) translate(${-beakDrawRoot.x} ${-beakDrawRoot.y})`}
+            >
+              {ink}
+            </g>
+            <OriginalLayer name="flamingo-dive" frame={flamingoArtwork} />
+            <g transform={`translate(${beakTip.x} ${beakTip.y})`}>
+              <g className="flamingo-shrimp-caught">
+                <OriginalLayer name="flamingo-shrimp" frame={shrimp} />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <path
+        className="flamingo-water"
+        d="M-120 421Q-60 415 0 421T120 421T240 421T385 421V680H-120Z"
+        fill="#6095B9"
+        opacity=".49"
+      />
+    </svg>
+  );
+}
+
+function GuineafowlHide({ ink }: { ink: ReactNode }) {
+  return (
+    <svg
+      viewBox={stageViewBox(guineafowlFrame)}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      width="100%"
+      height="100%"
+    >
+      <OriginalLayer name="guineafowl-floor" frame={guineafowlFrame} />
+      <g className="guineafowl-camouflage">
+        <OriginalLayer name="guineafowl-result" frame={guineafowlFrame} />
+        <g transform="translate(34.1 59) scale(.803)">{ink}</g>
+      </g>
+      <OriginalLayer
+        name="guineafowl-light"
+        frame={guineafowlFrame}
+        className="guineafowl-dapple"
+      />
+    </svg>
+  );
+}
+
+export function AnimalSketchMotion({
+  kind,
+  strokes,
+  drawingHeight,
+  children,
+}: {
+  kind: AnimalResultMotion;
+  strokes: Stroke[];
+  drawingHeight: number;
+  children: ReactNode;
+}) {
+  const ink = (
+    <DrawnInFigmaSpace drawingHeight={drawingHeight}>
+      {children}
+    </DrawnInFigmaSpace>
+  );
+  return (
+    <g data-testid="figma-animal-motion" data-motion={kind}>
+      {kind === "hoof-run" ? (
+        <HoofRun ink={ink} />
+      ) : kind === "flamingo-feed" ? (
+        <FlamingoFeed
+          ink={ink}
+          strokes={strokes}
+          drawingHeight={drawingHeight}
+        />
+      ) : (
+        <GuineafowlHide ink={ink} />
+      )}
+    </g>
+  );
+}

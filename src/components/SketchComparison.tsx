@@ -3,12 +3,22 @@ import type { CSSProperties, ReactNode } from "react";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { celebrationFor } from "../content/celebrations";
 import { celebrationOrigin } from "./FeatureCelebration";
-import { GiraffeLeafBite, giraffeTongueStroke } from "./GiraffeLeafBite";
+import {
+  GiraffeLeafBite,
+  giraffeJawBottom,
+  giraffeTongueStroke,
+} from "./GiraffeLeafBite";
 import { getStrokeStyle } from "../drawing/styles";
+import { AnimalSketchMotion } from "./AnimalSketchMotion";
 import type { SceneViewport } from "../drawing/viewport";
 import { motion, useReducedMotion } from "motion/react";
 import { artwork, assetPath } from "../content/artwork";
-import { scenes, clipStrokes, type Scene } from "../content/scenes";
+import {
+  scenes,
+  clipStrokes,
+  drawingRegions,
+  type Scene,
+} from "../content/scenes";
 import { SceneBase, SceneRegions } from "./ObservationScene";
 import { SketchLines } from "../Illustrations";
 import type { ObservationGroup } from "../content/groups";
@@ -89,42 +99,46 @@ export function SketchComparison({
   const clip = useId(),
     left = useId(),
     right = useId(),
+    outsideTongue = useId(),
     reduce = useReducedMotion();
   const drag = useRef<{ id: number; from: number } | undefined>(undefined),
     value = useRef(position);
   const art = scene.artworkOverride || artwork[scene.id];
   const height = scene.frameHeight || 400;
   const presentation = sketchPresentationFor(scene);
+  const animalMotion =
+    completed &&
+    mode === "drawing" &&
+    animateDrawingFor &&
+    unrestrictedDrawing &&
+    !images
+      ? presentation?.resultMotion
+      : undefined;
   const artworkInFront =
     presentation?.inkLayer === "behind" && !images && mode === "drawing";
   // The giraffe tongue's own lines stay still in the drawing mode (no pivot motion).
   const giraffeDrawingStill =
     unrestrictedDrawing && scene.id === "giraffe" && mode === "drawing";
-  const { visible, targetShape, outside } = useMemo(() => {
-    if (!unrestrictedDrawing) {
-      const clipped = clipStrokes(strokes, scene);
-      return {
-        visible: clipped,
-        targetShape: clipped,
-        outside: [],
-      };
-    }
-    if (scene.id !== "giraffe")
-      return { visible: strokes, targetShape: [], outside: [] };
-    const outside: Stroke[] = [];
-    const targetShape: Stroke[] = [];
-    for (const stroke of strokes) {
-      const withinTarget = getStrokeStyle(stroke)?.fill
-        ? []
-        : clipStrokes([stroke], scene);
-      if (withinTarget.length) {
-        targetShape.push(...withinTarget);
-      } else {
-        outside.push(stroke);
-      }
-    }
-    return { visible: strokes, targetShape, outside };
-  }, [strokes, scene, unrestrictedDrawing]);
+  const visible = useMemo(
+    () => (unrestrictedDrawing ? strokes : clipStrokes(strokes, scene)),
+    [scene, strokes, unrestrictedDrawing],
+  );
+  const tongue = useMemo(() => {
+    if (scene.id !== "giraffe" || !completed || !animateDrawingFor) return;
+    const bottom = giraffeJawBottom / height;
+    const regions = drawingRegions(scene)
+      .filter((region) => region.y < bottom)
+      .map((region) => ({
+        ...region,
+        height: Math.min(region.height, bottom - region.y),
+      }));
+    const target = { ...scene, regions, maskHoles: undefined };
+    const lines = visible.filter((stroke) => !getStrokeStyle(stroke)?.fill);
+    const fills = visible.filter((stroke) => getStrokeStyle(stroke)?.fill);
+    const shape = clipStrokes(lines, target);
+    const stroke = giraffeTongueStroke(shape);
+    if (stroke) return { target, shape, stroke, lines, fills };
+  }, [animateDrawingFor, completed, height, scene, visible]);
   const userLines = (
     <UserSketchLines strokes={visible} height={height} replayKey={replayKey} />
   );
@@ -140,13 +154,8 @@ export function SketchComparison({
         drawingMotion === "tongue" ? "sway" : drawingMotion,
       ))
     : undefined;
-  const giraffeStroke =
-    completed &&
-    scene.id === "giraffe" &&
-    drawingMotion === "tongue" &&
-    mode === "drawing"
-      ? giraffeTongueStroke(targetShape)
-      : undefined;
+  const giraffeBite =
+    drawingMotion === "tongue" && artworkInFront ? tongue : undefined;
   const viewX = viewport?.x ?? 0;
   const viewY = viewport?.y ?? 0;
   const viewWidth = viewport?.width ?? 600;
@@ -230,7 +239,9 @@ export function SketchComparison({
                   : undefined
               }
             >
-              {!images && !artworkInFront && <SceneBase scene={scene} completed />}
+              {!images && !artworkInFront && !animalMotion && (
+                <SceneBase scene={scene} completed />
+              )}
               <g
                 clipPath={mode === "slider" ? `url(#${left})` : undefined}
                 visibility={mode === "answer" ? "hidden" : "visible"}
@@ -239,7 +250,8 @@ export function SketchComparison({
                 {images ? (
                   <image href={images.own} width="600" height={height} />
                 ) : (
-                  !artworkInFront && <SceneBase scene={scene} completed />
+                  !artworkInFront &&
+                  !animalMotion && <SceneBase scene={scene} completed />
                 )}
               </g>
               <motion.g
@@ -253,7 +265,7 @@ export function SketchComparison({
                 animate={{ opacity: mode === "drawing" ? 0 : 1 }}
                 transition={{ duration: reduce ? 0 : 0.8 }}
               >
-                {images ? (
+                {animalMotion ? null : images ? (
                   <image href={images.answer} width="600" height={height} />
                 ) : art.reference ? (
                   <image
@@ -272,27 +284,63 @@ export function SketchComparison({
                   </g>
                 )}
               </motion.g>
-              {giraffeStroke ? (
-                <>
-                  {outside.length > 0 && (
-                    <g data-testid="untargeted-lines">
-                      <UserSketchLines
-                        strokes={outside}
-                        height={height}
-                        replayKey={replayKey}
-                      />
-                    </g>
-                  )}
-                  <GiraffeLeafBite stroke={giraffeStroke}>
-                    <g clipPath={userClip} data-testid="user-lines">
-                      <UserSketchLines
-                        strokes={targetShape}
-                        height={height}
-                        replayKey={replayKey}
-                      />
-                    </g>
-                  </GiraffeLeafBite>
-                </>
+              {animalMotion ? (
+                <AnimalSketchMotion
+                  kind={animalMotion}
+                  strokes={visible}
+                  drawingHeight={height}
+                >
+                  <g data-testid="user-lines">{userLines}</g>
+                </AnimalSketchMotion>
+              ) : giraffeBite ? (
+                <GiraffeLeafBite
+                  stroke={giraffeBite.stroke}
+                  foreground={<SceneBase scene={scene} completed foreground />}
+                  otherInk={
+                    unrestrictedDrawing && (
+                      <>
+                        <defs>
+                          <mask
+                            id={outsideTongue}
+                            maskUnits="userSpaceOnUse"
+                            x="0"
+                            y="0"
+                            width="600"
+                            height={height}
+                          >
+                            <rect width="600" height={height} fill="white" />
+                            <g fill="black">
+                              <SceneRegions scene={giraffeBite.target} />
+                            </g>
+                          </mask>
+                        </defs>
+                        <UserSketchLines
+                          strokes={giraffeBite.fills}
+                          height={height}
+                          replayKey={replayKey}
+                        />
+                        <g
+                          mask={`url(#${outsideTongue})`}
+                          data-testid="untargeted-lines"
+                        >
+                          <UserSketchLines
+                            strokes={giraffeBite.lines}
+                            height={height}
+                            replayKey={replayKey}
+                          />
+                        </g>
+                      </>
+                    )
+                  }
+                >
+                  <g clipPath={userClip} data-testid="user-lines">
+                    <UserSketchLines
+                      strokes={giraffeBite.shape}
+                      height={height}
+                      replayKey={replayKey}
+                    />
+                  </g>
+                </GiraffeLeafBite>
               ) : (
                 <g clipPath={mode === "slider" ? `url(#${left})` : undefined}>
                   <g clipPath={userClip}>
@@ -326,7 +374,9 @@ export function SketchComparison({
                   </g>
                 </g>
               )}
-              {artworkInFront && <SceneBase scene={scene} completed foreground />}
+              {artworkInFront && !giraffeBite && !animalMotion && (
+                <SceneBase scene={scene} completed foreground />
+              )}
             </g>
           </motion.svg>
           {mode === "slider" && (

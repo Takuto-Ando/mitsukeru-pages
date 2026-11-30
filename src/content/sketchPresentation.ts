@@ -7,12 +7,16 @@ import type { Scene } from "./scenes";
 
 export type PenColors = readonly [primary: string, secondary: string];
 
+export type AnimalResultMotion =
+  "hoof-run" | "flamingo-feed" | "guineafowl-hide";
+
 type SketchPresentation = {
   viewport?: SceneViewport;
   resultViewport?: SceneViewport;
   hintArtwork?: string;
   inkLayer?: "behind" | "above";
   motion?: { kind: CelebrationKind | "tongue"; origin?: Point };
+  resultMotion?: AnimalResultMotion;
   prompt?: { text: string; lettering?: string };
 };
 
@@ -29,6 +33,67 @@ type SketchDesign = SketchPresentation & {
 const giraffeBase = "illustrations/pdf-design/giraffe";
 const giraffeHornsResult = giraffeBase + "-horns-result.svg";
 const giraffeHornsHint = giraffeBase + "-horns-hint.svg";
+export const figmaSketchAssets = "illustrations/figma-sketch/";
+export const figmaDrawingCard = {
+  x: 13.09,
+  y: 162.55,
+  width: 375.96,
+  height: 425.48,
+};
+const figmaViewport = {
+  x: 0,
+  y: 0,
+  width: 600,
+  height: 600,
+  aspectRatio: "375.96 / 425.48",
+};
+
+function figmaPart(
+  asset: string,
+  alt: string,
+  prompt: string,
+  inkLayer: "behind" | "above",
+  resultMotion: AnimalResultMotion,
+  [x, y, width, height]: readonly [number, number, number, number],
+): SketchDesign {
+  const drawing = figmaSketchAssets + asset + "-draw.svg";
+  const reference = figmaSketchAssets + asset + "-example.svg";
+  return {
+    viewport: figmaViewport,
+    resultViewport: figmaViewport,
+    resultMotion,
+    inkLayer,
+    hintArtwork: figmaSketchAssets + asset + "-guide.svg",
+    prompt: { text: prompt },
+    artwork: {
+      status: "draft",
+      alt,
+      incomplete: drawing,
+      completedBase: drawing,
+      reference,
+      answer: reference,
+      explanation: reference,
+      blankFill: "transparent",
+      maskInApp: true,
+      credit: "提供されたFigmaの課題用イラスト",
+    },
+    geometry: {
+      frameHeight: figmaViewport.height,
+      regions: [
+        {
+          x: (x - figmaDrawingCard.x) / figmaDrawingCard.width,
+          y: (y - figmaDrawingCard.y) / figmaDrawingCard.height,
+          width: width / figmaDrawingCard.width,
+          height: height / figmaDrawingCard.height,
+        },
+      ],
+      maskHoles: undefined,
+      answerAsset: reference,
+      answerPath: undefined,
+    },
+  };
+}
+
 const designs: Record<string, SketchDesign> = {
   giraffe: {
     inkLayer: "behind",
@@ -47,9 +112,11 @@ const designs: Record<string, SketchDesign> = {
     geometry: { answerAsset: giraffeBase + "-complete.svg" },
     // Position from the 402px design export in the existing 600px scene.
     viewport: {
-      x: 326 + (13.09 - 180) * 1.36,
+      // Begin just inside the baked SVG mask so its antialiasing cannot
+      // leave a white seam along the left edge.
+      x: 326 + (13.09 - 180) * 1.36 + 1,
       y: 305 + (162.55 - 403) * 1.26,
-      width: 375.96 * 1.36,
+      width: 375.96 * 1.36 - 1,
       height: 425.48 * 1.26,
       aspectRatio: "375.96 / 425.48",
     },
@@ -59,6 +126,30 @@ const designs: Record<string, SketchDesign> = {
       lettering: "illustrations/pdf-design/drawing-prompt-giraffe.svg",
     },
   },
+  "giraffe-hoof": figmaPart(
+    "giraffe-hoof",
+    "キリンの足先",
+    "足先をよく観察してみて！",
+    "behind",
+    "hoof-run",
+    [69, 415, 259, 111],
+  ),
+  "kyoto-p-chilensis": figmaPart(
+    "flamingo",
+    "フラミンゴの嘴",
+    "嘴をよく観察してみて！",
+    "behind",
+    "flamingo-feed",
+    [230, 280, 125, 211],
+  ),
+  "kyoto-n-meleagris": figmaPart(
+    "guineafowl",
+    "ホロホロチョウの模様",
+    "体をよく観察してみて！",
+    "above",
+    "guineafowl-hide",
+    [85, 305, 286, 202],
+  ),
   "giraffe-horns": {
     inkLayer: "above",
     hintArtwork: giraffeHornsHint,
@@ -122,6 +213,9 @@ const colors: Record<string, PenColors> = {
 
 // Some tasks share a group's palette but use their own figma pen colors.
 const taskColors: Record<string, PenColors> = {
+  "giraffe-hoof": ["#a97d4f", "#6a4c39"],
+  "kyoto-p-chilensis": ["#62505a", "#b96e68"],
+  "kyoto-n-meleagris": ["#fffaf0", "#dde7f6"],
   "giraffe-horns": ["#ad8253", "#936539"],
 };
 

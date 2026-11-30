@@ -28,7 +28,7 @@ describe("観察設定", () => {
 
   it("既存の観察課題から難易度を選ぶ", () => {
     expect(observationTaskFor("giraffe")?.id).toBe("giraffe");
-    expect(observationTaskFor("giraffe", 1)?.id).toBe("giraffe");
+    expect(observationTaskFor("giraffe", 1)?.id).toBe("giraffe-hoof");
     expect(observationTaskFor("giraffe", 2)?.id).toBe("giraffe");
     const hard = observationTaskFor("giraffe", 3);
     expect(hard?.id).toBe("giraffe-horns");
@@ -42,5 +42,13 @@ describe("観察設定", () => {
     expect(observationTaskFor("gibbon", 3)?.id).toBe("gibbon");
     expect(observationTaskFor("gibbon", 1)?.id).toBe("gibbon-face");
     expect(observationTaskFor("giraffe", 3, "sheep")?.id).toBe("giraffe-horns");
+    for (const difficulty of [1, 2, 3] as const) {
+      expect(observationTaskFor("kyoto-p-chilensis", difficulty)?.id).toBe(
+        "kyoto-p-chilensis",
+      );
+      expect(observationTaskFor("kyoto-n-meleagris", difficulty)?.id).toBe(
+        "kyoto-n-meleagris",
+      );
+    }
   });
 });

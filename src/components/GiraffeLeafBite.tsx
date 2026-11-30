@@ -6,7 +6,7 @@ import "./giraffe-leaf-bite.css";
 // Coordinates within the Figma branch group, mapped to the drawing's scene.
 const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
 const mouth = { x: 326, y: 305 };
-const jawBottom = 348;
+export const giraffeJawBottom = 348;
 const firstBiteAt = 1650;
 const biteDuration = 2250;
 const leaves = [
@@ -21,7 +21,7 @@ type TongueStroke = { root: Point; tip: Point };
 export function giraffeTongueStroke(
   strokes: Stroke[],
 ): TongueStroke | undefined {
-  const points = strokes.flat().filter((point) => point.y <= jawBottom);
+  const points = strokes.flat();
   if (points.length < 2) return;
   const distanceToMouth = ({ x, y }: Point) =>
     (x - mouth.x) ** 2 + (y - mouth.y) ** 2;
@@ -77,12 +77,18 @@ function biteMotion(
 export function GiraffeLeafBite({
   stroke: { root, tip },
   children,
+  otherInk,
+  foreground,
 }: {
   stroke: TongueStroke;
   children: ReactNode;
+  otherInk: ReactNode;
+  foreground: ReactNode;
 }) {
   const mouthClip = useId();
-  const bites = leaves.map((leaf, index) => biteMotion({ root, tip }, leaf, index));
+  const bites = leaves.map((leaf, index) =>
+    biteMotion({ root, tip }, leaf, index),
+  );
   const tongueStyle = {
     "--giraffe-first-bite": `${firstBiteAt}ms`,
     "--giraffe-bite-duration": `${biteDuration}ms`,
@@ -97,24 +103,27 @@ export function GiraffeLeafBite({
     <g data-testid="giraffe-leaf-bite" style={tongueStyle}>
       <defs>
         <clipPath id={mouthClip} data-testid="giraffe-tongue-mouth-clip">
-          <rect width="600" height={jawBottom} />
+          <rect width="600" height={giraffeJawBottom} />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${mouthClip})`}>
-        {/* 1:1 local viewport puts the animated origin on the drawn root. */}
-        <svg
-          x={root.x}
-          y={root.y}
-          width={600}
-          height={600}
-          viewBox="0 0 600 600"
-          overflow="visible"
-          data-testid="giraffe-tongue-root"
-        >
-          <g className="giraffe-result-tongue">
-            <g transform={`translate(${-root.x} ${-root.y})`}>{children}</g>
-          </g>
-        </svg>
+      <g className="giraffe-bite-sway">
+        {otherInk}
+        <g clipPath={`url(#${mouthClip})`}>
+          {/* 1:1 local viewport puts the animated origin on the drawn root. */}
+          <svg
+            x={root.x}
+            y={root.y}
+            width={600}
+            height={600}
+            viewBox="0 0 600 600"
+            overflow="visible"
+            data-testid="giraffe-tongue-root"
+          >
+            <g className="giraffe-result-tongue">
+              <g transform={`translate(${-root.x} ${-root.y})`}>{children}</g>
+            </g>
+          </svg>
+        </g>
       </g>
       <g className="giraffe-result-branch" aria-hidden="true">
         <image
@@ -123,21 +132,19 @@ export function GiraffeLeafBite({
           preserveAspectRatio="none"
         />
         {bites.map((bite, index) => (
-          <g
+          <image
             key={bite.asset}
-            className="giraffe-leaf-entry"
-            style={{ animationDelay: `${index * 90}ms` }}
-          >
-            <image
-              className="giraffe-result-leaf"
-              data-bite={index + 1}
-              style={bite.leafStyle}
-              href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
-              {...branch}
-              preserveAspectRatio="none"
-            />
-          </g>
+            className="giraffe-result-leaf"
+            data-bite={index + 1}
+            style={bite.leafStyle}
+            href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
+            {...branch}
+            preserveAspectRatio="none"
+          />
         ))}
+      </g>
+      <g className="giraffe-bite-sway" data-testid="giraffe-bite-body">
+        {foreground}
       </g>
     </g>
   );

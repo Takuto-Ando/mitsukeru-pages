@@ -2,6 +2,7 @@ import summaries from "./zoo-animal-summaries.json";
 import { kyotoCatalog, kyotoSpeciesById, zooSource } from "./kyotoCatalog";
 import { adoptedAnimalById, adoptedAnimals } from "./adoptedAnimals";
 import { materialTasks } from "./materialTasks";
+import { taskById } from "./tasks";
 
 const linesBySpecies: Record<string, readonly string[]> = summaries;
 const zebraSource =
@@ -22,6 +23,15 @@ export function zooAnimalSummary(id?: string, taskId?: string) {
   if (id === "giraffe" && taskId === giraffeHorns.id) {
     const { form, ecology } = giraffeHorns.explanation;
     return [form, ecology].join("\n");
+  }
+  if (
+    taskId === "giraffe-hoof" ||
+    taskId === "kyoto-p-chilensis" ||
+    taskId === "kyoto-n-meleagris"
+  ) {
+    const task = taskById[taskId];
+    if (task.groupId === id)
+      return [task.explanation.form, task.explanation.ecology].join("\n");
   }
   const adopted = id ? adoptedAnimalById.get(id) : undefined;
   if (adopted) return adopted.description;

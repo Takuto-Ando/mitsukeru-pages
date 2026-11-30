@@ -91,6 +91,7 @@ export const FURIGANA_READINGS: Record<string, string> = {
   左右: "さゆう",
   前足: "まえあし",
   足先: "あしさき",
+  嘴: "くちばし",
   鼻先: "はなさき",
   皮膚: "ひふ",
   働き: "はたらき",

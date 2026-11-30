@@ -1,0 +1,161 @@
+.flamingo-shrimp-swim {
+  transform: translate(138px, 494px);
+}
+.flamingo-shrimp-caught {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hoof-stride {
+    animation: hoof-stride 0.54s ease-in-out 7;
+  }
+  .hoof-stride--right {
+    animation-delay: -0.27s;
+  }
+  .hoof-dust {
+    animation: hoof-dust 0.54s linear 7;
+  }
+  .flamingo-dive {
+    animation: flamingo-dive 5.2s ease-in-out both;
+  }
+  .flamingo-shrimp-swim {
+    animation: flamingo-shrimp-swim 5.2s ease-in-out both;
+  }
+  .flamingo-shrimp-caught {
+    animation: flamingo-shrimp-caught 5.2s ease-in-out both;
+  }
+  .flamingo-water {
+    animation: flamingo-water 1.45s ease-in-out 4;
+  }
+  .guineafowl-dapple {
+    animation: guineafowl-dapple 4.4s ease-in-out both;
+  }
+  .guineafowl-camouflage {
+    animation: guineafowl-camouflage 4.4s ease-in-out both;
+  }
+
+  @keyframes hoof-stride {
+    0%,
+    100% {
+      transform: none;
+    }
+    28% {
+      transform: translateY(-12px) rotate(9deg);
+    }
+    72% {
+      transform: translateY(6px) rotate(-8deg);
+    }
+  }
+
+  @keyframes hoof-dust {
+    0% {
+      opacity: 0;
+      transform: translateX(26px);
+    }
+    42% {
+      opacity: 0.64;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(-43px);
+    }
+  }
+
+  @keyframes flamingo-dive {
+    0%,
+    21%,
+    100% {
+      transform: none;
+    }
+    40%,
+    46% {
+      transform: translate(-3px, 10px) rotate(12deg);
+    }
+    70% {
+      transform: translate(5px, -11px) rotate(-6deg);
+    }
+    78% {
+      transform: translateY(3px) rotate(1deg);
+    }
+    84% {
+      transform: translateY(-5px) rotate(-3deg);
+    }
+  }
+
+  @keyframes flamingo-shrimp-swim {
+    0% {
+      transform: translate(138px, 494px);
+    }
+    14% {
+      transform: translate(174px, 486px) rotate(-8deg);
+    }
+    25% {
+      transform: translate(156px, 499px) rotate(7deg);
+    }
+    41%,
+    100% {
+      transform: translate(var(--shrimp-catch-x), var(--shrimp-catch-y));
+    }
+    0%,
+    41% {
+      opacity: 1;
+    }
+    41.01%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes flamingo-shrimp-caught {
+    0%,
+    41% {
+      opacity: 0;
+      transform: none;
+    }
+    41.01%,
+    66% {
+      opacity: 1;
+      transform: none;
+    }
+    77%,
+    100% {
+      opacity: 0;
+      transform: translate(var(--shrimp-swallow-x), var(--shrimp-swallow-y))
+        scale(0.2);
+    }
+  }
+
+  @keyframes flamingo-water {
+    0%,
+    100% {
+      transform: none;
+    }
+    50% {
+      transform: translateY(2.5px);
+    }
+  }
+
+  @keyframes guineafowl-dapple {
+    0% {
+      opacity: 0;
+      transform: translateX(-15px);
+    }
+    48% {
+      opacity: 0.92;
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes guineafowl-camouflage {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.64;
+    }
+  }
+}

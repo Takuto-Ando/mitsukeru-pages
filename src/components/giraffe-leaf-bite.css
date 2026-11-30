@@ -1,58 +1,100 @@
 @media (prefers-reduced-motion: no-preference) {
   .giraffe-result-branch {
-    animation: giraffe-branch-arrive 900ms ease-out both;
+    animation: giraffe-branch-arrive 1200ms ease-out both;
   }
 
-  .giraffe-leaf-entry {
-    animation: giraffe-leaf-fall 1100ms ease-out both;
+  .giraffe-bite-sway {
+    animation: giraffe-bite-nod var(--giraffe-bite-duration) ease-in-out
+      var(--giraffe-first-bite) 4 both;
   }
 
   .giraffe-result-tongue {
     transform-box: view-box;
     transform-origin: 0 0;
-    animation: giraffe-tongue-bites
-      calc(var(--giraffe-bite-duration) * 4)
+    animation: giraffe-tongue-bites calc(var(--giraffe-bite-duration) * 4)
       ease-in-out var(--giraffe-first-bite) both;
   }
 
   .giraffe-result-leaf {
-    animation: giraffe-leaf-to-mouth var(--giraffe-bite-duration) ease-in-out both;
+    animation: giraffe-leaf-to-mouth var(--giraffe-bite-duration) ease-in-out
+      both;
   }
 
   @keyframes giraffe-branch-arrive {
     from {
-      transform: translateY(-65px);
-      opacity: 0;
+      transform: translateY(-280px);
     }
   }
 
-  @keyframes giraffe-leaf-fall {
-    from {
-      transform: translateY(-260px);
-      opacity: 0;
+  /* The head and the tongue root travel together. Hold still while the tip
+     touches the branch and carries each leaf into the mouth. */
+  @keyframes giraffe-bite-nod {
+    0%,
+    44%,
+    86%,
+    98%,
+    100% {
+      transform: none;
     }
-    18%, 100% { opacity: 1; }
-    to { transform: none; }
+    30% {
+      transform: translateY(-4px);
+    }
+    92% {
+      transform: translateY(3px);
+    }
   }
 
   /* Each bite uses the original reach, hold, tuck and return-to-rest rhythm. */
   @keyframes giraffe-tongue-bites {
-    0%, 5%, 23.5%, 25%, 30%, 48.5%, 50%, 55%, 73.5%, 75%, 80%, 98.5%, 100% {
+    0%,
+    5%,
+    23.5%,
+    25%,
+    30%,
+    48.5%,
+    50%,
+    55%,
+    73.5%,
+    75%,
+    80%,
+    98.5%,
+    100% {
       transform: none;
     }
 
-    11%, 14.75% { transform: var(--tongue-reach-1); }
-    21.5% { transform: var(--tongue-pull-1); }
-    36%, 39.75% { transform: var(--tongue-reach-2); }
-    46.5% { transform: var(--tongue-pull-2); }
-    61%, 64.75% { transform: var(--tongue-reach-3); }
-    71.5% { transform: var(--tongue-pull-3); }
-    86%, 89.75% { transform: var(--tongue-reach-4); }
-    96.5% { transform: var(--tongue-pull-4); }
+    11%,
+    14.75% {
+      transform: var(--tongue-reach-1);
+    }
+    21.5% {
+      transform: var(--tongue-pull-1);
+    }
+    36%,
+    39.75% {
+      transform: var(--tongue-reach-2);
+    }
+    46.5% {
+      transform: var(--tongue-pull-2);
+    }
+    61%,
+    64.75% {
+      transform: var(--tongue-reach-3);
+    }
+    71.5% {
+      transform: var(--tongue-pull-3);
+    }
+    86%,
+    89.75% {
+      transform: var(--tongue-reach-4);
+    }
+    96.5% {
+      transform: var(--tongue-pull-4);
+    }
   }
 
   @keyframes giraffe-leaf-to-mouth {
-    0%, 59% {
+    0%,
+    59% {
       transform: none;
       opacity: 1;
     }
@@ -60,7 +102,8 @@
       transform: translate(var(--leaf-pull-x), var(--leaf-pull-y));
       opacity: 1;
     }
-    94%, 100% {
+    94%,
+    100% {
       transform: translate(var(--leaf-mouth-x), var(--leaf-mouth-y));
       opacity: 0;
     }

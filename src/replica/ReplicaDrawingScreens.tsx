@@ -65,7 +65,7 @@ export function ReplicaDraw({
             : (prompt?.text ?? task.part + "をよく観察してみて！")
         }
         missionHighlights={
-          !showHint && task.id === "giraffe" ? ["舌"] : undefined
+          !showHint && prompt ? [prompt.text.split("を")[0]] : undefined
         }
         missionLettering={
           showHint
