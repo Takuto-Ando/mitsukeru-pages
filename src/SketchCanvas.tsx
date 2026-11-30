@@ -40,7 +40,7 @@ const BLANK_SCENE: Scene = {
 };
 
 const BRUSH_WIDTHS = [2.5, 4, 7, 11];
-const OBSERVATION_BRUSH_WIDTHS = [8, 12, 17, 23];
+const OBSERVATION_BRUSH_WIDTHS = [8, 12, 17, 27];
 const BRUSH_COLORS = [
   "#6b5c7a",
   "#977baf",

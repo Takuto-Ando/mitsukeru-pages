@@ -138,7 +138,7 @@ test("キリンとヤギでペン色が変わり、太さ変更中だけ画面�
   await expect(preview).toBeVisible();
   await expect(preview).toBeHidden();
   await slider.press("End");
-  await expect(slider).toHaveAttribute("aria-valuetext", "23");
+  await expect(slider).toHaveAttribute("aria-valuetext", "27");
   await slider.press("Home");
   await expect(slider).toHaveAttribute("aria-valuetext", "8");
 });

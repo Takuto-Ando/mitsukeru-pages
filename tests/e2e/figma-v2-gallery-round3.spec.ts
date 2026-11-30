@@ -233,14 +233,16 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   await savedGallery(page);
   await button(page, "アミメキリンのスケッチを見る").click();
   const sketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
-  await expect(
-    sketch.getByRole("heading", { name: "キリンの舌", exact: true }),
-  ).toBeVisible();
+  const title = sketch.getByRole("heading", { name: "キリンの舌", exact: true });
+  await expect(title.locator(":scope > span")).toHaveText("キリンの舌");
   const difficulty = sketch.getByRole("img", { name: "難易度 1 / 3" });
+  const titleBounds = (await title.boundingBox())!;
   const difficultyBounds = (await difficulty.boundingBox())!;
-  const cardWidth = (await sketch.locator(".sketch-result-card").boundingBox())!.width;
-  expect(difficultyBounds.width / cardWidth).toBeCloseTo(153.059 / 347, 3);
-  expect(difficultyBounds.height / cardWidth).toBeCloseTo(32.931 / 347, 3);
+  expect(titleBounds.x + titleBounds.width).toBeLessThan(difficultyBounds.x);
+  expect(titleBounds.y + titleBounds.height / 2).toBeCloseTo(
+    difficultyBounds.y + difficultyBounds.height / 2,
+    0,
+  );
   await expect(sketch.locator(".zoo-card-summary-line").first()).toHaveCSS(
     "font-weight",
     process.env.VITE_ADOBE_FONTS_KIT_ID ? "600" : "700",

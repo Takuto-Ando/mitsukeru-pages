@@ -253,7 +253,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     exact: true,
   });
   await expect(title).toBeVisible();
-  await expect(title.locator("img")).toHaveAttribute("src", /giraffe-tongue-card-title\.svg$/);
+  await expect(title.locator(":scope > span")).toHaveText("キリンの舌");
   const difficulty = resultCard.getByRole("img", { name: "難易度 2 / 3" });
   await expect(difficulty).toBeVisible();
   const difficultyReading = difficulty.locator('ruby[data-reading="なんいど"]');
@@ -401,6 +401,9 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     "opacity",
     "1",
   );
+  await expect(resultCard.locator(".comparison-overlay")).not.toHaveAttribute(
+    "data-wait-for-art",
+  );
   await seek(500);
   expect(await isAtRest(branch)).toBe(false);
   expect(await isAtRest(tongue)).toBe(true);
@@ -425,13 +428,20 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     landed.leaf.y - lastFalling.leaf.y,
     2,
   );
-  await seek(1650 + 675);
-  expect(await isAtRest(effect.getByTestId("giraffe-bite-body"))).toBe(false);
+  const body = effect.getByTestId("giraffe-bite-body");
+  const verticalShift = () => body.evaluate(
+    (element) => new DOMMatrix(getComputedStyle(element).transform).f,
+  );
+  const restingStage = await stage.boundingBox();
   for (const [index, { start, center }] of bites.entries()) {
     const leaf = leaves.nth(index);
     await seek(start - 10);
     expect(await isAtRest(tongue)).toBe(true);
     const home = await geometry(index, center);
+    await seek(start + 630);
+    expect(await verticalShift()).toBeLessThan(-9);
+    expect((await geometry(index, center)).root.y).toBeLessThan(home.root.y - 5);
+    expect(await stage.boundingBox()).toEqual(restingStage);
     await seek(start + 1100);
     const reachable = await geometry(index, center);
     expect(await isAtRest(branch)).toBe(true);
@@ -453,6 +463,9 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
         path: testInfo.outputPath("tongue-feeding.png"),
       });
 
+    await seek(start + 2080);
+    expect(await verticalShift()).toBeGreaterThan(6);
+    expect(await stage.boundingBox()).toEqual(restingStage);
     await seek(start + 2170);
     await expect(leaf).toHaveCSS("opacity", "0");
     expect((await geometry(index, center)).mouthGap).toBeLessThan(2);

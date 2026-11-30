@@ -3,11 +3,7 @@ import { DifficultyPill } from "./DifficultyPill";
 import type { Difficulty } from "../content/taskDifficulty";
 import { fitTextLine } from "./fitTextLine";
 import { ZooCardSummary } from "./ZooCardSummary";
-import {
-  figmaSketchCard,
-  figmaSketchHeading,
-} from "../content/figmaSketchCards";
-import { assetPath } from "../content/artwork";
+import { figmaSketchCard } from "../content/figmaSketchCards";
 import "./sketch-result-card.css";
 
 export function SketchResultCardFooter({
@@ -25,8 +21,7 @@ export function SketchResultCardFooter({
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
-  const design = figmaSketchCard(taskId);
-  const figma = design && figmaSketchHeading(design);
+  const headingText = figmaSketchCard(taskId)?.title ?? title;
 
   useLayoutEffect(() => {
     const heading = headingRef.current;
@@ -48,28 +43,14 @@ export function SketchResultCardFooter({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [design, title]);
+  }, [headingText]);
 
   return (
     <div className="sketch-result-card-footer">
-      <div className="sketch-result-card-heading" style={figma?.style}>
-        {figma ? (
-          <h2
-            className="sketch-result-figma-title"
-            aria-label={design?.title ?? title}
-          >
-            <img
-              src={assetPath(figma.artwork)}
-              alt=""
-              width={figma.width}
-              height={figma.height}
-            />
-          </h2>
-        ) : (
-          <h2 ref={headingRef}>
-            <span ref={titleRef}>{title}</span>
-          </h2>
-        )}
+      <div className="sketch-result-card-heading">
+        <h2 ref={headingRef}>
+          <span ref={titleRef}>{headingText}</span>
+        </h2>
         <DifficultyPill
           taskId={taskId}
           regionCount={regionCount}

@@ -179,7 +179,18 @@ for (const scenario of scenarios) {
       name: scenario.title,
       exact: true,
     });
-    await expect(heading).toBeVisible();
+    const headingText = heading.locator(":scope > span");
+    await expect(headingText).toHaveText(scenario.title);
+    if (process.env.VITE_ADOBE_FONTS_KIT_ID) {
+      await expect(headingText).toHaveCSS("font-family", /dnp-shuei-mgothic-std/);
+      await expect(headingText).toHaveCSS("font-weight", "600");
+    }
+    const row = heading.locator("..");
+    await expect(row).toHaveCSS("align-items", "center");
+    await expect(row.getByRole("img", { name: /難易度/ })).toHaveCSS(
+      "position",
+      "static",
+    );
     const motion = result.getByTestId("figma-animal-motion");
     await expect(motion).toHaveAttribute("data-motion", scenario.motion);
     await expect(motion.locator("[stroke-dasharray]")).toHaveCount(0);
@@ -195,9 +206,6 @@ for (const scenario of scenarios) {
       releaseArt();
     }
     await expect(overlay).not.toHaveAttribute("data-wait-for-art");
-    await expect.poll(() =>
-      heading.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth),
-    ).toBeGreaterThan(0);
     const seek = (milliseconds: number) =>
       motion.evaluate(async (element, time) => {
         const animations = element.getAnimations({ subtree: true });
