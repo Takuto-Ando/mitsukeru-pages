@@ -29,7 +29,7 @@ describe("観察設定", () => {
   it("既存の観察課題から難易度を選ぶ", () => {
     expect(observationTaskFor("giraffe")?.id).toBe("giraffe");
     expect(observationTaskFor("giraffe", 1)?.id).toBe("giraffe");
-    expect(observationTaskFor("giraffe", 2)?.id).toBe("giraffe-hoof");
+    expect(observationTaskFor("giraffe", 2)?.id).toBe("giraffe");
     const hard = observationTaskFor("giraffe", 3);
     expect(hard?.id).toBe("giraffe-horns");
     expect(difficultyForTask(hard?.id, hard?.scene.regions.length ?? 0)).toBe(

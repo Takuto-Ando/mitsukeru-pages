@@ -5,6 +5,7 @@ import { DifficultyPill } from "./DifficultyPill";
 import { Furi } from "../furigana/Furigana";
 import { assetPath } from "../content/artwork";
 import { challengeTitle } from "../content/challengeTitle";
+import type { Difficulty } from "../content/taskDifficulty";
 
 export function PhotoCelebration({
   onContinue,
@@ -93,6 +94,7 @@ export function ChallengeIntro({
   animal,
   part,
   regionCount,
+  difficulty,
   onStart,
   tapAnywhere = false,
   tapLabel = "描きはじめる",
@@ -102,6 +104,7 @@ export function ChallengeIntro({
   animal: string;
   part: string;
   regionCount: number;
+  difficulty?: Difficulty;
   onStart: () => void;
   tapAnywhere?: boolean;
   tapLabel?: string;
@@ -152,7 +155,11 @@ export function ChallengeIntro({
           src={assetPath("illustrations/pdf-design/challenge-prompt.svg")}
         />
       </h1>
-      <DifficultyPill regionCount={regionCount} taskId={taskId} />
+      <DifficultyPill
+        regionCount={regionCount}
+        taskId={taskId}
+        level={difficulty}
+      />
       {tapAnywhere ? (
         <button
           className="design3-challenge-tap"

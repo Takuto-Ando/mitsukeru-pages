@@ -1,16 +1,18 @@
 import { CardLettering } from "./CardLettering";
 import { assetPath } from "../content/artwork";
-import { difficultyForTask } from "../content/taskDifficulty";
+import { difficultyForTask, type Difficulty } from "../content/taskDifficulty";
 import "../styles/design3-difficulty.css";
 
 export function DifficultyPill({
   regionCount,
   taskId,
+  level,
 }: {
   regionCount: number;
   taskId?: string;
+  level?: Difficulty;
 }) {
-  const difficulty = difficultyForTask(taskId, regionCount);
+  const difficulty = level ?? difficultyForTask(taskId, regionCount);
   return (
     <span
       className="difficulty-pill"

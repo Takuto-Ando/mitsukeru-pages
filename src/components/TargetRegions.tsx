@@ -13,7 +13,8 @@ export function TargetRegions({ scene }: { scene: Scene }) {
       strokeWidth="2"
       strokeDasharray="4 5"
     >
-      {scene.id === "giraffe" && scene.answerPath ? (
+      {(scene.id === "giraffe" || scene.id === "giraffe-horns") &&
+      scene.answerPath ? (
         <path d={scene.answerPath} vectorEffect="non-scaling-stroke" />
       ) : (
         scene.regions.map((region, index) => (

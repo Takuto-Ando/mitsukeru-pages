@@ -76,6 +76,8 @@ export function observationTaskFor(
   const identified = identifiedTaskId && taskById[identifiedTaskId];
   if (identified && identified.groupId === groupId) return identified;
 
+  if (groupId === "giraffe" && difficulty === 2) return taskById.giraffe;
+
   const choices = tasksForGroup(groupId);
   if (!difficulty) return choices[0];
   const distance = (task: (typeof choices)[number]) =>

@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { Play } from "lucide-react";
 import { clipStrokes, type Scene } from "../content/scenes";
 import { celebrationFor } from "../content/celebrations";
+import { resultCardViewport } from "../drawing/viewport";
 import { SceneBase } from "./ObservationScene";
 import { SketchLines } from "../Illustrations";
 import type { Stroke } from "../types";
@@ -48,12 +49,15 @@ export function FeatureCelebration({
   } as CSSProperties;
   // The charge moves the whole scene (body and drawn horns) toward the viewer.
   const charging = celebration.kind === "charge";
+  const viewport = charging ? resultCardViewport(scene) : undefined;
   return (
     <div className="feature-party" data-testid="feature-celebration">
       <svg
         key={run}
         className={`feature-party-stage${charging ? " charge-scene" : ""}`}
-        viewBox={`0 0 600 ${height}`}
+        viewBox={viewport
+          ? `${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`
+          : `0 0 600 ${height}`}
         preserveAspectRatio="none"
         aria-hidden="true"
         focusable="false"

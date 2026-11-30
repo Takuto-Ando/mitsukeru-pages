@@ -14,7 +14,8 @@ import { challengeTitle } from "../content/challengeTitle";
 import { groups } from "../content/groups";
 import { penColorsFor } from "../content/sketchPresentation";
 import { applyStyles } from "../drawing/styles";
-import { designCardViewport } from "../drawing/viewport";
+import { designCardViewport, type SceneViewport } from "../drawing/viewport";
+import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
 import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
@@ -28,6 +29,8 @@ export interface ReplicaRecord {
   createdAt: string;
   photo?: string;
   sketch?: string;
+  sketchViewport?: SceneViewport;
+  difficulty?: Difficulty;
   strokes?: Stroke[];
   strokeStyles?: (StrokeStyle | null)[];
   groupId?: string;
@@ -77,6 +80,7 @@ async function prepareGalleryShare(
         : tabs[tab],
     createdAt: entry.createdAt,
     explanation: { form: entrySummary(entry, tab) ?? "" },
+    imageViewport: tab === "sketch" ? entry.sketchViewport : undefined,
   });
   return new File([card], `ズーケッチ-${name}-${tabs[tab]}.png`, {
     type: "image/png",
@@ -154,7 +158,11 @@ function Sketch({
   paperFilterId?: string;
 }) {
   const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
-  const viewport = scene && designCardViewport(scene);
+  const viewport =
+    entry.sketchViewport ??
+    (scene && scene.id !== "giraffe-horns"
+      ? designCardViewport(scene)
+      : undefined);
   const paperFilter = paperFilterId ? `url("#${paperFilterId}")` : undefined;
   if (!scene || (!viewport && !paperFilter)) {
     return (
@@ -241,9 +249,16 @@ function SketchReplay({
       taskId={task?.id}
       regionCount={task?.scene.regions.length ?? 1}
       summary={summary}
+      difficulty={entry.difficulty}
     />
   );
-  if (!task || !group || !strokes?.length) {
+  // Old horn records were stored against different background artwork.
+  if (
+    !task ||
+    !group ||
+    !strokes?.length ||
+    (task.id === "giraffe-horns" && !entry.sketchViewport)
+  ) {
     return (
       <article
         className={`sketch-comparison-card${legacy ? "" : " sketch-result-card"}`}
@@ -259,7 +274,7 @@ function SketchReplay({
       </article>
     );
   }
-  const viewport = designCardViewport(task.scene);
+  const viewport = entry.sketchViewport ?? designCardViewport(task.scene);
   return (
     <SketchComparison
       key={play}

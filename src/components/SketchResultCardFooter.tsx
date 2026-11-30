@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { DifficultyPill } from "./DifficultyPill";
+import type { Difficulty } from "../content/taskDifficulty";
 import { fitTextLine } from "./fitTextLine";
 import { ZooCardSummary } from "./ZooCardSummary";
 import "./sketch-result-card.css";
@@ -9,11 +10,13 @@ export function SketchResultCardFooter({
   taskId,
   regionCount,
   summary,
+  difficulty,
 }: {
   title: string;
   taskId?: string;
   regionCount: number;
   summary?: string;
+  difficulty?: Difficulty;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -46,7 +49,11 @@ export function SketchResultCardFooter({
         <h2 ref={headingRef}>
           <span ref={titleRef}>{title}</span>
         </h2>
-        <DifficultyPill taskId={taskId} regionCount={regionCount} />
+        <DifficultyPill
+          taskId={taskId}
+          regionCount={regionCount}
+          level={difficulty}
+        />
       </div>
       {summary && (
         <ZooCardSummary className="sketch-result-card-copy" text={summary} />

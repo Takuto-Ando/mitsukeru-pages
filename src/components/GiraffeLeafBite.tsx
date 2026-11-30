@@ -11,25 +11,36 @@ const leaves = [
   { asset: "giraffe-result-leaf-2.svg", x: 70, y: 171 },
 ] as const;
 
-export function giraffeTongueTip(strokes: Stroke[]): Point | undefined {
-  let tip: Point | undefined;
-  for (const stroke of strokes) {
-    for (const point of stroke) {
-      if (!tip || point.x > tip.x) tip = point;
-    }
-  }
-  return tip && Math.hypot(tip.x - mouth.x, tip.y - mouth.y) >= 12
-    ? tip
-    : undefined;
+type TongueStroke = { root: Point; tip: Point };
+
+export function giraffeTongueStroke(
+  strokes: Stroke[],
+): TongueStroke | undefined {
+  const points = strokes.flat();
+  if (points.length < 2) return;
+  const distanceToMouth = ({ x, y }: Point) =>
+    (x - mouth.x) ** 2 + (y - mouth.y) ** 2;
+  const root = points.reduce((nearest, point) =>
+    distanceToMouth(point) < distanceToMouth(nearest) ? point : nearest,
+  );
+  const tip = points.reduce((rightmost, point) =>
+    point.x > rightmost.x ? point : rightmost,
+  );
+  if (Math.hypot(tip.x - root.x, tip.y - root.y) >= 12) return { root, tip };
 }
 
-function leafBite(tip: Point, leaf: (typeof leaves)[number]) {
+function leafBite({ root, tip }: TongueStroke, leaf: (typeof leaves)[number]) {
   const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
   return {
     asset: leaf.asset,
-    reach: tongueBiteTransform(tip, center),
-    // Keep the line near the mouth during the leaf's final few pixels of travel.
-    tuck: tongueBiteTransform(tip, { x: mouth.x + 8, y: mouth.y }),
+    reach: tongueBiteTransform(tip, center, 0.9, root),
+    curl: tongueBiteTransform(
+      tip,
+      { x: center.x + 5, y: center.y - 6 },
+      0.82,
+      root,
+    ),
+    tuck: tongueBiteTransform(tip, { x: mouth.x + 8, y: mouth.y }, 0.72, root),
     travel: {
       "--leaf-travel-x": `${mouth.x + 8 - center.x}px`,
       "--leaf-travel-y": `${mouth.y - center.y}px`,
@@ -38,17 +49,19 @@ function leafBite(tip: Point, leaf: (typeof leaves)[number]) {
 }
 
 export function GiraffeLeafBite({
-  tip,
+  stroke,
   children,
 }: {
-  tip: Point;
+  stroke: TongueStroke;
   children: ReactNode;
 }) {
-  const bites = leaves.map((leaf) => leafBite(tip, leaf));
+  const bites = leaves.map((leaf) => leafBite(stroke, leaf));
   const motionStyle = {
     "--tongue-reach-first": bites[0].reach,
+    "--tongue-curl-first": bites[0].curl,
     "--tongue-tuck-first": bites[0].tuck,
     "--tongue-reach-second": bites[1].reach,
+    "--tongue-curl-second": bites[1].curl,
     "--tongue-tuck-second": bites[1].tuck,
   } as CSSProperties;
 

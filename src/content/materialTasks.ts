@@ -200,7 +200,7 @@ export const materialTasks: MaterialTask[] = [
     id: "giraffe-horns",
     groupId: "giraffe",
     page: 18,
-    part: "頭の角",
+    part: "ツノ",
     base: "giraffe",
     question: "頭の上の角は、どこからどんなふうに伸びる？",
     hints: [
@@ -208,7 +208,8 @@ export const materialTasks: MaterialTask[] = [
       "角の先まで、毛の生え方と輪郭をたどろう。",
     ],
     next: "別のキリンと、角の先の毛を見くらべよう。",
-    rects: [[150, 48, 125, 70]],
+    // The Figma close-up's forehead begins below the old full-body target.
+    rects: [[146, 74, 140, 64]],
     answerPath:
       "M174 112L161 77Q158 61 170 61Q184 61 180 77L187 111M241 108L246 66Q245 53 256 53Q267 54 263 69L258 112",
     explanation: {

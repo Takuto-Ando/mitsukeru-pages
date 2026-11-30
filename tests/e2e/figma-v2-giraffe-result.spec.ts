@@ -70,11 +70,15 @@ test("長いスケッチ見出しも位置を保ち、難易度と並んで一�
     .toEqual({ fits: true, anchored: true, singleLine: true });
 });
 
-test("通常スケッチはズームと消しゴムの説明を省き、キリンは描いた舌を伸ばして葉を2枚取る", async ({
+test("ふつうではキリンの舌を描き、降りてきた枝から葉を2枚取る", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
+    localStorage.setItem(
+      "zooketch-observation-preferences-v1",
+      JSON.stringify({ difficulty: 2 }),
+    );
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
         getUserMedia: async () => {
@@ -98,8 +102,16 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
   await expect(speech).toHaveText("舌をよく観察してみて！");
   await expect(speech).toBeVisible();
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
+  await expect(button("ペン")).toHaveCSS(
+    "background-color",
+    "rgb(217, 217, 217)",
+  );
   await button("消しゴム").click();
   await expect(button("消しゴム")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("消しゴム")).toHaveCSS(
+    "background-color",
+    "rgb(217, 217, 217)",
+  );
   await expect(page.getByText(/なぞった部分だけ消えるよ/)).toHaveCount(0);
   await button("ペン").click();
 
@@ -241,7 +253,7 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
   });
   await expect(title).toBeVisible();
   await expect(title.locator(":scope > span")).toHaveCSS("transform", "none");
-  const difficulty = resultCard.getByRole("img", { name: "難易度 1 / 3" });
+  const difficulty = resultCard.getByRole("img", { name: "難易度 2 / 3" });
   await expect(difficulty).toBeVisible();
   const difficultyBounds = (await difficulty.boundingBox())!;
   expect(difficultyBounds.width).toBeCloseTo(153.06, 1);
@@ -309,26 +321,32 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
       await Promise.all(animations.map((animation) => animation.ready));
       for (const animation of animations) animation.currentTime = milliseconds;
     }, time);
-  await seek(970);
+  const branch = effect.locator(".giraffe-result-branch");
+  await seek(600);
+  await expect(branch).not.toHaveCSS("transform", "none");
+  await expect(tongue).toHaveCSS("transform", "none");
+  await seek(2260);
+  await expect(branch).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await expect(firstLeaf).toHaveCSS("opacity", "1");
   await expect(secondLeaf).toHaveCSS("opacity", "1");
   const reachingFirst = await tongue.evaluate(
     (element) => getComputedStyle(element).transform,
   );
   expect(reachingFirst).not.toBe("none");
-  await seek(1300);
+  await stage.screenshot({ path: testInfo.outputPath("tongue-feeding.png") });
+  await seek(2830);
   await expect(firstLeaf).not.toHaveCSS(
     "transform",
     "matrix(1, 0, 0, 1, 0, 0)",
   );
-  await seek(2770);
+  await seek(5260);
   await expect(firstLeaf).toHaveCSS("opacity", "0");
   await expect(secondLeaf).toHaveCSS("opacity", "1");
   const reachingSecond = await tongue.evaluate(
     (element) => getComputedStyle(element).transform,
   );
   expect(reachingSecond).not.toBe(reachingFirst);
-  await seek(3600);
+  await seek(7000);
   await expect(secondLeaf).toHaveCSS("opacity", "0");
   await expect(tongue).toHaveCSS("transform", "none");
   await expect(drawing).toHaveAttribute("points", points!);
@@ -338,4 +356,199 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
   await expect(secondLeaf).toHaveCSS("opacity", "1");
   await expect(tongue).toHaveCSS("transform", "none");
   await expect(drawing).toHaveAttribute("points", points!);
+});
+
+test("むずかしいのツノは頭についたまま突進し、描いた位置で保存される", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 400, height: 850 });
+  await page.addInitScript(() => {
+    localStorage.setItem("zooketch-replica-tutorial-v2", "1");
+    localStorage.setItem(
+      "zooketch-observation-preferences-v1",
+      JSON.stringify({ age: 18, difficulty: 3 }),
+    );
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: async () => {
+          throw new DOMException("Permission denied", "NotAllowedError");
+        },
+      },
+    });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("./");
+  await button("つづきから").click();
+  await button("シャッター").click();
+  await button("修正").click();
+  await button("キリン").click();
+  await button("描いてもらう").click();
+
+  const draw = page.locator(".design3-draw");
+  const canvas = draw.getByTestId("canvas");
+  const challenge = button("課題を確認してつぎへ");
+  await expect(canvas.or(challenge)).toBeVisible();
+  if (await challenge.isVisible()) await challenge.click();
+  await expect(canvas).toBeVisible();
+  await expect(draw.locator(".drawing-foreground")).toHaveCount(0);
+  await button("ヒントを見る").click();
+  const hint = draw.getByTestId("drawing-target").locator("path");
+  await expect(hint).toBeVisible();
+  const paper = (await canvas.boundingBox())!;
+  const region = taskById["giraffe-horns"].scene.regions[0];
+  const bounds = {
+    x: paper.x + paper.width * region.x,
+    y: paper.y + paper.height * region.y,
+    width: paper.width * region.width,
+    height: paper.height * region.height,
+  };
+  for (const position of [0.28, 0.72]) {
+    const x = bounds.x + bounds.width * position;
+    const bottom = bounds.y + bounds.height * 0.92;
+    const top = bounds.y + bounds.height * 0.12;
+    await page.mouse.move(x, bottom);
+    await page.mouse.down();
+    await page.mouse.move(x + 2, top, { steps: 10 });
+    await page.mouse.up();
+    await page.mouse.move(x + 9, top);
+    await page.mouse.down();
+    await page.mouse.move(x + 11, bottom, { steps: 10 });
+    await page.mouse.up();
+  }
+
+  await draw.locator(".drawing-paper").screenshot({
+    path: testInfo.outputPath("horns-drawing.png"),
+  });
+  await button("できた！").click();
+  const result = page.locator(".design3-result");
+  await expect(
+    result.getByRole("heading", { name: "キリンのツノ" }),
+  ).toBeVisible();
+  await expect(
+    result.getByText("キリンの角はよく見ると５本あります。"),
+  ).toBeVisible();
+  await expect(
+    result.getByText("大きな２本は主にケンカの時に使っています。"),
+  ).toBeVisible();
+  const charge = result.locator(".charge-scene");
+  const strokes = charge.getByTestId("user-lines").locator("polyline");
+  await expect(strokes).toHaveCount(4);
+  await expect(strokes.first()).toHaveAttribute("stroke", "#ad8253");
+  const points = await strokes.evaluateAll((lines) =>
+    lines.map((line) => line.getAttribute("points")!),
+  );
+  const bases = points.map((line) =>
+    line
+      .split(" ")
+      .map((point) => point.split(",").map(Number))
+      .reduce((lowest, point) => (point[1] > lowest[1] ? point : lowest)),
+  );
+
+  // The user's stroke endpoints should meet an opaque pixel in the same head
+  // SVG used to compose the drawing, before the charge transform is applied.
+  const artwork = charge
+    .getByTestId("animal-background")
+    .first()
+    .locator("image");
+  const href = (await artwork.getAttribute("href"))!;
+  await expect(artwork).toHaveAttribute("href", /giraffe-horns-result\.svg$/);
+  const alphas = await page.evaluate(
+    async ({ href, bases }) => {
+      const image = new Image();
+      image.src = href;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 600;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return bases.map(
+        ([x, y]) =>
+          ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3],
+      );
+    },
+    { href, bases },
+  );
+  expect(alphas).toEqual([255, 255, 255, 255]);
+
+  const seek = (time: number) =>
+    charge.evaluate(async (element, milliseconds) => {
+      const animation = element
+        .getAnimations()
+        .find(
+          (candidate) =>
+            candidate instanceof CSSAnimation &&
+            candidate.animationName === "charge-scene",
+        )!;
+      animation.pause();
+      await animation.ready;
+      animation.currentTime = milliseconds;
+    }, time);
+  await seek(0);
+  await result.locator(".comparison-stage").screenshot({
+    path: testInfo.outputPath("horns-result.png"),
+  });
+  await seek(1770);
+  const sharedMatrix = await charge.evaluate((element) => {
+    const shape = element.querySelector(
+      "[data-testid=animal-background] image",
+    ) as SVGGraphicsElement;
+    const ink = element.querySelector(
+      "[data-testid=user-lines] polyline",
+    ) as SVGGraphicsElement;
+    return { art: shape.getCTM()!.toString(), ink: ink.getCTM()!.toString() };
+  });
+  expect(sharedMatrix.art).toBe(sharedMatrix.ink);
+  await expect(charge).not.toHaveCSS("transform", "none");
+  await result.locator(".comparison-stage").screenshot({
+    path: testInfo.outputPath("horns-charge.png"),
+  });
+
+  const viewBox = await result
+    .locator(".comparison-overlay")
+    .getAttribute("viewBox");
+  await button("写真を撮る").click();
+  await button("ギャラリー").click();
+  const entry = button("キリンのスケッチを見る");
+  const thumbnail = entry.locator(".replica-sketch-image");
+  await expect(thumbnail).toHaveAttribute("viewBox", viewBox!);
+  const png = await thumbnail.locator("image").getAttribute("href");
+  expect(png).toMatch(/^data:image\/png;base64,/);
+  const samples = bases.map(([x, y]) => [x, y - 24]);
+  const row = await page.evaluate(
+    async ({ png, samples }) => {
+      const image = new Image();
+      image.src = png!;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return samples.map(([x, y]) =>
+        Array.from(
+          ctx.getImageData(Math.round(2 * x), Math.round(2 * y), 1, 1).data,
+        ),
+      );
+    },
+    { png, samples },
+  );
+  expect(row).toEqual(bases.map(() => [173, 130, 83, 255]));
+
+  await entry.click();
+  const replay = page.getByRole("dialog").locator(".charge-scene");
+  await expect(
+    replay.getByTestId("user-lines").locator("polyline"),
+  ).toHaveCount(4);
+  expect(
+    await replay
+      .getByTestId("user-lines")
+      .locator("polyline")
+      .evaluateAll((lines) => lines.map((line) => line.getAttribute("points"))),
+  ).toEqual(points);
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByText("大きな２本は主にケンカの時に使っています。"),
+  ).toBeVisible();
 });

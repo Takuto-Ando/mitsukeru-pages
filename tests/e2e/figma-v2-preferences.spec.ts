@@ -103,7 +103,7 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await button("キリン").click();
   await button("描いてもらう").click();
   await expect(
-    page.getByRole("heading", { name: "キリンの頭の角を描いてみよう！" }),
+    page.getByRole("heading", { name: "キリンのツノを描いてみよう！" }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "難易度 3 / 3" })).toBeVisible();
 });

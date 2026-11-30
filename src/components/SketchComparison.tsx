@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { celebrationFor } from "../content/celebrations";
 import { celebrationOrigin } from "./FeatureCelebration";
-import { GiraffeLeafBite, giraffeTongueTip } from "./GiraffeLeafBite";
+import { GiraffeLeafBite, giraffeTongueStroke } from "./GiraffeLeafBite";
 import { getStrokeStyle } from "../drawing/styles";
 import type { SceneViewport } from "../drawing/viewport";
 import { motion, useReducedMotion } from "motion/react";
@@ -140,12 +140,12 @@ export function SketchComparison({
         drawingMotion === "tongue" ? "sway" : drawingMotion,
       ))
     : undefined;
-  const giraffeTip =
+  const giraffeStroke =
     completed &&
     scene.id === "giraffe" &&
     drawingMotion === "tongue" &&
     mode === "drawing"
-      ? giraffeTongueTip(targetShape)
+      ? giraffeTongueStroke(targetShape)
       : undefined;
   const viewX = viewport?.x ?? 0;
   const viewY = viewport?.y ?? 0;
@@ -264,7 +264,7 @@ export function SketchComparison({
                   </g>
                 )}
               </motion.g>
-              {giraffeTip ? (
+              {giraffeStroke ? (
                 <>
                   {outside.length > 0 && (
                     <g data-testid="untargeted-lines">
@@ -275,7 +275,7 @@ export function SketchComparison({
                       />
                     </g>
                   )}
-                  <GiraffeLeafBite tip={giraffeTip}>
+                  <GiraffeLeafBite stroke={giraffeStroke}>
                     <g clipPath={userClip} data-testid="user-lines">
                       <UserSketchLines
                         strokes={target}

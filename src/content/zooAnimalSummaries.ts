@@ -1,6 +1,7 @@
 import summaries from "./zoo-animal-summaries.json";
 import { kyotoCatalog, kyotoSpeciesById, zooSource } from "./kyotoCatalog";
 import { adoptedAnimalById, adoptedAnimals } from "./adoptedAnimals";
+import { materialTasks } from "./materialTasks";
 
 const linesBySpecies: Record<string, readonly string[]> = summaries;
 const zebraSource =
@@ -10,12 +11,18 @@ const giraffeTongue = {
   source: "https://zoo.city.kyoto.lg.jp/zoo/uploads/image/anone758.pdf",
 };
 
+const giraffeHorns = materialTasks.find(({ id }) => id === "giraffe-horns")!;
+
 function summarySpeciesId(id?: string, taskId?: string) {
   return id === "goat" && taskId === "sheep" ? "sheep" : id;
 }
 
 export function zooAnimalSummary(id?: string, taskId?: string) {
   if (id === "giraffe" && taskId === "giraffe") return giraffeTongue.text;
+  if (id === "giraffe" && taskId === giraffeHorns.id) {
+    const { form, ecology } = giraffeHorns.explanation;
+    return [form, ecology].join("\n");
+  }
   const adopted = id ? adoptedAnimalById.get(id) : undefined;
   if (adopted) return adopted.description;
   const speciesId = summarySpeciesId(id, taskId);
@@ -25,6 +32,8 @@ export function zooAnimalSummary(id?: string, taskId?: string) {
 
 export function zooAnimalSummarySource(id: string, taskId?: string) {
   if (id === "giraffe" && taskId === "giraffe") return giraffeTongue.source;
+  if (id === "giraffe" && taskId === giraffeHorns.id)
+    return giraffeHorns.source;
   if (id === "zebra") return zebraSource;
   const speciesId = summarySpeciesId(id, taskId);
   const entry = speciesId && kyotoSpeciesById.get(speciesId);

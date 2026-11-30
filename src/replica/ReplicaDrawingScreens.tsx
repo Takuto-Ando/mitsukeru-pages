@@ -12,7 +12,8 @@ import { Camera, CircleHelp, CornerDownLeft } from "lucide-react";
 import { useRef, type ComponentProps } from "react";
 import { SketchComparison } from "../components/SketchComparison";
 import { assetPath } from "../content/artwork";
-import { designCardViewport } from "../drawing/viewport";
+import { resultCardViewport } from "../drawing/viewport";
+import type { Difficulty } from "../content/taskDifficulty";
 import { SketchCanvas } from "../SketchCanvas";
 import type { ObservationGroup } from "../content/groups";
 import type { ObservationTask } from "../content/tasks";
@@ -126,6 +127,7 @@ export function ReplicaResult({
   saving,
   onRedraw,
   showComparisonModes = true,
+  difficulty,
   unrestrictedDrawing,
   onConfirm,
   onDone,
@@ -138,6 +140,7 @@ export function ReplicaResult({
   saving: boolean;
   onRedraw: () => void;
   showComparisonModes?: boolean;
+  difficulty?: Difficulty;
   unrestrictedDrawing?: boolean;
   onConfirm: () => void;
   onDone: () => void;
@@ -179,7 +182,7 @@ export function ReplicaResult({
         showReplay={false}
         showModes={showComparisonModes}
         unrestrictedDrawing={unrestrictedDrawing}
-        viewport={designCardViewport(task.scene)}
+        viewport={resultCardViewport(task.scene)}
         compactCard={unrestrictedDrawing}
         cardFooter={
           unrestrictedDrawing ? (
@@ -188,6 +191,7 @@ export function ReplicaResult({
               taskId={task.id}
               regionCount={task.scene.regions.length}
               summary={fact}
+              difficulty={difficulty}
             />
           ) : (
             fact && <ZooCardSummary className="result-fact" text={fact} />

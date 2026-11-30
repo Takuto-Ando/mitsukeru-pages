@@ -28,6 +28,7 @@ import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import { taskById } from "../content/tasks";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { drawingHistory, emptyDrawing } from "../drawing/history";
+import { sketchPresentationFor } from "../content/sketchPresentation";
 import { stylesFor } from "../drawing/styles";
 import { drawingEvaluator } from "../domain";
 import { tutorialSurveyUrl } from "../research/tutorialSurvey";
@@ -268,6 +269,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     (record?.taskId && taskById[record.taskId]) ||
     observationTaskFor(group.id, legacy ? undefined : preferences.difficulty) ||
     taskById.giraffe;
+  const sketchDifficulty =
+    !legacy &&
+    !tutorial &&
+    task.id === "giraffe" &&
+    preferences.difficulty === 2
+      ? 2
+      : undefined;
 
   useEffect(() => {
     const send = () => {
@@ -553,6 +561,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         createdAt: record?.createdAt ?? new Date().toISOString(),
         photo,
         sketch,
+        sketchViewport: legacy
+          ? undefined
+          : sketchPresentationFor(task.scene)?.resultViewport,
+        difficulty: sketchDifficulty,
         strokes: legacy ? undefined : drawing.present,
         strokeStyles: legacy ? undefined : stylesFor(drawing.present),
         groupId: group.id,
@@ -770,6 +782,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   animal={group.name}
                   part={task.part}
                   regionCount={task.scene.regions.length}
+                  difficulty={sketchDifficulty}
                   onStart={startDrawing}
                   tapAnywhere
                   tapLabel={legacy ? undefined : "課題を確認してつぎへ"}
@@ -846,6 +859,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     onRedraw={() => setScreen("draw")}
                     unrestrictedDrawing={!legacy}
                     showComparisonModes={legacy}
+                    difficulty={sketchDifficulty}
                     onConfirm={() =>
                       setFeedback({
                         passed: true,

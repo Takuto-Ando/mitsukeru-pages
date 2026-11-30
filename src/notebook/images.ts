@@ -5,6 +5,17 @@ import { drawingRegions, type Scene } from "../content/scenes";
 import type { Stroke } from "../types";
 import { getStrokeStyle } from "../drawing/styles";
 import { drawStamp } from "../drawing/stamps";
+import { sketchPresentationFor } from "../content/sketchPresentation";
+import type { SceneViewport } from "../drawing/viewport";
+
+function ownArtwork(scene: Scene, unrestrictedDrawing: boolean) {
+  const art = scene.artworkOverride || artwork[scene.id];
+  return (
+    unrestrictedDrawing && sketchPresentationFor(scene)?.resultViewport
+      ? (art.completedBase ?? art.incomplete)
+      : art.incomplete
+  )!;
+}
 
 async function embedded(path: string, height: number) {
   const response = await fetch(assetPath(path));
@@ -114,9 +125,10 @@ export async function composeOwnObservationImage(
   strokes: Stroke[],
   { unrestrictedDrawing = false }: { unrestrictedDrawing?: boolean } = {},
 ) {
-  const height = scene.frameHeight || 400,
-    art = scene.artworkOverride || artwork[scene.id];
-  const baseImage = await loadImage(await embedded(art.incomplete!, height));
+  const height = scene.frameHeight || 400;
+  const baseImage = await loadImage(
+    await embedded(ownArtwork(scene, unrestrictedDrawing), height),
+  );
   return png(
     await drawOwnCanvas(scene, strokes, baseImage, { unrestrictedDrawing }),
   );
@@ -130,7 +142,7 @@ export async function composeObservationImages(
   const height = scene.frameHeight || 400,
     art = scene.artworkOverride || artwork[scene.id];
   const [baseUrl, answerUrl] = await Promise.all([
-    embedded(art.incomplete!, height),
+    embedded(ownArtwork(scene, unrestrictedDrawing), height),
     embedded(art.reference || art.answer || art.explanation!, height),
   ]);
   const [baseImage, answerImage] = await Promise.all([
@@ -200,6 +212,7 @@ export interface CardMetadata {
   taskName: string;
   createdAt: string;
   explanation: { form: string; ecology?: string };
+  imageViewport?: SceneViewport;
 }
 // Frozen notebook PNGs stay unchanged. Cards wrap those images at export time.
 export async function composeCardPng(
@@ -213,8 +226,10 @@ export async function composeCardPng(
     await document.fonts?.ready;
     const canvas = document.createElement("canvas");
     canvas.width = comparison ? 1800 : 1200;
-    const scale = canvas.width / art.width;
-    const artHeight = art.height * scale;
+    const view = meta.imageViewport;
+    const sourceWidth = view ? view.width * 2 : art.width;
+    const sourceHeight = view ? view.height * 2 : art.height;
+    const artHeight = (sourceHeight * canvas.width) / sourceWidth;
     const width = canvas.width,
       margin = 64,
       top = 236;
@@ -260,7 +275,17 @@ export async function composeCardPng(
     const date = new Date(meta.createdAt).toLocaleDateString("ja-JP");
     ctx.font = '500 24px "Zen Maru Gothic", sans-serif';
     ctx.fillText("観察日 " + date, margin, 210);
-    ctx.drawImage(art, 0, top, width, artHeight);
+    ctx.drawImage(
+      art,
+      (view?.x ?? 0) * 2,
+      (view?.y ?? 0) * 2,
+      sourceWidth,
+      sourceHeight,
+      0,
+      top,
+      width,
+      artHeight,
+    );
     ctx.fillStyle = "#e58c76";
     ctx.fillRect(margin, top + artHeight + 16, 56, 8);
     ctx.fillStyle = "#514638";

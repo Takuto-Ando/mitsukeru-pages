@@ -17,15 +17,26 @@ const leaves = [
 export function tongueBiteTransform(
   tip: { x: number; y: number },
   leaf: { x: number; y: number },
+  across?: number,
+  root = mouth,
 ) {
-  const dx = tip.x - mouth.x;
-  const dy = tip.y - mouth.y;
+  const dx = tip.x - root.x;
+  const dy = tip.y - root.y;
   const tx = leaf.x - mouth.x;
   const ty = leaf.y - mouth.y;
   const lengthSquared = dx * dx + dy * dy;
-  const a = (tx * dx + ty * dy) / lengthSquared;
-  const b = (ty * dx - tx * dy) / lengthSquared;
-  return `matrix(${a}, ${b}, ${-b}, ${a}, ${mouth.x * (1 - a) + mouth.y * b}, ${mouth.y * (1 - a) - mouth.x * b})`;
+  if (!lengthSquared) return "none";
+  const reach = Math.hypot(tx, ty);
+  if (across === undefined || !reach) {
+    across = Math.sqrt((reach * reach) / lengthSquared);
+  }
+  // Stretch lengthwise while controlling how much the ink thickens.
+  const cross = reach ? (across * Math.sqrt(lengthSquared)) / reach : 0;
+  const a = (tx * dx + cross * ty * dy) / lengthSquared;
+  const b = (ty * dx - cross * tx * dy) / lengthSquared;
+  const c = (tx * dy - cross * ty * dx) / lengthSquared;
+  const d = (ty * dy + cross * tx * dx) / lengthSquared;
+  return `matrix(${a}, ${b}, ${c}, ${d}, ${mouth.x - a * root.x - c * root.y}, ${mouth.y - b * root.x - d * root.y})`;
 }
 
 const leafShape = "M0 0 Q13 -11 27 -2 Q29 12 16 15 Q2 12 0 0 Z";

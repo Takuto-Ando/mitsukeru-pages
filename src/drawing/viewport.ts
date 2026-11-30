@@ -12,3 +12,9 @@ export type SceneViewport = {
 export function designCardViewport(scene: Scene): SceneViewport | undefined {
   return sketchPresentationFor(scene)?.viewport;
 }
+
+export function resultCardViewport(scene: Scene): SceneViewport | undefined {
+  return (
+    sketchPresentationFor(scene)?.resultViewport ?? designCardViewport(scene)
+  );
+}
