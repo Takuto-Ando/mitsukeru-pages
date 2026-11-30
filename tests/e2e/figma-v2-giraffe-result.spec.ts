@@ -396,18 +396,47 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   const hint = draw.getByTestId("drawing-target").locator("image");
   await expect(hint).toBeVisible();
   await expect(hint).toHaveAttribute("href", /giraffe-horns-hint\.svg$/);
+  await draw.locator(".drawing-paper").screenshot({
+    path: testInfo.outputPath("horns-guide.png"),
+  });
+  // In the original 402 px frame, the caps start about 96 px below the white
+  // card's top. That's logical y ≈79 when plotted on the half-scale canvas.
+  const capHeights = await hint.evaluate(async (element) => {
+    const image = new Image();
+    image.src = element.getAttribute("href")!;
+    await image.decode();
+    const surface = document.createElement("canvas");
+    surface.width = surface.height = 600;
+    const pixels = surface.getContext("2d")!;
+    pixels.drawImage(image, 0, 0);
+    return [140, 249].map((left) => {
+      const { data } = pixels.getImageData(left, 60, 43, 100);
+      const ink = data.findIndex((alpha, i) => i % 4 === 3 && alpha > 128);
+      return ink < 0 ? -1 : 60 + Math.floor(ink / (43 * 4));
+    });
+  });
+  for (const top of capHeights) {
+    expect(top).toBeGreaterThanOrEqual(77);
+    expect(top).toBeLessThanOrEqual(80);
+  }
   const canvasBounds = (await canvas.boundingBox())!;
   // Trace the two horns and the middle detail of Figma's dashed guide in
   // canvas coordinates. These points deliberately don't come from regions.
   const guideStrokes = [
-    [[160, 177], [157, 161], [151, 149], [144, 141], [147, 126],
-      [156, 120], [168, 120], [178, 126], [182, 137], [181, 145],
-      [186, 160], [195, 177]],
-    [[238, 175], [246, 161], [252, 143], [250, 132], [257, 123],
-      [268, 119], [280, 122], [289, 131], [289, 142], [280, 150],
-      [276, 161], [273, 175]],
-    [[195, 185], [202, 180], [209, 167], [216, 162], [225, 166],
-      [231, 177], [239, 185]],
+    [
+      [160, 137.5], [157, 121.5], [151, 109.5], [144, 101.5], [147, 86.5],
+      [156, 80.5], [168, 80.5], [178, 86.5], [182, 97.5], [181, 105.5],
+      [186, 120.5], [195, 137.5],
+    ],
+    [
+      [238, 135.5], [246, 121.5], [252, 103.5], [250, 92.5], [257, 83.5],
+      [268, 79.5], [280, 82.5], [289, 91.5], [289, 102.5], [280, 110.5],
+      [276, 121.5], [273, 135.5],
+    ],
+    [
+      [195, 145.5], [202, 140.5], [209, 127.5], [216, 122.5], [225, 126.5],
+      [231, 137.5], [239, 145.5],
+    ],
   ];
   const position = ([x, y]: number[]) =>
     [
