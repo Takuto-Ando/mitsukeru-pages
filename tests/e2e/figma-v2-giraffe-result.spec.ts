@@ -70,9 +70,10 @@ test("長いスケッチ見出しも位置を保ち、難易度と並んで一�
     .toEqual({ fits: true, anchored: true, singleLine: true });
 });
 
-test("ふつうではキリンの舌を描き、降りてきた枝から葉を2枚取る", async ({
+test("ふつうの舌はキリンの下に描けて、根元を動かさず4回かむ", async ({
   page,
 }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     localStorage.setItem(
@@ -119,20 +120,20 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
   const scene = taskById.giraffe.scene;
   const region = scene.regions[0];
   const drawingHeight = scene.frameHeight || 400;
-  // The user's ink is drawn above the giraffe artwork: no artwork layer sits in front.
-  await expect(page.locator(".drawing-foreground")).toHaveCount(0);
+  // The giraffe covers ink drawn across its opaque body.
+  await expect(page.locator(".drawing-foreground")).toBeVisible();
   await button("ヒントを見る").click();
   await expect(speech).toHaveText("もうすこし観察してみて！");
   const target = page.getByTestId("drawing-target");
   await expect(target).toBeVisible();
   const layers = await target.evaluate((hint) => {
     const stage = hint.closest(".scene-stage")!;
-    return ["svg.eye-template", "canvas"].map(
+    return ["svg.drawing-foreground", "canvas"].map(
       (selector) =>
         Number(getComputedStyle(stage.querySelector(selector)!).zIndex) || 0,
     );
   });
-  expect(layers[0]).toBeLessThan(layers[1]);
+  expect(layers[0]).toBeGreaterThan(layers[1]);
 
   // Paint in the white space above the tongue target, then keep drawing the tongue.
   const position = (x: number, y: number) =>
@@ -191,16 +192,14 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
   await setCanvasVisibility("hidden");
   const visibleWithoutInk = await bodyPixels();
   await setCanvasVisibility("");
-  // The purple stroke lies above the giraffe body, so it changes the blue channel
-  // by more than 50. WebKit can composite the crop slightly differently.
+  // Hiding the canvas leaves the coat color intact within rasterization tolerance.
   expect(
     Math.max(
       ...visibleWithInk.map((value, i) =>
         Math.abs(value - visibleWithoutInk[i]),
       ),
     ),
-  ).toBeGreaterThan(50);
-  await button("ひとつ戻す").click();
+  ).toBeLessThan(12);
 
   await page.mouse.move(...position(480, 140));
   await page.mouse.down();
@@ -233,6 +232,7 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
     if (!index) await page.mouse.down();
   }
   await page.mouse.up();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await button("できた！").click();
   await expect(page.locator('[data-purpose="sketch"]')).toHaveCSS(
     "background-color",
@@ -267,7 +267,7 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
   expect(stageBounds.height).toBeCloseTo(346, 0);
   await expect(
     page.getByTestId("untargeted-lines").locator("polyline"),
-  ).toBeVisible();
+  ).toHaveCount(2);
   await expect
     .poll(() =>
       page.evaluate(async () => {
@@ -297,10 +297,16 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
         preview.height = image.height;
         const context = preview.getContext("2d")!;
         context.drawImage(image, 0, 0);
-        return Array.from(context.getImageData(1000, 284, 1, 1).data);
+        return [
+          Array.from(context.getImageData(1000, 284, 1, 1).data),
+          Array.from(context.getImageData(340, 790, 1, 1).data),
+        ];
       }),
     )
-    .toEqual([107, 92, 122, 255]);
+    .toEqual([
+      [107, 92, 122, 255],
+      [173, 130, 83, 255],
+    ]);
   await expect(firstLeaf).toHaveAttribute("href", /giraffe-result-leaf\.svg$/);
   await expect(secondLeaf).toHaveAttribute(
     "href",
@@ -322,39 +328,59 @@ test("ふつうではキリンの舌を描き、降りてきた枝から葉を2�
       for (const animation of animations) animation.currentTime = milliseconds;
     }, time);
   const branch = effect.locator(".giraffe-result-branch");
-  await seek(600);
-  await expect(branch).not.toHaveCSS("transform", "none");
-  await expect(tongue).toHaveCSS("transform", "none");
-  await seek(2260);
-  await expect(branch).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
-  await expect(firstLeaf).toHaveCSS("opacity", "1");
-  await expect(secondLeaf).toHaveCSS("opacity", "1");
-  const reachingFirst = await tongue.evaluate(
-    (element) => getComputedStyle(element).transform,
-  );
-  expect(reachingFirst).not.toBe("none");
+  const mouthClip = effect.getByTestId("giraffe-tongue-mouth-clip");
+  await expect(mouthClip.locator("rect")).toHaveAttribute("height", "348");
+  const root = effect.getByTestId("giraffe-tongue-root");
+  expect(
+    await root.evaluate((element) =>
+      element.parentElement?.getAttribute("clip-path"),
+    ),
+  ).toBe(`url(#${await mouthClip.getAttribute("id")})`);
+  expect(
+    await effect.evaluate((element) =>
+      element.nextElementSibling?.querySelector("image")?.getAttribute("href"),
+    ),
+  ).toMatch(/giraffe\.svg$/);
+
+  const animatedOrigin = () =>
+    tongue.evaluate((element) => {
+      const matrix = (element as SVGGraphicsElement).getCTM()!;
+      const { x, y } = new DOMPoint(0, 0).matrixTransform(matrix);
+      return { x, y };
+    });
+  const isAtRest = (part: typeof tongue) =>
+    part.evaluate(
+      (element) => new DOMMatrix(getComputedStyle(element).transform).isIdentity,
+    );
+  await seek(500);
+  expect(await isAtRest(branch)).toBe(false);
+  expect(await isAtRest(tongue)).toBe(true);
+  const restingRoot = await animatedOrigin();
+  await expect(tongue).toHaveCSS("animation-iteration-count", "4");
+  for (const time of [1050, 1650, 2250, 2850]) {
+    await seek(time);
+    expect(await isAtRest(branch)).toBe(true);
+    expect(await isAtRest(tongue)).toBe(false);
+    const currentRoot = await animatedOrigin();
+    expect(currentRoot.x).toBeCloseTo(restingRoot.x, 3);
+    expect(currentRoot.y).toBeCloseTo(restingRoot.y, 3);
+  }
+  await seek(1240);
+  expect(await isAtRest(firstLeaf)).toBe(false);
+  expect(await isAtRest(secondLeaf)).toBe(true);
   await stage.screenshot({ path: testInfo.outputPath("tongue-feeding.png") });
-  await seek(2830);
-  await expect(firstLeaf).not.toHaveCSS(
-    "transform",
-    "matrix(1, 0, 0, 1, 0, 0)",
-  );
-  await seek(5260);
+  await seek(2400);
   await expect(firstLeaf).toHaveCSS("opacity", "0");
-  await expect(secondLeaf).toHaveCSS("opacity", "1");
-  const reachingSecond = await tongue.evaluate(
-    (element) => getComputedStyle(element).transform,
-  );
-  expect(reachingSecond).not.toBe(reachingFirst);
-  await seek(7000);
+  expect(await isAtRest(secondLeaf)).toBe(false);
+  await seek(3300);
   await expect(secondLeaf).toHaveCSS("opacity", "0");
-  await expect(tongue).toHaveCSS("transform", "none");
+  expect(await isAtRest(tongue)).toBe(true);
   await expect(drawing).toHaveAttribute("points", points!);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(firstLeaf).toHaveCSS("opacity", "1");
   await expect(secondLeaf).toHaveCSS("opacity", "1");
-  await expect(tongue).toHaveCSS("transform", "none");
+  expect(await isAtRest(tongue)).toBe(true);
   await expect(drawing).toHaveAttribute("points", points!);
 });
 
@@ -509,38 +535,73 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   for (const alpha of samplesInArt.bases) expect(alpha).toBeGreaterThan(128);
   expect(samplesInArt.blankSpace).toBe(0);
 
-  const seek = (time: number) =>
-    charge.evaluate(async (element, milliseconds) => {
-      const animation = element
-        .getAnimations()
-        .find(
-          (candidate) =>
-            candidate instanceof CSSAnimation &&
-            candidate.animationName === "charge-scene",
-        )!;
-      animation.pause();
-      await animation.ready;
-      animation.currentTime = milliseconds;
+  const stage = result.locator(".comparison-stage");
+  const frameAt = (time: number) =>
+    stage.evaluate(async (element, milliseconds) => {
+      const names = [
+        "charge-scene",
+        "giraffe-charge-smear",
+        "giraffe-charge-lines",
+        "giraffe-charge-impact",
+      ];
+      const animations = element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSAnimation &&
+          names.includes(animation.animationName),
+        );
+      for (const animation of animations) animation.pause();
+      await Promise.all(animations.map((animation) => animation.ready));
+      for (const animation of animations) animation.currentTime = milliseconds;
+
+      const scene = element.querySelector<SVGGraphicsElement>(".charge-scene")!;
+      const art = scene.querySelector<SVGGraphicsElement>('[data-testid="animal-background"] image')!;
+      const ink = scene.querySelector<SVGGraphicsElement>('[data-testid="user-lines"] polyline')!;
+      const box = scene.ownerSVGElement!.viewBox.baseVal;
+      const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)
+        .matrixTransform(scene.getCTM()!);
+      const style = getComputedStyle(scene);
+      const matrix = new DOMMatrix(style.transform);
+      return {
+        count: animations.length,
+        art: art.getCTM()!.toString(),
+        ink: ink.getCTM()!.toString(),
+        center: { x: center.x, y: center.y },
+        scale: matrix.a,
+        angle: matrix.b,
+        blur: style.filter,
+        lines: Number(getComputedStyle(element, "::before").opacity),
+        impact: Number(getComputedStyle(element, "::after").opacity),
+      };
     }, time);
-  await seek(0);
-  await result.locator(".comparison-stage").screenshot({
-    path: testInfo.outputPath("horns-result.png"),
-  });
-  await seek(1770);
-  const sharedMatrix = await charge.evaluate((element) => {
-    const shape = element.querySelector(
-      "[data-testid=animal-background] image",
-    ) as SVGGraphicsElement;
-    const ink = element.querySelector(
-      "[data-testid=user-lines] polyline",
-    ) as SVGGraphicsElement;
-    return { art: shape.getCTM()!.toString(), ink: ink.getCTM()!.toString() };
-  });
-  expect(sharedMatrix.art).toBe(sharedMatrix.ink);
-  await expect(charge).not.toHaveCSS("transform", "none");
-  await result.locator(".comparison-stage").screenshot({
-    path: testInfo.outputPath("horns-charge.png"),
-  });
+  await expect(result.locator(".comparison-overlay")).toHaveCSS("opacity", "1");
+  const resting = await frameAt(0);
+  expect(resting.count).toBe(4);
+  const pullingBack = await frameAt(1100);
+  const anticipation = await frameAt(1540);
+  expect(pullingBack.scale).toBeCloseTo(0.81, 2);
+  expect(anticipation.scale).toBeCloseTo(pullingBack.scale, 2);
+  await stage.screenshot({ path: testInfo.outputPath("horns-ready.png") });
+
+  const launch = await frameAt(1610);
+  expect(launch.scale).toBeGreaterThan(resting.scale);
+  expect(launch.blur).toMatch(/blur/);
+  expect(launch.lines).toBeGreaterThan(0.2);
+  const collision = await frameAt(1680);
+  expect(collision.scale).toBeGreaterThan(1.5);
+  expect(collision.angle).toBeCloseTo(0, 4);
+  expect(collision.center.x).toBeCloseTo(resting.center.x, 2);
+  expect(collision.center.y).toBeCloseTo(resting.center.y, 2);
+  expect(collision.art).toBe(collision.ink);
+  expect(collision.impact).toBeGreaterThan(0.8);
+  await stage.screenshot({ path: testInfo.outputPath("horns-charge.png") });
+
+  const settled = await frameAt(2800);
+  expect(settled.scale).toBeCloseTo(1, 3);
+  expect(settled.impact).toBe(0);
+  await stage.screenshot({ path: testInfo.outputPath("horns-result.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect((await frameAt(0)).count).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   const viewBox = await result
     .locator(".comparison-overlay")

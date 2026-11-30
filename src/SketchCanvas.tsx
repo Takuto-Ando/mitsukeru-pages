@@ -19,7 +19,7 @@ import {
   type Scene,
 } from "./content/scenes";
 import { createPortal } from "react-dom";
-import type { PenColors } from "./content/sketchPresentation";
+import { sketchPresentationFor, type PenColors } from "./content/sketchPresentation";
 import { SceneBase, SceneRegions } from "./components/ObservationScene";
 import { TargetRegions } from "./components/TargetRegions";
 import type { DrawingAction } from "./drawing/history";
@@ -116,11 +116,13 @@ export function SketchCanvas({
   const brushWidths = observationTools
     ? OBSERVATION_BRUSH_WIDTHS
     : BRUSH_WIDTHS;
-  // Legacy editions keep the giraffe artwork in front of the ink. In the Figma v2
-  // drawing screens the user's lines stay above the artwork.
-  const useFullForeground = scene.id === "giraffe" && !unrestrictedDrawing;
+  const inkLayer = sketchPresentationFor(scene)?.inkLayer;
+  const useFullForeground =
+    inkLayer === "behind" ||
+    (!inkLayer && scene.id === "giraffe" && !unrestrictedDrawing);
   const drawForeground =
-    useFullForeground || (inkBehindArtwork && !unrestrictedDrawing);
+    useFullForeground ||
+    (!inkLayer && inkBehindArtwork && !unrestrictedDrawing);
   const foregroundMask = useId();
   const activeTool = useRef<"pen" | "eraser" | "fill">("pen");
   const [fillMode, setFillMode] = useState(false);

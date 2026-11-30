@@ -11,6 +11,7 @@ type SketchPresentation = {
   viewport?: SceneViewport;
   resultViewport?: SceneViewport;
   hintArtwork?: string;
+  inkLayer?: "behind" | "above";
   motion?: { kind: CelebrationKind | "tongue"; origin?: Point };
   prompt?: { text: string; lettering?: string };
 };
@@ -30,6 +31,7 @@ const giraffeHornsResult = giraffeBase + "-horns-result.svg";
 const giraffeHornsHint = giraffeBase + "-horns-hint.svg";
 const designs: Record<string, SketchDesign> = {
   giraffe: {
+    inkLayer: "behind",
     artwork: {
       status: "draft",
       alt: "キリンの舌",
@@ -58,6 +60,7 @@ const designs: Record<string, SketchDesign> = {
     },
   },
   "giraffe-horns": {
+    inkLayer: "above",
     hintArtwork: giraffeHornsHint,
     geometry: { answerAsset: giraffeHornsHint },
     artwork: {

@@ -1,11 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { assetPath } from "../content/artwork";
 import type { Point, Stroke } from "../types";
-import { tongueBiteTransform } from "./TongueCelebration";
+import "./giraffe-leaf-bite.css";
 
 // Coordinates within the Figma branch group, mapped to the drawing's scene.
 const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
 const mouth = { x: 326, y: 305 };
+const jawBottom = 348;
 const leaves = [
   { asset: "giraffe-result-leaf.svg", x: 49.5, y: 184 },
   { asset: "giraffe-result-leaf-2.svg", x: 70, y: 171 },
@@ -16,7 +17,7 @@ type TongueStroke = { root: Point; tip: Point };
 export function giraffeTongueStroke(
   strokes: Stroke[],
 ): TongueStroke | undefined {
-  const points = strokes.flat();
+  const points = strokes.flat().filter((point) => point.y <= jawBottom);
   if (points.length < 2) return;
   const distanceToMouth = ({ x, y }: Point) =>
     (x - mouth.x) ** 2 + (y - mouth.y) ** 2;
@@ -29,58 +30,60 @@ export function giraffeTongueStroke(
   if (Math.hypot(tip.x - root.x, tip.y - root.y) >= 12) return { root, tip };
 }
 
-function leafBite({ root, tip }: TongueStroke, leaf: (typeof leaves)[number]) {
+function leafTravel(tip: Point, leaf: (typeof leaves)[number]): CSSProperties {
   const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
   return {
-    asset: leaf.asset,
-    reach: tongueBiteTransform(tip, center, 0.9, root),
-    curl: tongueBiteTransform(
-      tip,
-      { x: center.x + 5, y: center.y - 6 },
-      0.82,
-      root,
-    ),
-    tuck: tongueBiteTransform(tip, { x: mouth.x + 8, y: mouth.y }, 0.72, root),
-    travel: {
-      "--leaf-travel-x": `${mouth.x + 8 - center.x}px`,
-      "--leaf-travel-y": `${mouth.y - center.y}px`,
-    },
-  };
+    "--leaf-tip-x": `${tip.x - center.x}px`,
+    "--leaf-tip-y": `${tip.y - center.y}px`,
+    "--leaf-mouth-x": `${mouth.x - center.x}px`,
+    "--leaf-mouth-y": `${mouth.y - center.y}px`,
+  } as CSSProperties;
 }
 
 export function GiraffeLeafBite({
-  stroke,
+  stroke: { root, tip },
   children,
 }: {
   stroke: TongueStroke;
   children: ReactNode;
 }) {
-  const bites = leaves.map((leaf) => leafBite(stroke, leaf));
-  const motionStyle = {
-    "--tongue-reach-first": bites[0].reach,
-    "--tongue-curl-first": bites[0].curl,
-    "--tongue-tuck-first": bites[0].tuck,
-    "--tongue-reach-second": bites[1].reach,
-    "--tongue-curl-second": bites[1].curl,
-    "--tongue-tuck-second": bites[1].tuck,
-  } as CSSProperties;
-
+  const mouthClip = useId();
   return (
-    <g data-testid="giraffe-leaf-bite" style={motionStyle}>
-      <g className="giraffe-result-tongue">{children}</g>
+    <g data-testid="giraffe-leaf-bite">
+      <defs>
+        <clipPath id={mouthClip} data-testid="giraffe-tongue-mouth-clip">
+          <rect width="600" height={jawBottom} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${mouthClip})`}>
+        {/* 1:1 local viewport puts the animated origin on the drawn root. */}
+        <svg
+          x={root.x}
+          y={root.y}
+          width={600}
+          height={600}
+          viewBox="0 0 600 600"
+          overflow="visible"
+          data-testid="giraffe-tongue-root"
+        >
+          <g className="giraffe-result-tongue">
+            <g transform={`translate(${-root.x} ${-root.y})`}>{children}</g>
+          </g>
+        </svg>
+      </g>
       <g className="giraffe-result-branch" aria-hidden="true">
         <image
           href={assetPath("illustrations/pdf-design/giraffe-result-branch.svg")}
           {...branch}
           preserveAspectRatio="none"
         />
-        {bites.map((bite, index) => (
+        {leaves.map((leaf, index) => (
           <image
-            key={bite.asset}
+            key={leaf.asset}
             className="giraffe-result-leaf"
-            data-bite={index + 1}
-            style={bite.travel as CSSProperties}
-            href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
+            data-bite={index === 0 ? 1 : 3}
+            style={leafTravel(tip, leaf)}
+            href={assetPath(`illustrations/pdf-design/${leaf.asset}`)}
             {...branch}
             preserveAspectRatio="none"
           />

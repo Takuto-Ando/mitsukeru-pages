@@ -161,82 +161,87 @@
   }
 }
 
+/* The giraffe and the drawn horns move together along the line of sight. */
 @media (prefers-reduced-motion: no-preference) {
-  .giraffe-result-branch {
-    animation: giraffe-branch-arrive 1000ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+  .comparison-stage:has(> .comparison-overlay > .charge-scene) {
+    --charge-duration: 2.8s;
+    --charge-peak: 2.14;
+    --charge-rebound: 1.45;
   }
 
-  .giraffe-result-leaf {
-    animation-name: giraffe-leaf-detach;
-    animation-duration: 6000ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
-    animation-delay: 1000ms;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-
-  .giraffe-result-leaf[data-bite="2"] {
-    animation-delay: 4000ms;
-  }
-
-  .giraffe-result-tongue {
-    transform-origin: 0 0;
-    animation: giraffe-tongue-bites 6000ms ease-in-out 1000ms both;
-  }
-
-  @keyframes giraffe-branch-arrive {
-    from {
-      transform: translateY(-65px);
-      opacity: 0;
-    }
-  }
-
-  @keyframes giraffe-leaf-detach {
-    0%, 24% {
-      transform: translate(0, 0);
-    }
-
-    26% {
-      transform: translate(5px, -6px) rotate(-12deg);
-    }
-
-    0%, 34% { opacity: 1; }
-
-    37%, 100% {
-      transform: translate(var(--leaf-travel-x), var(--leaf-travel-y)) rotate(18deg);
-      opacity: 0;
-    }
-  }
-
-  /* Branch lands at 1 s. Each reach pauses briefly, curls, then takes a leaf. */
-  @keyframes giraffe-tongue-bites {
-    0%, 4%, 46%, 54%, 96%, 100% { transform: none; }
-    21%, 24% { transform: var(--tongue-reach-first); }
-    26% { transform: var(--tongue-curl-first); }
-    37% { transform: var(--tongue-tuck-first); }
-    71%, 74% { transform: var(--tongue-reach-second); }
-    76% { transform: var(--tongue-curl-second); }
-    87% { transform: var(--tongue-tuck-second); }
-  }
-}
-
-/* Horns: the whole scene leans in, then charges toward the viewer. */
-@media (prefers-reduced-motion: no-preference) {
   .charge-scene {
     transform-box: view-box;
-    transform-origin: 50% 60%;
-    animation: charge-scene 2.8s ease-in-out both;
+    transform-origin: var(--charge-origin-x, 50%) var(--charge-origin-y, 50%);
+    animation:
+      charge-scene var(--charge-duration, 2.8s) linear both,
+      giraffe-charge-smear var(--charge-duration, 2.8s) linear both;
+  }
+
+  .comparison-stage:has(> .comparison-overlay > .charge-scene)::before,
+  .comparison-stage:has(> .comparison-overlay > .charge-scene)::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .comparison-stage:has(> .comparison-overlay > .charge-scene)::before {
+    background: repeating-conic-gradient(
+      from 8deg at 50% 50%,
+      transparent 0 22deg,
+      #a96938 22deg 22.5deg
+    );
+    mask-image: radial-gradient(ellipse, transparent 36%, #000 76%);
+    animation: giraffe-charge-lines var(--charge-duration) linear both;
+  }
+
+  .comparison-stage:has(> .comparison-overlay > .charge-scene)::after {
+    box-shadow:
+      inset 0 0 0 3px rgb(230 151 73 / 58%),
+      inset 0 0 22px rgb(230 151 73 / 42%);
+    animation: giraffe-charge-impact var(--charge-duration) linear both;
   }
 
   @keyframes charge-scene {
-    0%, 100% { transform: none; }
-    26% { transform: translateY(23px) rotate(-5deg) scale(0.98, 0.90); }
-    39% { transform: translateY(18px) rotate(-3deg) scale(1.02, 0.95); }
-    64% {
-      transform: translateY(9px) scale(1.52);
+    0% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.22, 0.72, 0.46, 1);
+    }
+
+    34% { transform: scale(0.81); }
+
+    55% {
+      transform: scale(0.81);
+      animation-timing-function: cubic-bezier(0.52, 0.03, 0.82, 0.61);
+    }
+
+    59% {
+      transform: scale(var(--charge-peak, 1.52));
+      animation-timing-function: cubic-bezier(0.1, 0.72, 0.28, 1);
+    }
+
+    67% {
+      transform: scale(var(--charge-rebound, 1.22));
       animation-timing-function: ease-out;
     }
-    80% { transform: translateY(2px) scale(1.27); }
+
+    100% { transform: none; }
+  }
+
+  @keyframes giraffe-charge-smear {
+    0%, 55%, 59%, 100% { filter: none; }
+    57.5% { filter: blur(2.4px); }
+  }
+
+  @keyframes giraffe-charge-lines {
+    0%, 49%, 66%, 100% { opacity: 0; }
+    58% { opacity: 0.42; }
+  }
+
+  @keyframes giraffe-charge-impact {
+    0%, 58%, 74%, 100% { opacity: 0; }
+    60% { opacity: 1; }
   }
 }

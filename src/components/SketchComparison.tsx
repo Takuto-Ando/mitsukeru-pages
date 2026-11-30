@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { celebrationFor } from "../content/celebrations";
 import { celebrationOrigin } from "./FeatureCelebration";
@@ -94,22 +94,23 @@ export function SketchComparison({
     value = useRef(position);
   const art = scene.artworkOverride || artwork[scene.id];
   const height = scene.frameHeight || 400;
+  const presentation = sketchPresentationFor(scene);
+  const artworkInFront =
+    presentation?.inkLayer === "behind" && !images && mode === "drawing";
   // The giraffe tongue's own lines stay still in the drawing mode (no pivot motion).
   const giraffeDrawingStill =
     unrestrictedDrawing && scene.id === "giraffe" && mode === "drawing";
-  const { visible, target, targetShape, outside } = useMemo(() => {
+  const { visible, targetShape, outside } = useMemo(() => {
     if (!unrestrictedDrawing) {
       const clipped = clipStrokes(strokes, scene);
       return {
         visible: clipped,
-        target: clipped,
         targetShape: clipped,
         outside: [],
       };
     }
     if (scene.id !== "giraffe")
-      return { visible: strokes, target: [], targetShape: [], outside: [] };
-    const target: Stroke[] = [];
+      return { visible: strokes, targetShape: [], outside: [] };
     const outside: Stroke[] = [];
     const targetShape: Stroke[] = [];
     for (const stroke of strokes) {
@@ -117,19 +118,18 @@ export function SketchComparison({
         ? []
         : clipStrokes([stroke], scene);
       if (withinTarget.length) {
-        target.push(stroke);
         targetShape.push(...withinTarget);
       } else {
         outside.push(stroke);
       }
     }
-    return { visible: strokes, target, targetShape, outside };
+    return { visible: strokes, targetShape, outside };
   }, [strokes, scene, unrestrictedDrawing]);
   const userLines = (
     <UserSketchLines strokes={visible} height={height} replayKey={replayKey} />
   );
   const userClip = unrestrictedDrawing ? undefined : `url(#${clip})`;
-  const authoredMotion = sketchPresentationFor(scene)?.motion;
+  const authoredMotion = presentation?.motion;
   const drawingMotion = animateDrawingFor
     ? (authoredMotion?.kind ?? celebrationFor(animateDrawingFor).kind)
     : undefined;
@@ -221,8 +221,16 @@ export function SketchComparison({
               className={
                 drawingMotion === "charge" ? "charge-scene" : undefined
               }
+              style={
+                drawingMotion === "charge"
+                  ? ({
+                      "--charge-origin-x": `${viewX + viewWidth / 2}px`,
+                      "--charge-origin-y": `${viewY + viewHeight / 2}px`,
+                    } as CSSProperties)
+                  : undefined
+              }
             >
-              {!images && <SceneBase scene={scene} completed />}
+              {!images && !artworkInFront && <SceneBase scene={scene} completed />}
               <g
                 clipPath={mode === "slider" ? `url(#${left})` : undefined}
                 visibility={mode === "answer" ? "hidden" : "visible"}
@@ -231,7 +239,7 @@ export function SketchComparison({
                 {images ? (
                   <image href={images.own} width="600" height={height} />
                 ) : (
-                  <SceneBase scene={scene} completed />
+                  !artworkInFront && <SceneBase scene={scene} completed />
                 )}
               </g>
               <motion.g
@@ -278,7 +286,7 @@ export function SketchComparison({
                   <GiraffeLeafBite stroke={giraffeStroke}>
                     <g clipPath={userClip} data-testid="user-lines">
                       <UserSketchLines
-                        strokes={target}
+                        strokes={targetShape}
                         height={height}
                         replayKey={replayKey}
                       />
@@ -318,6 +326,7 @@ export function SketchComparison({
                   </g>
                 </g>
               )}
+              {artworkInFront && <SceneBase scene={scene} completed foreground />}
             </g>
           </motion.svg>
           {mode === "slider" && (
