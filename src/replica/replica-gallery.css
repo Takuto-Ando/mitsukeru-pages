@@ -63,6 +63,21 @@
   .replica-app[data-variant="product"] .gallery-detail-scroll {
     animation: replica-gallery-view 180ms ease-out both;
   }
+
+  [data-card-turn="photo"] { --gallery-turn: -92deg; }
+  [data-card-turn="sketch"] { --gallery-turn: 92deg; }
+
+  .collection-grid[data-card-turn] .collection-open,
+  .gallery-detail-scroll[data-card-turn] > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card) {
+    backface-visibility: hidden;
+    animation: gallery-card-turn 460ms cubic-bezier(0.17, 0.71, 0.29, 1) both;
+  }
+}
+
+@keyframes gallery-card-turn {
+  from { transform: perspective(760px) rotateY(var(--gallery-turn)) scale(0.94); }
+  80% { transform: perspective(760px) rotateY(3deg); }
+  to { transform: none; }
 }
 
 @keyframes replica-gallery-view {

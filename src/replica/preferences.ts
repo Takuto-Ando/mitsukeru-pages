@@ -1,5 +1,9 @@
 import { loadFurigana, saveFurigana } from "../furigana/Furigana";
-import { taskById, tasksForGroup } from "../content/tasks";
+import {
+  taskById,
+  tasksForGroup,
+  type ObservationTask,
+} from "../content/tasks";
 import { difficultyForTask, type Difficulty } from "../content/taskDifficulty";
 
 export type { Difficulty } from "../content/taskDifficulty";
@@ -93,4 +97,37 @@ export function observationTaskFor(
     (best, task) => (!best || distance(task) < distance(best) ? task : best),
     undefined,
   );
+}
+
+function progressionLevel(task: ObservationTask) {
+  // The product's normal giraffe challenge is the tongue. Legacy and
+  // tutorial cards can still use their original difficulty badge.
+  return task.id === "giraffe"
+    ? 2
+    : difficultyForTask(task.id, task.scene.regions.length);
+}
+
+export function observationProgression(groupId: string) {
+  const choices = new Map<number, ObservationTask>();
+  for (const task of tasksForGroup(groupId)) {
+    const level = progressionLevel(task);
+    if (!choices.has(level)) choices.set(level, task);
+  }
+  return [...choices.entries()].sort(([a], [b]) => a - b);
+}
+
+export function nextObservationTask(
+  groupId: string,
+  progression: ReturnType<typeof observationProgression>,
+  clearedIds: ReadonlySet<string>,
+) {
+  let clearedLevel = 0;
+  for (const id of clearedIds) {
+    const task = taskById[id];
+    if (task?.groupId === groupId)
+      clearedLevel = Math.max(clearedLevel, progressionLevel(task));
+  }
+  if (!clearedLevel || progression.length < 2) return;
+  return (progression.find(([level]) => level > clearedLevel) ??
+    progression.at(-1))?.[1];
 }

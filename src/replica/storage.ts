@@ -79,6 +79,37 @@ export function loadReplicaRecords(): Promise<ReplicaRecord[]> {
   return inStore(STORE_NAME, "readonly", (gallery) => gallery.getAll());
 }
 
+/** Read completed tasks one record at a time without keeping photo blobs. */
+export async function loadClearedTaskIds(
+  groupId: string,
+): Promise<Set<string>> {
+  const database = await openGallery();
+  try {
+    return await new Promise((resolve, reject) => {
+      const ids = new Set<string>();
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const record: ReplicaRecord = cursor.value;
+        if (
+          record.sketch &&
+          record.taskId &&
+          (!record.groupId || record.groupId === groupId)
+        )
+          ids.add(record.taskId);
+        cursor.continue();
+      };
+      transaction.oncomplete = () => resolve(ids);
+      transaction.onabort = () => reject(transaction.error);
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export function loadReplicaRecord(
   id: string,
 ): Promise<ReplicaRecord | undefined> {

@@ -434,6 +434,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   );
   const restingStage = await stage.boundingBox();
   for (const [index, { start, center }] of bites.entries()) {
+    const highLeaf = index >= 2;
     const leaf = leaves.nth(index);
     await seek(start - 10);
     expect(await isAtRest(tongue)).toBe(true);
@@ -446,13 +447,21 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     const reachable = await geometry(index, center);
     expect(await isAtRest(branch)).toBe(true);
     expect(reachable.root.x).toBeCloseTo(home.root.x, 3);
-    expect(reachable.root.y).toBeCloseTo(home.root.y, 3);
+    if (highLeaf) {
+      expect(await verticalShift()).toBeLessThan(-24);
+      expect(reachable.root.y).toBeLessThan(home.root.y - 14);
+      expect(await stage.boundingBox()).toEqual(restingStage);
+    } else {
+      expect(reachable.root.y).toBeCloseTo(home.root.y, 3);
+    }
     expect(reachable.leaf.x).toBeCloseTo(home.leaf.x, 2);
     expect(reachable.leaf.y).toBeCloseTo(home.leaf.y, 2);
     expect(reachable.tipGap).toBeLessThan(2);
     expect(home.tipGap).toBeGreaterThan(10);
     if (index === 0)
       await stage.screenshot({ path: testInfo.outputPath("tongue-reach.png") });
+    if (index === 2)
+      await stage.screenshot({ path: testInfo.outputPath("tongue-upper-leaf.png") });
 
     await seek(start + 1590);
     const retracting = await geometry(index, center);

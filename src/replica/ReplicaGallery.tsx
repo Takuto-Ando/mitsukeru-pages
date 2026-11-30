@@ -321,10 +321,12 @@ function EntryCard({
   entry,
   tab,
   legacy,
+  turn,
 }: {
   entry: ReplicaRecord;
   tab: GalleryTab;
   legacy: boolean;
+  turn?: GalleryTab;
 }) {
   const summary =
     entrySummary(entry, tab, legacy) ??
@@ -340,7 +342,7 @@ function EntryCard({
             <DifficultyPill regionCount={regionCount} />
           </div>
         )}
-        <div className="gallery-detail-scroll" tabIndex={-1}>
+        <div className="gallery-detail-scroll" data-card-turn={turn} tabIndex={-1}>
           <SketchReplay
             key={entry.id}
             entry={entry}
@@ -355,6 +357,7 @@ function EntryCard({
   return (
     <div
       className="gallery-detail-scroll replica-gallery-photo-scroll"
+      data-card-turn={turn}
       tabIndex={-1}
     >
       <article className="replica-gallery-photo-card">
@@ -421,12 +424,14 @@ export function ReplicaGallery({
   const sketchTab = useRef<HTMLButtonElement>(null);
   const photoTab = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<GalleryTab>("sketch");
+  const [turn, setTurn] = useState<"grid" | "detail">();
   const [selected, setSelected] = useState<string>();
   const [sharing, setSharing] = useState(false);
   const [preparedShare, setPreparedShare] = useState<PreparedShare>();
   const [shareAttempt, setShareAttempt] = useState(0);
   const [shareError, setShareError] = useState(false);
   const sharingCard = useRef(false);
+  const outgoingTurn = useRef<Animation | undefined>(undefined);
   const selectedButton = useRef<HTMLButtonElement | null>(null);
   const filterKey = legacy ? tab : "sketch";
   const entries = useMemo(
@@ -483,6 +488,8 @@ export function ReplicaGallery({
     }
   }, [activeEntry]);
 
+  useEffect(() => () => outgoingTurn.current?.cancel(), []);
+
   useEffect(() => {
     if (!deviceSaveEnabled || legacy || !activeEntry) {
       setPreparedShare(undefined);
@@ -506,9 +513,40 @@ export function ReplicaGallery({
     return () => controller.abort();
   }, [activeEntry, tab, deviceSaveEnabled, legacy, shareAttempt]);
 
+  function switchTab(next: GalleryTab) {
+    if (next === tab || outgoingTurn.current) return;
+    const showNext = () => {
+      setTurn(activeEntry ? "detail" : "grid");
+      setTab(next);
+    };
+    const face = activeEntry && dialog.current?.querySelector(
+      ".gallery-detail-scroll > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card)",
+    );
+    if (!face || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      showNext();
+      return;
+    }
+    const from = getComputedStyle(face).transform;
+    const angle = next === "photo" ? 88 : -88;
+    const animation = face.animate(
+      [{ transform: from }, { transform: `perspective(760px) rotateY(${angle}deg) scale(0.94)` }],
+      { duration: 150, easing: "ease-in", fill: "forwards" },
+    );
+    outgoingTurn.current = animation;
+    void animation.finished.then(() => {
+      outgoingTurn.current = undefined;
+      showNext();
+    }, () => {
+      if (outgoingTurn.current === animation) outgoingTurn.current = undefined;
+    });
+  }
+
   function closeDetail() {
+    outgoingTurn.current?.cancel();
+    outgoingTurn.current = undefined;
     dialog.current?.close();
     setSelected(undefined);
+    if (turn === "detail") setTurn(undefined);
     setShareError(false);
     const trigger = selectedButton.current;
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
@@ -600,7 +638,7 @@ export function ReplicaGallery({
             const next = choices[event.key as keyof typeof choices];
             if (!next) return;
             event.preventDefault();
-            setTab(next);
+            switchTab(next);
             (next === "sketch" ? sketchTab : photoTab).current?.focus();
           }}
         >
@@ -615,7 +653,7 @@ export function ReplicaGallery({
               aria-selected={tab === item}
               aria-label={tabs[item]}
               tabIndex={tab === item ? 0 : -1}
-              onClick={() => setTab(item)}
+              onClick={() => switchTab(item)}
             >
               <Mark name={item} />
               <span
@@ -633,7 +671,7 @@ export function ReplicaGallery({
           role="tabpanel"
           aria-labelledby={`${id}-${tab}-tab`}
         >
-          <div className="collection-grid" key={tab}>
+          <div className="collection-grid" key={tab} data-card-turn={turn === "grid" && !legacy ? tab : undefined}>
             {entries.map((entry) =>
               entry[tab] ? (
                 <article
@@ -727,7 +765,7 @@ export function ReplicaGallery({
                 disabled={sharing || !activeEntry[oppositeTab]}
                 onClick={() => {
                   setShareError(false);
-                  setTab(oppositeTab);
+                  switchTab(oppositeTab);
                 }}
               >
                 <span className="gallery-card-switch-label">
@@ -749,7 +787,7 @@ export function ReplicaGallery({
               {shareError && <p role="alert">カードを保存できませんでした。</p>}
             </div>
           )}
-          <EntryCard entry={activeEntry} tab={tab} legacy={legacy} />
+          <EntryCard entry={activeEntry} tab={tab} legacy={legacy} turn={turn === "detail" ? tab : undefined} />
         </dialog>
       )}
     </section>

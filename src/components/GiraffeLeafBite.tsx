@@ -8,11 +8,12 @@ const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
 const mouth = { x: 326, y: 305 };
 const firstBiteAt = 1650;
 const biteDuration = 2250;
+const tucked = 0.1;
 const leaves = [
-  { asset: "giraffe-result-leaf.svg", x: 49.6, y: 184.1 },
-  { asset: "giraffe-result-leaf-2.svg", x: 69.1, y: 170.5 },
-  { asset: "giraffe-result-leaf-3.svg", x: 45.2, y: 138.8 },
-  { asset: "giraffe-result-leaf-4.svg", x: 74.2, y: 140.8 },
+  { asset: "giraffe-result-leaf.svg", x: 49.6, y: 184.1, lift: 0 },
+  { asset: "giraffe-result-leaf-2.svg", x: 69.1, y: 170.5, lift: 0 },
+  { asset: "giraffe-result-leaf-3.svg", x: 45.2, y: 138.8, lift: -29 },
+  { asset: "giraffe-result-leaf-4.svg", x: 74.2, y: 140.8, lift: -26 },
 ] as const;
 
 type TongueStroke = { root: Point; tip: Point };
@@ -47,7 +48,8 @@ function biteMotion(
   const dy = tip.y - root.y;
   const lengthSquared = dx * dx + dy * dy;
   const tx = center.x - root.x;
-  const ty = center.y - root.y;
+  const leafOffsetY = center.y - root.y;
+  const ty = leafOffsetY - leaf.lift;
   const reach = Math.hypot(tx, ty);
   // Map the drawn root-to-tip vector onto the leaf while retaining the width
   // of the stroke perpendicular to that direction.
@@ -58,19 +60,19 @@ function biteMotion(
     (tx * dy - cross * ty * dx) / lengthSquared,
     (ty * dy + cross * tx * dx) / lengthSquared,
   ];
-  // Keep the same rotation during retraction so the tip and attached leaf
-  // move straight back together for the entire carry phase.
-  const tucked = 0.1;
+  // Head lift and tongue extension retract by the same ratio, so the leaf
+  // follows the tip in the fixed branch coordinates.
   const matrix = (scale: number) =>
     `matrix(${coefficients.map((value) => value * scale).join(", ")}, 0, 0)`;
   return {
     asset: leaf.asset,
+    lift: leaf.lift,
     reach: matrix(1),
     pull: matrix(tucked),
     leafStyle: {
       animationDelay: `${firstBiteAt + index * biteDuration}ms`,
       "--leaf-pull-x": `${tx * (tucked - 1)}px`,
-      "--leaf-pull-y": `${ty * (tucked - 1)}px`,
+      "--leaf-pull-y": `${leafOffsetY * (tucked - 1)}px`,
       "--leaf-mouth-x": `${mouth.x - center.x}px`,
       "--leaf-mouth-y": `${mouth.y - center.y}px`,
     } as CSSProperties,
@@ -91,9 +93,15 @@ export function GiraffeLeafBite({
     "--giraffe-first-bite": `${firstBiteAt}ms`,
     "--giraffe-bite-duration": `${biteDuration}ms`,
     ...Object.fromEntries(
-      bites.flatMap(({ reach, pull }, index) => [
+      bites.flatMap(({ reach, pull, lift }, index) => [
         [`--tongue-reach-${index + 1}`, reach],
         [`--tongue-pull-${index + 1}`, pull],
+        ...(lift
+          ? [
+              [`--giraffe-lift-${index + 1}`, `${lift}px`],
+              [`--giraffe-tuck-${index + 1}`, `${lift * tucked}px`],
+            ]
+          : []),
       ]),
     ),
   } as CSSProperties;

@@ -241,7 +241,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     });
   expect(photoSize[0] * 5).toBe(photoSize[1] * 4);
   await expect(page.locator(".design3-photo-card")).toHaveAttribute(
-    "data-photo-shine",
+    "data-photo-arrival",
     "true",
   );
   await expect(page.getByText("きらりん", { exact: true })).toHaveCount(0);

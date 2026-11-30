@@ -1,4 +1,6 @@
 import { adoptedAnimals } from "../../src/content/adoptedAnimals";
+import { taskById } from "../../src/content/tasks";
+import { designCardViewport } from "../../src/drawing/viewport";
 import {
   drawGiraffeTongue,
   expect,
@@ -39,6 +41,85 @@ async function savedObservations(page: Page) {
     }
   }, galleryDatabase);
 }
+
+test("撮り直した動物にはクリアの次の難易度を出し、写真だけの履歴は数えない", async ({
+  page,
+}) => {
+  await useTestCamera(page, true);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "zooketch-observation-preferences-v1",
+      JSON.stringify({ difficulty: 1 }),
+    ),
+  );
+  await page.goto("./");
+  await button(page, "つづきから").click();
+  await button(page, "シャッター").click();
+  await expect.poll(async () => (await savedObservations(page)).length).toBe(1);
+  await page.evaluate(async (name) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction("gallery", "readwrite");
+        const gallery = transaction.objectStore("gallery");
+        const record = {
+          createdAt: new Date().toISOString(),
+          groupId: "giraffe",
+        };
+        gallery.put({
+          ...record,
+          groupId: undefined,
+          id: "cleared-hoof",
+          taskId: "giraffe-hoof",
+          sketch: "/replica-assets/giraffe-example.png",
+        });
+        gallery.put({
+          ...record,
+          id: "photo-only-horns",
+          taskId: "giraffe-horns",
+          photo: "/replica-assets/giraffe-example.png",
+        });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  }, galleryDatabase);
+  async function chooseGiraffe() {
+    await button(page, "修正").click();
+    await button(page, "キリン").click();
+    await button(page, "描いてもらう").click();
+  }
+  await chooseGiraffe();
+  await expect(
+    page.getByRole("heading", { name: "キリンの舌を描いてみよう！" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "難易度 2 / 3" })).toBeVisible();
+  await drawGiraffeTongue(page);
+  await button(page, "できた！").click();
+  await button(page, "スケッチの結果を見る").click();
+  await expect
+    .poll(async () =>
+      (await savedObservations(page)).some(
+        (record) => record.taskId === "giraffe" && !!record.sketch,
+      ),
+    )
+    .toBe(true);
+
+  await page.reload();
+  await button(page, "つづきから").click();
+  await button(page, "シャッター").click();
+  await chooseGiraffe();
+  await expect(
+    page.getByRole("heading", { name: "キリンのツノを描いてみよう！" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "難易度 3 / 3" })).toBeVisible();
+});
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
@@ -178,7 +259,7 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
 
 test("写真は撮影直後に端末へ保存し、スケッチ完了時に同じ位置へ並べる", async ({
   page,
-}) => {
+}, testInfo) => {
   await useTestCamera(page, true);
   let uploads = 0;
   await page.route("https://script.google.com/macros/**", (route) => {
@@ -199,17 +280,39 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await expect(reviewImage).toBeVisible();
   await expect(reviewImage).toHaveCSS("aspect-ratio", "4 / 5");
   const photoCard = page.locator(".design3-photo-card");
-  const cardAnimation = () =>
-    photoCard.evaluate(
-      (card) => getComputedStyle(card, "::after").animationName,
-    );
-  await expect.poll(cardAnimation).toBe("photo-card-shine");
-  await expect(
-    page.locator(".design3-photo-review .photo-sparkle"),
-  ).toHaveCount(0);
+  const flash = () =>
+    photoCard.evaluate((card) => {
+      const { animationName, boxShadow } = getComputedStyle(card, "::after");
+      return { animationName, boxShadow };
+    });
+  const spark = photoCard.locator(".photo-card-sparks i").first();
+  await expect(photoCard).toHaveCSS("animation-name", "photo-card-arrive");
+  await expect
+    .poll(flash)
+    .toEqual({ animationName: "photo-card-flash", boxShadow: "none" });
+  await expect(spark).toHaveCSS("animation-name", "photo-card-spark");
+  const arrivalTransform = await photoCard.evaluate(async (card) => {
+    const animations = card.getAnimations({ subtree: true });
+    for (const animation of animations) animation.pause();
+    await Promise.all(animations.map((animation) => animation.ready));
+    const arrival = animations.find(
+      (animation) =>
+        animation instanceof CSSAnimation &&
+        animation.animationName === "photo-card-arrive",
+    )!;
+    arrival.currentTime = 80;
+    const approach = new DOMMatrix(getComputedStyle(card).transform);
+    for (const animation of animations) animation.currentTime = 530;
+    return approach.is2D;
+  });
+  expect(arrivalTransform).toBe(false);
+  await page.locator(".design3-photo-review").screenshot({
+    path: testInfo.outputPath("photo-card-sparks.png"),
+  });
   await expect(page.getByText(/きらりん/)).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(cardAnimation).toBe("none");
+  await expect(photoCard).toHaveCSS("animation-name", "none");
+  await expect(spark).toBeHidden();
   await expect
     .poll(async () => (await savedObservations(page))[0]?.photo)
     .toMatch(/^data:image\/jpeg/);
@@ -367,13 +470,15 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
       y,
       right: x + width,
       bottom: y + height,
-      imageWidth: image.width.baseVal.value,
       imageHeight: image.height.baseVal.value,
     };
   });
-  expect(crop.x).toBeGreaterThanOrEqual(0);
+  const authored = designCardViewport(taskById.giraffe.scene)!;
+  // The authored tongue crop has a few pixels of paper on the right so
+  // the illustration stays flush with the frame on the left.
+  expect(crop.x).toBeCloseTo(authored.x, 3);
+  expect(crop.right).toBeCloseTo(authored.x + authored.width, 3);
   expect(crop.y).toBeGreaterThanOrEqual(0);
-  expect(crop.right).toBeLessThanOrEqual(crop.imageWidth);
   expect(crop.bottom).toBeLessThanOrEqual(crop.imageHeight);
   await giraffeSketch.click();
   const sketchDetail = page.getByRole("dialog", { name: "キリンのスケッチ" });
@@ -473,7 +578,11 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
   await expect
     .poll(() => savedObservations(page))
     .toMatchObject([
-      { groupId: "giraffe", taskId: "giraffe-hoof", photo: /^data:image\/jpeg/ },
+      {
+        groupId: "giraffe",
+        taskId: "giraffe-hoof",
+        photo: /^data:image\/jpeg/,
+      },
     ]);
   await expect(page.locator("[data-screen=review]")).toBeVisible();
   await expect(button(page, "描いてもらう")).toBeEnabled();

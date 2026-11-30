@@ -40,6 +40,7 @@ import {
   galleryPhotoLocation,
   identifyReplicaPhoto,
   imageDataURL,
+  loadClearedTaskIds,
   loadReplicaRecord,
   loadReplicaRecords,
   saveReplicaRecord,
@@ -53,6 +54,8 @@ import "./replica.css";
 import { ScreenErrorBoundary } from "../recovery/ScreenErrorBoundary";
 import {
   loadObservationPreferences,
+  nextObservationTask,
+  observationProgression,
   observationTaskFor,
   saveObservationPreferences,
   type ObservationPreferences,
@@ -259,6 +262,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const savedDrawing = useRef<Stroke[] | undefined>(undefined);
   const writingPhoto = useRef<Promise<void>>(Promise.resolve());
   const activeCapture = useRef<string | undefined>(undefined);
+  const nextChallenge = useRef<ReturnType<typeof prepareNextChallenge>>(
+    undefined,
+  );
+  const confirmingChallenge = useRef<typeof nextChallenge.current>(undefined);
   const selectedGroup = groups.find((choice) => choice.id === groupId);
   const chosen =
     selectedGroup && record?.groupId === selectedGroup.id && record.animalName
@@ -269,13 +276,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     (record?.taskId && taskById[record.taskId]) ||
     observationTaskFor(group.id, legacy ? undefined : preferences.difficulty) ||
     taskById.giraffe;
-  const sketchDifficulty =
-    !legacy &&
-    !tutorial &&
-    task.id === "giraffe" &&
-    preferences.difficulty === 2
+  const sketchDifficulty = record?.difficulty ??
+    (!legacy && !tutorial && task.id === "giraffe" && preferences.difficulty === 2
       ? 2
-      : undefined;
+      : undefined);
 
   useEffect(() => {
     const send = () => {
@@ -366,6 +370,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function resetCapture() {
     activeCapture.current = undefined;
+    nextChallenge.current = undefined;
+    confirmingChallenge.current = undefined;
     savedDrawing.current = undefined;
     recognitionInput.current = undefined;
     setFramedExample(false);
@@ -456,6 +462,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         : undefined,
     };
     activeCapture.current = next.id;
+    nextChallenge.current = prepareNextChallenge(captured?.groupId);
     setPhotoSaved(false);
     setPhotoWriteFailed(false);
     setRecord(next);
@@ -473,6 +480,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     if (!selected) return;
     setGroupId(id);
     if (!record) return;
+    nextChallenge.current = prepareNextChallenge(id);
     const details = {
       groupId: id,
       taskId: observationTaskFor(
@@ -485,11 +493,31 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         : selected.name,
       photoDescription: zooAnimalSummary(id),
     };
-    const captureId = record.id;
-    setRecord((current) =>
-      current?.id === captureId ? { ...current, ...details } : current,
+    updateCapturedAnimal(record, details);
+  }
+
+  function prepareNextChallenge(id: string | undefined) {
+    if (!id || legacy || tutorial) return;
+    const progression = observationProgression(id);
+    if (progression.length < 2) return;
+    return loadClearedTaskIds(id).then(
+      (ids) => nextObservationTask(id, progression, ids),
+      () => undefined,
     );
-    if (!record.photo) return;
+  }
+
+  function updateCapturedAnimal(
+    currentRecord: ReplicaRecord,
+    details: Parameters<typeof identifyReplicaPhoto>[1],
+    difficulty?: ReplicaRecord["difficulty"],
+  ) {
+    const captureId = currentRecord.id;
+    setRecord((current) =>
+      current?.id === captureId
+        ? { ...current, ...details, difficulty }
+        : current,
+    );
+    if (!currentRecord.photo) return;
     // Queue rapid corrections behind the capture and any previous selection.
     writingPhoto.current = writingPhoto.current
       .then(async () => {
@@ -500,6 +528,30 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         if (mounted.current && activeCapture.current === captureId)
           setError("写真の動物名を保存できませんでした。");
       });
+  }
+
+  async function confirmPhotoReview() {
+    const pending = nextChallenge.current;
+    if (pending) {
+      if (!record || confirmingChallenge.current === pending) return;
+      confirmingChallenge.current = pending;
+      const next = await pending;
+      if (
+        !mounted.current ||
+        activeCapture.current !== record.id ||
+        nextChallenge.current !== pending
+      ) return;
+      if (next) {
+        updateCapturedAnimal(record, {
+          groupId: record.groupId,
+          taskId: next.id,
+          animalName: record.animalName,
+          photoDescription: record.photoDescription,
+        }, next.id === "giraffe" ? 2 : undefined);
+      }
+    }
+    recognitionInput.current = undefined;
+    setScreen(legacy ? (tutorial ? "cheer" : "loading") : "easel");
   }
 
   function startDrawing() {
@@ -752,12 +804,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       }
                       onSelect={selectCapturedAnimal}
                       onRetake={retakePhoto}
-                      onConfirm={() => {
-                        recognitionInput.current = undefined;
-                        setScreen(
-                          legacy ? (tutorial ? "cheer" : "loading") : "easel",
-                        );
-                      }}
+                      onConfirm={() => void confirmPhotoReview()}
                     />
                   </div>
                   {screen === "cheer" && <PhotoCelebration />}

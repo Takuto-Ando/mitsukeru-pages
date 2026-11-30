@@ -128,8 +128,13 @@ export function ReplicaPhotoReview({
       </h1>
       <article
         className="design3-photo-card"
-        data-photo-shine={photo ? true : undefined}
+        data-photo-arrival={photo ? true : undefined}
       >
+        {photo && (
+          <span className="photo-card-sparks" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i />
+          </span>
+        )}
         {photo ? (
           <div className="photo-preview-wrap">
             <img

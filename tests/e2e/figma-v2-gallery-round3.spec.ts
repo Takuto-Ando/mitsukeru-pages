@@ -367,3 +367,20 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   await sketch.getByRole("button", { name: "一覧に戻る" }).click();
   await expect(sketch).toBeHidden();
 });
+
+test("ギャラリーの一覧と詳細でカードを立体的に切り替える", async ({ page }) => {
+  await savedGallery(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("tab", { name: "写真", exact: true }).click();
+  await expect(page.getByRole("tabpanel").locator(".collection-open").first())
+    .toHaveCSS("animation-name", "gallery-card-turn");
+  await button(page, "アミメキリンの写真を見る").click();
+  const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
+  await expect(photo.locator(".replica-gallery-photo-card")).toHaveCSS("animation-name", "none");
+  await photo.getByRole("button", { name: "スケッチを見る", exact: true }).click();
+  const sketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
+  await expect(sketch.locator(".sketch-comparison")).toHaveCSS("animation-name", "gallery-card-turn");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
+  await expect(photo.locator(".replica-gallery-photo-card")).toHaveCSS("animation-name", "none");
+});

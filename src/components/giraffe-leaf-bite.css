@@ -4,8 +4,8 @@
   }
 
   .giraffe-bite-sway {
-    animation: giraffe-bite-nod var(--giraffe-bite-duration) ease-in-out
-      var(--giraffe-first-bite) 4 both;
+    animation: giraffe-bite-nod calc(var(--giraffe-bite-duration) * 4)
+      ease-in-out var(--giraffe-first-bite) both;
   }
 
   .giraffe-result-tongue {
@@ -26,22 +26,53 @@
     }
   }
 
-  /* The head and the tongue root travel together. Hold still while the tip
-     touches the branch and carries each leaf into the mouth. Nod on the
-     approach and again as each leaf is swallowed. */
+  /* Keep the head lift steady at contact, then return in step with the
+     tongue and its leaf. The third and fourth leaves are higher up. */
   @keyframes giraffe-bite-nod {
     0%,
-    44%,
-    86%,
-    98%,
+    11%,
+    21.5%,
+    24.5%,
+    25%,
+    36%,
+    46.5%,
+    49.5%,
+    50%,
+    74.5%,
+    75%,
+    99.5%,
     100% {
       transform: none;
     }
-    30% {
+    7.5%,
+    32.5% {
       transform: translateY(-11px);
     }
-    92% {
+    23%,
+    48%,
+    73%,
+    98% {
       transform: translateY(8px);
+    }
+    57.5% {
+      transform: translateY(calc(var(--giraffe-lift-3) - 6px));
+    }
+    61%,
+    64.75% {
+      transform: translateY(var(--giraffe-lift-3));
+    }
+    71.5% {
+      transform: translateY(var(--giraffe-tuck-3));
+    }
+    82.5% {
+      transform: translateY(calc(var(--giraffe-lift-4) - 6px));
+    }
+    86%,
+    89.75% {
+      transform: translateY(var(--giraffe-lift-4));
+    }
+    96.5% {
+      transform: translateY(var(--giraffe-tuck-4));
     }
   }
 

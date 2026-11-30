@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { difficultyForTask } from "../../src/content/taskDifficulty";
 import {
+  nextObservationTask,
+  observationProgression,
   observationTaskFor,
   preferencesForAge,
   type ObservationPreferences,
@@ -35,6 +37,25 @@ describe("観察設定", () => {
     expect(difficultyForTask(hard?.id, hard?.scene.regions.length ?? 0)).toBe(
       3,
     );
+  });
+
+  it("最も高いクリア済み課題の次を選び、最上位に達したら維持する", () => {
+    const choices = observationProgression("giraffe");
+    const next = (...ids: string[]) =>
+      nextObservationTask("giraffe", choices, new Set(ids))?.id;
+    expect(next("goat")).toBeUndefined();
+    expect(next("giraffe-hoof")).toBe("giraffe");
+    expect(next("giraffe-hoof", "giraffe", "giraffe-lashes")).toBe(
+      "giraffe-horns",
+    );
+    expect(next("giraffe-horns")).toBe("giraffe-horns");
+    expect(
+      nextObservationTask(
+        "kyoto-p-chilensis",
+        observationProgression("kyoto-p-chilensis"),
+        new Set(["kyoto-p-chilensis"]),
+      ),
+    ).toBeUndefined();
   });
 
   it("指定済みの種を維持し、同じ難易度がなければ最も近い課題を選ぶ", () => {
