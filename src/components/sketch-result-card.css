@@ -186,3 +186,7 @@
   inset-inline: calc(19 * var(--card-unit)) calc(22 * var(--card-unit));
   margin: 0;
 }
+
+.comparison-overlay[data-wait-for-art] * {
+  animation-play-state: paused;
+}

@@ -31,6 +31,18 @@ for (const scenario of scenarios) {
   test(`${scenario.animal}のFigma原画と完成アニメーション`, async ({
     page,
   }, testInfo) => {
+    let releaseArt: (() => void) | undefined;
+    let requestedArt = false;
+    if (scenario.motion === "flamingo-feed") {
+      const slowArt = new Promise<void>((resolve) => {
+        releaseArt = resolve;
+      });
+      await page.route("**/flamingo-dive.svg", async (route) => {
+        requestedArt = true;
+        await slowArt;
+        await route.continue();
+      });
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((difficulty) => {
       localStorage.setItem("zooketch-replica-tutorial-v2", "1");
@@ -72,6 +84,7 @@ for (const scenario of scenarios) {
       page.locator(".mission-pitsune-row .pitsune-bubble"),
     ).toHaveCSS("border-image-width", "24px 28px 28px 37px");
     if (scenario.motion === "flamingo-feed") {
+      await expect.poll(() => requestedArt).toBe(true);
       const colors = (name: string) =>
         button(name)
           .locator(".drawing-tool-pen path")
@@ -162,17 +175,29 @@ for (const scenario of scenarios) {
     await button("できた！").click();
     await button("スケッチの結果を見る").click();
     const result = page.locator(".design3-result");
-    await expect(
-      result.getByRole("heading", { name: scenario.title, exact: true }),
-    ).toBeVisible();
+    const heading = result.getByRole("heading", {
+      name: scenario.title,
+      exact: true,
+    });
+    await expect(heading).toBeVisible();
     const motion = result.getByTestId("figma-animal-motion");
     await expect(motion).toHaveAttribute("data-motion", scenario.motion);
     await expect(motion.locator("[stroke-dasharray]")).toHaveCount(0);
-    await expect(result.locator(".comparison-overlay")).toHaveCSS(
-      "opacity",
-      "1",
-    );
+    const overlay = result.locator(".comparison-overlay");
+    await expect(overlay).toHaveCSS("opacity", "1");
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    if (releaseArt) {
+      await expect(overlay).toHaveAttribute("data-wait-for-art", "true");
+      await expect(motion.locator(".flamingo-dive")).toHaveCSS(
+        "animation-play-state",
+        "paused",
+      );
+      releaseArt();
+    }
+    await expect(overlay).not.toHaveAttribute("data-wait-for-art");
+    await expect.poll(() =>
+      heading.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth),
+    ).toBeGreaterThan(0);
     const seek = (milliseconds: number) =>
       motion.evaluate(async (element, time) => {
         const animations = element.getAnimations({ subtree: true });

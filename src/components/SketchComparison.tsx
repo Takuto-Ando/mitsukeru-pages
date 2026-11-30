@@ -1,9 +1,10 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import {
   figmaSketchCard,
   figmaSketchCardStyle,
+  prepareFigmaSketchCard,
 } from "../content/figmaSketchCards";
 import { celebrationFor } from "../content/celebrations";
 import { celebrationOrigin } from "./FeatureCelebration";
@@ -99,6 +100,20 @@ export function SketchComparison({
     value = useRef(position);
   const art = scene.artworkOverride || artwork[scene.id];
   const cardDesign = compactCard ? figmaSketchCard(scene.id) : undefined;
+  const animatedCardId =
+    cardDesign && completed && animateDrawingFor && !images ? scene.id : undefined;
+  const [readyCardId, setReadyCardId] = useState<string>();
+  const waitingForArt = animatedCardId && readyCardId !== animatedCardId;
+  useEffect(() => {
+    if (!animatedCardId) return;
+    let showing = true;
+    void prepareFigmaSketchCard(animatedCardId).then((ready) => {
+      if (showing && ready) setReadyCardId(animatedCardId);
+    });
+    return () => {
+      showing = false;
+    };
+  }, [animatedCardId]);
   const height = scene.frameHeight || 400;
   const presentation = sketchPresentationFor(scene);
   const animalMotion =
@@ -172,6 +187,7 @@ export function SketchComparison({
         <div className="comparison-stage">
           <motion.svg
             className="comparison-overlay"
+            data-wait-for-art={waitingForArt || undefined}
             initial={false}
             animate={
               completed && !reduce && !cardDesign

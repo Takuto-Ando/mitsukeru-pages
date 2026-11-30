@@ -20,6 +20,7 @@ import {
 } from "./content/scenes";
 import { createPortal } from "react-dom";
 import { sketchPresentationFor, type PenColors } from "./content/sketchPresentation";
+import { prepareFigmaSketchCard } from "./content/figmaSketchCards";
 import { SceneBase, SceneRegions } from "./components/ObservationScene";
 import { TargetRegions } from "./components/TargetRegions";
 import type { DrawingAction } from "./drawing/history";
@@ -151,6 +152,10 @@ export function SketchCanvas({
   const [brushPreview, setBrushPreview] = useState(false);
   const widthPointer = useRef<number | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (observationTools) void prepareFigmaSketchCard(scene.id);
+  }, [observationTools, scene.id]);
 
   function hideBrushPreview() {
     window.clearTimeout(previewTimer.current);

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { assetPath } from "./artwork";
 import { figmaSketchAssets } from "./sketchPresentation";
 
 // Positions from the exported 402 × 874 Figma result frames. These are
@@ -54,6 +55,61 @@ const designs: Partial<Record<string, FigmaSketchCard>> = {
     title: "ホロホロチョウの模様",
   },
 };
+
+const motionArt: Partial<Record<string, readonly string[]>> = {
+  giraffe: [
+    "giraffe-body-motion",
+    "giraffe-result-branch",
+    "giraffe-result-leaf",
+    "giraffe-result-leaf-2",
+    "giraffe-result-leaf-3",
+    "giraffe-result-leaf-4",
+  ].map((name) => `illustrations/pdf-design/${name}.svg`),
+  "giraffe-horns": ["illustrations/pdf-design/giraffe-horns-result.svg"],
+  "giraffe-hoof": ["giraffe-hoof-left", "giraffe-hoof-right"].map(figmaArt),
+  "kyoto-p-chilensis": ["flamingo-dive", "flamingo-shrimp"].map(figmaArt),
+  "kyoto-n-meleagris": [
+    "guineafowl-floor",
+    "guineafowl-light",
+    "guineafowl-feet",
+    "guineafowl-result",
+  ].map(figmaArt),
+};
+
+const decodedArt = new Map<string, Promise<boolean>>();
+
+function figmaArt(name: string) {
+  return `${figmaSketchAssets}${name}.svg`;
+}
+
+export async function prepareFigmaSketchCard(taskId: string) {
+  const design = figmaSketchCard(taskId);
+  if (!design) return true;
+  const paths = [
+    figmaArt(`${design.asset}-card-title`),
+    ...(motionArt[taskId] ?? []),
+  ];
+  const decoded = await Promise.all(
+    paths.map((path) => {
+      const url = assetPath(path);
+      const pending = decodedArt.get(url);
+      if (pending) return pending;
+
+      const image = new Image();
+      image.src = url;
+      const loading = image.decode().then(
+        () => true,
+        () => {
+          decodedArt.delete(url);
+          return false;
+        },
+      );
+      decodedArt.set(url, loading);
+      return loading;
+    }),
+  );
+  return decoded.every(Boolean);
+}
 
 export function figmaSketchCard(taskId: string | undefined) {
   return taskId ? designs[taskId] : undefined;

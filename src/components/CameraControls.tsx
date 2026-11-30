@@ -1,4 +1,5 @@
 import type { useCameraZoom } from "../camera/zoom";
+import "./camera-zoom.css";
 
 export function CameraZoom({
   zoom,
