@@ -1,7 +1,10 @@
+import { assetPath } from "../content/artwork";
+import { sketchPresentationFor } from "../content/sketchPresentation";
 import type { Scene } from "../content/scenes";
 
 export function TargetRegions({ scene }: { scene: Scene }) {
   const height = scene.frameHeight || 400;
+  const hint = sketchPresentationFor(scene)?.hintArtwork;
   return (
     <g
       className="drawing-target"
@@ -13,8 +16,9 @@ export function TargetRegions({ scene }: { scene: Scene }) {
       strokeWidth="2"
       strokeDasharray="4 5"
     >
-      {(scene.id === "giraffe" || scene.id === "giraffe-horns") &&
-      scene.answerPath ? (
+      {hint ? (
+        <image href={assetPath(hint)} width="600" height={height} />
+      ) : scene.id === "giraffe" && scene.answerPath ? (
         <path d={scene.answerPath} vectorEffect="non-scaling-stroke" />
       ) : (
         scene.regions.map((region, index) => (

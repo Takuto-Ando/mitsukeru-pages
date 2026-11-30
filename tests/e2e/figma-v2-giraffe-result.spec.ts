@@ -393,8 +393,9 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   await expect(canvas).toBeVisible();
   await expect(draw.locator(".drawing-foreground")).toHaveCount(0);
   await button("ヒントを見る").click();
-  const hint = draw.getByTestId("drawing-target").locator("path");
+  const hint = draw.getByTestId("drawing-target").locator("image");
   await expect(hint).toBeVisible();
+  await expect(hint).toHaveAttribute("href", /giraffe-horns-hint\.svg$/);
   const paper = (await canvas.boundingBox())!;
   const region = taskById["giraffe-horns"].scene.regions[0];
   const bounds = {
@@ -453,7 +454,7 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
     .locator("image");
   const href = (await artwork.getAttribute("href"))!;
   await expect(artwork).toHaveAttribute("href", /giraffe-horns-result\.svg$/);
-  const alphas = await page.evaluate(
+  const samplesInArt = await page.evaluate(
     async ({ href, bases }) => {
       const image = new Image();
       image.src = href;
@@ -462,14 +463,17 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
       canvas.width = canvas.height = 600;
       const ctx = canvas.getContext("2d")!;
       ctx.drawImage(image, 0, 0);
-      return bases.map(
-        ([x, y]) =>
-          ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3],
-      );
+      return {
+        bases: bases.map(
+          ([x, y]) =>
+            ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3],
+        ),
+        blankSpace: ctx.getImageData(130, 70, 1, 1).data[3],
+      };
     },
     { href, bases },
   );
-  expect(alphas).toEqual([255, 255, 255, 255]);
+  expect(samplesInArt).toEqual({ bases: [255, 255, 255, 255], blankSpace: 0 });
 
   const seek = (time: number) =>
     charge.evaluate(async (element, milliseconds) => {

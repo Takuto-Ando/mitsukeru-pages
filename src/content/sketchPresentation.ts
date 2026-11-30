@@ -10,6 +10,7 @@ export type PenColors = readonly [primary: string, secondary: string];
 type SketchPresentation = {
   viewport?: SceneViewport;
   resultViewport?: SceneViewport;
+  hintArtwork?: string;
   motion?: { kind: CelebrationKind | "tongue"; origin?: Point };
   prompt?: { text: string; lettering?: string };
 };
@@ -25,6 +26,8 @@ type SketchDesign = SketchPresentation & {
 };
 
 const giraffeBase = "illustrations/pdf-design/giraffe";
+const giraffeHornsResult = giraffeBase + "-horns-result.svg";
+const giraffeHornsHint = giraffeBase + "-horns-hint.svg";
 const designs: Record<string, SketchDesign> = {
   giraffe: {
     artwork: {
@@ -55,30 +58,26 @@ const designs: Record<string, SketchDesign> = {
     },
   },
   "giraffe-horns": {
-    geometry: {
-      answerAsset: "illustrations/pdf-design/giraffe-horns-complete.svg",
-      answerPath:
-        "M173 135C171 125 167 113 163 102C155 102 147 97 147 89C146 81 154 76 164 77C176 78 185 86 183 95C180 101 182 121 189 130M242 130C248 120 251 105 252 99C246 92 248 83 258 79C269 74 280 78 285 86C290 95 282 102 272 104C267 112 263 124 260 135",
-    },
+    hintArtwork: giraffeHornsHint,
+    geometry: { answerAsset: giraffeHornsHint },
     artwork: {
       status: "draft",
       alt: "頭の角",
       incomplete: "illustrations/whole/giraffe-horns.svg",
-      completedBase: "illustrations/pdf-design/giraffe-horns-result.svg",
-      reference: "illustrations/pdf-design/giraffe-horns-complete.svg",
-      answer: "illustrations/pdf-design/giraffe-horns-complete.svg",
-      explanation: "illustrations/pdf-design/giraffe-horns-complete.svg",
+      completedBase: giraffeHornsResult,
+      answer: giraffeHornsHint,
+      explanation: giraffeHornsResult,
       blankFill: "transparent",
       maskInApp: true,
-      credit: "本制作の編集可能な頭部寄りイラスト",
+      credit: "提供されたFigmaのキリンのツノ課題",
     },
-    // The result card shows the full ears and part of the neck in this same scene.
+    // Figma result card mapped to the same head coordinates as the drawing canvas.
     resultViewport: {
-      x: 89,
-      y: 49,
-      width: 254,
-      height: 294,
-      aspectRatio: "310 / 346",
+      x: 90,
+      y: 50.5,
+      width: 251.55,
+      height: 285.1,
+      aspectRatio: "251.55 / 285.1",
     },
     // The 402px design export placed with translate(115.5 -11) scale(0.5):
     // the head sits under the horn region, and the card shows the head close-up.
