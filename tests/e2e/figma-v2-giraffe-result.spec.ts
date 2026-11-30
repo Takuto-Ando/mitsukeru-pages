@@ -107,25 +107,20 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
   const scene = taskById.giraffe.scene;
   const region = scene.regions[0];
   const drawingHeight = scene.frameHeight || 400;
-  const foreground = page.locator(".drawing-foreground");
-  await expect(foreground.locator("image")).toHaveAttribute(
-    "href",
-    /giraffe\.svg$/,
-  );
-  await expect(foreground.locator("mask")).toHaveCount(0);
+  // The user's ink is drawn above the giraffe artwork: no artwork layer sits in front.
+  await expect(page.locator(".drawing-foreground")).toHaveCount(0);
   await button("ヒントを見る").click();
   await expect(speech).toHaveText("もうすこし観察してみて！");
   const target = page.getByTestId("drawing-target");
   await expect(target).toBeVisible();
   const layers = await target.evaluate((hint) => {
     const stage = hint.closest(".scene-stage")!;
-    return ["svg.eye-template", "canvas", ".drawing-foreground"].map(
+    return ["svg.eye-template", "canvas"].map(
       (selector) =>
         Number(getComputedStyle(stage.querySelector(selector)!).zIndex) || 0,
     );
   });
   expect(layers[0]).toBeLessThan(layers[1]);
-  expect(layers[1]).toBeLessThan(layers[2]);
 
   // Paint in the white space above the tongue target, then keep drawing the tongue.
   const position = (x: number, y: number) =>
@@ -184,15 +179,15 @@ test("通常スケッチはズームと消しゴムの説明を省き、キリ�
   await setCanvasVisibility("hidden");
   const visibleWithoutInk = await bodyPixels();
   await setCanvasVisibility("");
-  // WebKit can composite this crop slightly differently with the wider pen.
-  // A visible purple stroke would change the blue channel by more than 50.
+  // The purple stroke lies above the giraffe body, so it changes the blue channel
+  // by more than 50. WebKit can composite the crop slightly differently.
   expect(
     Math.max(
       ...visibleWithInk.map((value, i) =>
         Math.abs(value - visibleWithoutInk[i]),
       ),
     ),
-  ).toBeLessThanOrEqual(18);
+  ).toBeGreaterThan(50);
   await button("ひとつ戻す").click();
 
   await page.mouse.move(...position(480, 140));

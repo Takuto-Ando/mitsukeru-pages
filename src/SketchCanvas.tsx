@@ -116,8 +116,9 @@ export function SketchCanvas({
   const brushWidths = observationTools
     ? OBSERVATION_BRUSH_WIDTHS
     : BRUSH_WIDTHS;
-  // The giraffe artwork itself masks the ink wherever its pixels are opaque.
-  const useFullForeground = scene.id === "giraffe";
+  // Legacy editions keep the giraffe artwork in front of the ink. In the Figma v2
+  // drawing screens the user's lines stay above the artwork.
+  const useFullForeground = scene.id === "giraffe" && !unrestrictedDrawing;
   const drawForeground =
     useFullForeground || (inkBehindArtwork && !unrestrictedDrawing);
   const foregroundMask = useId();

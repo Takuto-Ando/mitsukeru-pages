@@ -94,7 +94,8 @@ export function SketchComparison({
     value = useRef(position);
   const art = scene.artworkOverride || artwork[scene.id];
   const height = scene.frameHeight || 400;
-  const giraffeInFront =
+  // The giraffe tongue's own lines stay still in the drawing mode (no pivot motion).
+  const giraffeDrawingStill =
     unrestrictedDrawing && scene.id === "giraffe" && mode === "drawing";
   const { visible, target, targetShape, outside } = useMemo(() => {
     if (!unrestrictedDrawing) {
@@ -221,9 +222,7 @@ export function SketchComparison({
                 drawingMotion === "charge" ? "charge-scene" : undefined
               }
             >
-              {!images && !giraffeInFront && (
-                <SceneBase scene={scene} completed />
-              )}
+              {!images && <SceneBase scene={scene} completed />}
               <g
                 clipPath={mode === "slider" ? `url(#${left})` : undefined}
                 visibility={mode === "answer" ? "hidden" : "visible"}
@@ -232,7 +231,7 @@ export function SketchComparison({
                 {images ? (
                   <image href={images.own} width="600" height={height} />
                 ) : (
-                  !giraffeInFront && <SceneBase scene={scene} completed />
+                  <SceneBase scene={scene} completed />
                 )}
               </g>
               <motion.g
@@ -298,7 +297,7 @@ export function SketchComparison({
                       {drawingMotion &&
                       drawingMotion !== "charge" &&
                       drawingPivot &&
-                      !giraffeInFront ? (
+                      !giraffeDrawingStill ? (
                         <g
                           transform={`translate(${drawingPivot.x} ${drawingPivot.y})`}
                         >
@@ -318,9 +317,6 @@ export function SketchComparison({
                     </motion.g>
                   </g>
                 </g>
-              )}
-              {giraffeInFront && (
-                <SceneBase scene={scene} completed foreground />
               )}
             </g>
           </motion.svg>

@@ -44,7 +44,6 @@ async function drawOwnCanvas(
   const height = scene.frameHeight || 400,
     art = scene.artworkOverride || artwork[scene.id];
   const regions = drawingRegions(scene);
-  const artworkInFront = unrestrictedDrawing && scene.id === "giraffe";
 
   const ownCanvas = document.createElement("canvas");
   ownCanvas.width = 1200;
@@ -55,7 +54,7 @@ async function drawOwnCanvas(
   ownCtx.scale(2, 2);
   ownCtx.fillStyle = "#faf7ec";
   ownCtx.fillRect(0, 0, 600, height);
-  if (!artworkInFront) ownCtx.drawImage(baseImage, 0, 0, 600, height);
+  ownCtx.drawImage(baseImage, 0, 0, 600, height);
   if (art.blankFill && art.blankFill !== "transparent") {
     ownCtx.fillStyle = art.blankFill;
     for (const r of regions) {
@@ -105,7 +104,6 @@ async function drawOwnCanvas(
     ownCtx.stroke();
   }
   ownCtx.restore();
-  if (artworkInFront) ownCtx.drawImage(baseImage, 0, 0, 600, height);
   ownCtx.restore();
   return ownCanvas;
 }
