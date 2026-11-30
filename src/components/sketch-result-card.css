@@ -138,3 +138,18 @@
 .comparison-overlay[data-wait-for-art] * {
   animation-play-state: paused;
 }
+.sketch-replay-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.sketch-replay-trigger:focus-visible {
+  outline: 2px solid var(--d3-brown);
+  outline-offset: -4px;
+}

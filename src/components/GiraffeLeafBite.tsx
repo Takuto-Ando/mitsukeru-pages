@@ -5,6 +5,7 @@ import type { Point, Stroke } from "../types";
 
 // Coordinates within the Figma branch group, mapped to the drawing's scene.
 const branch = { x: 440, y: 8, width: 126 * 1.36, height: 205 * 1.26 };
+const branchPivot = { x: 602, y: 26 };
 const mouth = { x: 326, y: 305 };
 const firstBiteAt = 1650;
 const biteDuration = 2250;
@@ -65,9 +66,37 @@ function timeline(frames: Frame[], duration: number) {
 function biteFor(root: Point, leaf: (typeof leaves)[number], index: number) {
   const center = { x: branch.x + leaf.x * 1.36, y: branch.y + leaf.y * 1.26 };
   const reach = { x: center.x - root.x, y: center.y - root.y - leaf.lift };
+  const wobble = [
+    { at: contact, angle: 0, bendAt: 0.36, curl: 0.32, width: 0.9 },
+    { at: contact + 105, angle: 4.5, bendAt: 0.52, curl: 0.34, width: 0.78 },
+    { at: contact + 215, angle: -1.9, bendAt: 0.74, curl: 0.36, width: 0.69 },
+    { at: carry, angle: 0, bendAt: 0.72, curl: 0.3, width: 0.78 },
+  ];
   return {
     ...leaf,
     reach,
+    wobble: wobble.map(({ angle, ...pose }) => {
+      const radians = (angle * Math.PI) / 180;
+      const x = center.x - branchPivot.x;
+      const y = center.y - branchPivot.y;
+      return {
+        ...pose,
+        angle,
+        tip: {
+          x:
+            branchPivot.x +
+            x * Math.cos(radians) -
+            y * Math.sin(radians) -
+            root.x,
+          y:
+            branchPivot.y +
+            x * Math.sin(radians) +
+            y * Math.cos(radians) -
+            root.y -
+            leaf.lift,
+        },
+      };
+    }),
     shorten: { x: reach.x * tucked, y: reach.y * tucked },
     swallowedAt: { x: mouth.x - root.x, y: mouth.y - root.y },
     start: index * biteDuration,
@@ -104,6 +133,7 @@ function bendInk(
   chord: Point,
   goal: Point,
   bend: number,
+  bendAt: number,
   width: number,
 ) {
   const originalLength = Math.hypot(chord.x, chord.y);
@@ -115,9 +145,13 @@ function bendInk(
     points.map(({ x, y }) => {
       const along = (x * chord.x + y * chord.y) / originalLength ** 2;
       const across = (y * chord.x - x * chord.y) / originalLength;
-      // The bow is zero at the root and tip, including lines outside the nominal
-      // tongue. This keeps the painted root attached and the tip on the leaf.
-      const bow = Math.sin(Math.PI * Math.max(0, Math.min(1, along))) * bend;
+      // Move the strongest bend along the ink while leaving its endpoints in place.
+      const t = Math.max(0, Math.min(1, along));
+      const phase =
+        t < bendAt
+          ? (0.5 * t) / bendAt
+          : 0.5 + (0.5 * (t - bendAt)) / (1 - bendAt);
+      const bow = Math.sin(Math.PI * phase) ** 2 * bend;
       return {
         x: along * goal.x - axis.y * (across * width + bow),
         y: along * goal.y + axis.x * (across * width + bow),
@@ -126,29 +160,45 @@ function bendInk(
   );
 }
 
-function bendStrokes(strokes: Stroke[], { root, tip }: TongueStroke) {
+function bendStrokes(
+  strokes: Stroke[],
+  { root, tip }: TongueStroke,
+  bites: ReturnType<typeof biteFor>[],
+) {
   const chord = { x: tip.x - root.x, y: tip.y - root.y };
-  const bites = leaves.map((leaf, index) => biteFor(root, leaf, index));
   return strokes.map((stroke) => {
     const style = getStrokeStyle(stroke);
     const points = localInk(stroke, root);
     if (!points.length || style?.fill) return { style };
     const rest = inkPath(points);
     const frames: Frame[] = [[0, rest]];
-    for (const { start, reach, shorten, swallowedAt } of bites) {
-      const extended = bendInk(
-        points,
-        chord,
-        reach,
-        Math.hypot(reach.x, reach.y) * 0.28,
-        0.9,
-      );
+    for (const { start, reach, shorten, swallowedAt, wobble } of bites) {
       frames.push(
         [start + 450, rest],
-        [start + contact, extended],
-        [start + carry, extended],
-        [start + retract, bendInk(points, chord, shorten, 12, 0.28)],
-        [start + swallowed, bendInk(points, chord, swallowedAt, 0, 0.12)],
+        [
+          start + 720,
+          bendInk(
+            points,
+            chord,
+            { x: reach.x * 0.65, y: reach.y * 0.55 },
+            Math.hypot(reach.x, reach.y) * 0.19,
+            0.28,
+            0.95,
+          ),
+        ],
+        ...wobble.map(({ at, tip, bendAt, curl, width }): Frame => [
+          start + at,
+          bendInk(
+            points,
+            chord,
+            tip,
+            Math.hypot(tip.x, tip.y) * curl,
+            bendAt,
+            width,
+          ),
+        ]),
+        [start + retract, bendInk(points, chord, shorten, 12, 0.79, 0.28)],
+        [start + swallowed, bendInk(points, chord, swallowedAt, 0, 0.5, 0.12)],
         [start + biteDuration, rest],
       );
     }
@@ -169,11 +219,29 @@ export function GiraffeLeafBite({
 }) {
   const { root } = stroke;
   const layer = useRef<SVGGElement>(null);
-  const drawings = useMemo(
-    () => bendStrokes(strokes, stroke),
-    [strokes, stroke],
+  const bites = useMemo(
+    () => leaves.map((leaf, index) => biteFor(root, leaf, index)),
+    [root],
   );
-  const bites = leaves.map((leaf, index) => biteFor(root, leaf, index));
+  const drawings = useMemo(
+    () => bendStrokes(strokes, stroke, bites),
+    [strokes, stroke, bites],
+  );
+  const branchRotation = (angle: number) =>
+    `${angle} ${branchPivot.x} ${branchPivot.y}`;
+  const branchMotion = timeline(
+    [
+      [0, branchRotation(0)],
+      ...bites.flatMap(({ start, wobble }) =>
+        wobble.map(({ at, angle }): Frame => [
+          start + at,
+          branchRotation(angle),
+        ]),
+      ),
+      [feedingDuration, branchRotation(0)],
+    ],
+    feedingDuration,
+  );
   const bodyMotion = timeline(
     [
       [0, "0 0"],
@@ -261,62 +329,72 @@ export function GiraffeLeafBite({
           calcMode="spline"
           fill="freeze"
         />
-        <image
-          href={assetPath("illustrations/pdf-design/giraffe-result-branch.svg")}
-          {...branch}
-          preserveAspectRatio="none"
-        />
-        {bites.map((bite, index) => {
-          const begin = `${firstBiteAt + bite.start}ms`;
-          return (
-            <image
-              key={bite.asset}
-              className="giraffe-result-leaf"
-              data-bite={index + 1}
-              href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
-              {...branch}
-              preserveAspectRatio="none"
-            >
-              <animateTransform
-                attributeName="transform"
-                type="translate"
-                begin={begin}
-                {...timeline(
-                  [
-                    [0, "0 0"],
-                    [carry, "0 0"],
+        <g className="giraffe-branch-sway">
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            begin={`${firstBiteAt}ms`}
+            {...branchMotion}
+          />
+          <image
+            href={assetPath(
+              "illustrations/pdf-design/giraffe-result-branch.svg",
+            )}
+            {...branch}
+            preserveAspectRatio="none"
+          />
+          {bites.map((bite, index) => {
+            const begin = `${firstBiteAt + bite.start}ms`;
+            return (
+              <image
+                key={bite.asset}
+                className="giraffe-result-leaf"
+                data-bite={index + 1}
+                href={assetPath(`illustrations/pdf-design/${bite.asset}`)}
+                {...branch}
+                preserveAspectRatio="none"
+              >
+                <animateTransform
+                  attributeName="transform"
+                  type="translate"
+                  begin={begin}
+                  {...timeline(
                     [
-                      retract,
-                      `${bite.shorten.x - bite.reach.x} ${bite.shorten.y - bite.reach.y}`,
+                      [0, "0 0"],
+                      [carry, "0 0"],
+                      [
+                        retract,
+                        `${bite.shorten.x - bite.reach.x} ${bite.shorten.y - bite.reach.y}`,
+                      ],
+                      [
+                        swallowed,
+                        `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
+                      ],
+                      [
+                        biteDuration,
+                        `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
+                      ],
                     ],
+                    biteDuration,
+                  )}
+                />
+                <animate
+                  attributeName="opacity"
+                  begin={begin}
+                  {...timeline(
                     [
-                      swallowed,
-                      `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
+                      [0, "1"],
+                      [retract, "1"],
+                      [swallowed, "0"],
+                      [biteDuration, "0"],
                     ],
-                    [
-                      biteDuration,
-                      `${bite.swallowedAt.x - bite.reach.x} ${bite.swallowedAt.y - bite.reach.y}`,
-                    ],
-                  ],
-                  biteDuration,
-                )}
-              />
-              <animate
-                attributeName="opacity"
-                begin={begin}
-                {...timeline(
-                  [
-                    [0, "1"],
-                    [retract, "1"],
-                    [swallowed, "0"],
-                    [biteDuration, "0"],
-                  ],
-                  biteDuration,
-                )}
-              />
-            </image>
-          );
-        })}
+                    biteDuration,
+                  )}
+                />
+              </image>
+            );
+          })}
+        </g>
       </g>
       <g data-testid="giraffe-bite-body">
         {rise}

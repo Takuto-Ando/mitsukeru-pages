@@ -228,7 +228,6 @@ function SketchReplay({
   summary?: string;
   legacy: boolean;
 }) {
-  const [play, setPlay] = useState(0);
   const task = entry.taskId ? taskById[entry.taskId] : undefined;
   const group = groups.find(({ id }) => id === task?.groupId);
   const strokes = useMemo(() => {
@@ -292,7 +291,6 @@ function SketchReplay({
   const viewport = entry.sketchViewport ?? designCardViewport(task.scene);
   return (
     <SketchComparison
-      key={play}
       strokes={strokes}
       scene={task.scene}
       answer={group.answer}
@@ -305,14 +303,7 @@ function SketchReplay({
       compactCard={!legacy}
       viewport={viewport}
       cardFooter={footer}
-      stageOverlay={
-        <button
-          type="button"
-          className="gallery-replay-trigger"
-          aria-label="スケッチの動きをもう一度見る"
-          onClick={() => setPlay((current) => current + 1)}
-        />
-      }
+      replayOnStage
     />
   );
 }

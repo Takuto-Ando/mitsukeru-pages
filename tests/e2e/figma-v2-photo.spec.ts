@@ -297,7 +297,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
       zIndex: "-2",
     });
   await expect(spark).toHaveCSS("animation-name", "photo-card-spark");
-  const distantScale = await photoCard.evaluate(async (card) => {
+  const arrivalTiming = await photoCard.evaluate(async (card) => {
     const animations = card.getAnimations({ subtree: true });
     for (const animation of animations) animation.pause();
     await Promise.all(animations.map((animation) => animation.ready));
@@ -308,18 +308,24 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
     )!;
     arrival.currentTime = 0;
     const distantWidth = card.getBoundingClientRect().width;
-    arrival.currentTime = 640;
+    const stop = arrival.effect!.getComputedTiming().endTime;
+    arrival.currentTime = stop;
     const finalWidth = card.getBoundingClientRect().width;
-    for (const animation of animations) animation.currentTime = 340;
-    return distantWidth / finalWidth;
+    for (const animation of animations) animation.currentTime = stop - 5;
+    const approaching = Number(getComputedStyle(card, "::after").opacity);
+    for (const animation of animations) animation.currentTime = stop;
+    const landed = Number(getComputedStyle(card, "::after").opacity);
+    return { distantScale: distantWidth / finalWidth, approaching, landed };
   });
-  expect(distantScale).toBeLessThan(0.65);
+  expect(arrivalTiming.distantScale).toBeLessThan(0.65);
+  expect(arrivalTiming.approaching).toBe(0);
+  expect(arrivalTiming.landed).toBeGreaterThan(0.9);
   await page.locator(".design3-photo-review").screenshot({
     path: testInfo.outputPath("photo-card-exterior-flash.png"),
   });
   await photoCard.evaluate((card) => {
     for (const animation of card.getAnimations({ subtree: true }))
-      animation.currentTime = 530;
+      animation.currentTime = 790;
   });
   await page.locator(".design3-photo-review").screenshot({
     path: testInfo.outputPath("photo-card-sparks.png"),

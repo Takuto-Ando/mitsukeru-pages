@@ -180,6 +180,7 @@ export function ReplicaResult({
         initialMode="drawing"
         animateDrawingFor={task.id}
         showReplay={false}
+        replayOnStage={!showComparisonModes}
         showModes={showComparisonModes}
         unrestrictedDrawing={unrestrictedDrawing}
         viewport={resultCardViewport(task.scene)}

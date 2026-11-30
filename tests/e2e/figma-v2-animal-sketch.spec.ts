@@ -249,6 +249,16 @@ for (const scenario of scenarios) {
           return [x, y];
         });
       const leftEdge = await pivot();
+      const head = () => motion.locator(".flamingo-dive").evaluate((body: SVGGElement) => {
+        const art = body.querySelector<SVGImageElement>('image[href$="flamingo-dive.svg"]')!;
+        const matrix = art.getScreenCTM()!;
+        return {
+          eyeY: new DOMPoint(261, 320).matrixTransform(matrix).y,
+          crestY: new DOMPoint(211, 198.5).matrixTransform(matrix).y,
+          stageTop: art.ownerSVGElement!.getBoundingClientRect().top,
+        };
+      });
+      const startHead = await head();
       await expect(motion.locator(".flamingo-shrimp-caught")).toHaveCSS(
         "opacity",
         "0",
@@ -271,11 +281,23 @@ for (const scenario of scenarios) {
         "opacity",
         "1",
       );
+      expect(await motion.getByTestId("user-lines").evaluate((ink) => {
+        const shrimp = ink.closest(".flamingo-dive")!.querySelector(".flamingo-shrimp-caught")!;
+        return Boolean(shrimp.compareDocumentPosition(ink) & Node.DOCUMENT_POSITION_FOLLOWING);
+      })).toBe(true);
       await expect(motion.locator(".flamingo-dive")).not.toHaveCSS(
         "transform",
         "none",
       );
       expect(await pivot()).toEqual(leftEdge);
+      await seek(5200);
+      const finalHead = await head();
+      expect(finalHead.eyeY).toBeLessThan(startHead.eyeY - 20);
+      expect(finalHead.crestY).toBeGreaterThan(finalHead.stageTop + 4);
+      expect(await pivot()).toEqual(leftEdge);
+      await result.locator(".comparison-stage").screenshot({
+        path: testInfo.outputPath("flamingo-head-lift.png"),
+      });
     } else {
       const light = motion.locator(".guineafowl-dapple");
       const bird = motion.locator(".guineafowl-camouflage");

@@ -66,22 +66,25 @@
 
   @keyframes flamingo-dive {
     0%,
-    21%,
-    100% {
-      transform: none;
+    21% {
+      transform: scaleY(1) rotate(0deg);
     }
     40%,
     46% {
-      transform: rotate(8deg);
+      transform: scaleY(1) rotate(8deg);
     }
     70% {
-      transform: rotate(-5deg);
+      transform: scaleY(0.91) rotate(-10deg);
     }
     78% {
-      transform: rotate(1deg);
+      transform: scaleY(0.97) rotate(-5deg);
     }
     84% {
-      transform: rotate(-3deg);
+      transform: scaleY(0.91) rotate(-9deg);
+    }
+    100% {
+      /* Compress around the pinned neck edge so the lifted crest stays inside. */
+      transform: scaleY(0.88) rotate(-13deg);
     }
   }
 

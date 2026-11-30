@@ -385,17 +385,3 @@
 .replica-app[data-variant="product"] .replica-gallery-photo-fact {
   margin-inline: 4px;
 }
-
-.gallery-replay-trigger {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 18px;
-}
-
-.gallery-replay-trigger:focus-visible {
-  outline: 2px solid var(--d3-brown);
-  outline-offset: -4px;
-}

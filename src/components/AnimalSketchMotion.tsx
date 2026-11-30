@@ -192,17 +192,17 @@ function FlamingoFeed({
       <g transform={`translate(${neckPivot.x} ${neckPivot.y})`}>
         <g className="flamingo-dive">
           <g transform={`translate(${-neckPivot.x} ${-neckPivot.y})`}>
+            <g transform={`translate(${beakTip.x} ${beakTip.y})`}>
+              <g className="flamingo-shrimp-caught">
+                <OriginalLayer name="flamingo-shrimp" frame={shrimp} />
+              </g>
+            </g>
             <g
               transform={`translate(${beakResultRoot.x} ${beakResultRoot.y}) rotate(${beakAngle}) scale(${beakScale}) translate(${-beakDrawRoot.x} ${-beakDrawRoot.y})`}
             >
               {ink}
             </g>
             <OriginalLayer name="flamingo-dive" frame={flamingoArtwork} />
-            <g transform={`translate(${beakTip.x} ${beakTip.y})`}>
-              <g className="flamingo-shrimp-caught">
-                <OriginalLayer name="flamingo-shrimp" frame={shrimp} />
-              </g>
-            </g>
           </g>
         </g>
       </g>

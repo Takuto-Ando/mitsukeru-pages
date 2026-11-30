@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { taskById } from "../../src/content/tasks";
 
-test.use({ reducedMotion: "no-preference" });
+test.use({ reducedMotion: "no-preference", hasTouch: true });
 
 test("長いスケッチ見出しも位置を保ち、難易度と並んで一行に収まる", async ({
   page,
@@ -372,6 +372,14 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
         const length = drawing.getTotalLength();
         const tip = drawing.getPointAtLength(length);
         const middle = drawing.getPointAtLength(length / 2);
+        const distance = Math.hypot(tip.x, tip.y);
+        const furthest = Array.from({ length: 81 }, (_, index) => {
+          const { x, y } = drawing.getPointAtLength(length * index / 80);
+          return {
+            arc: Math.abs(tip.x * y - tip.y * x) / distance,
+            along: (tip.x * x + tip.y * y) / distance ** 2,
+          };
+        }).reduce((peak, point) => point.arc > peak.arc ? point : peak);
         const screenTip = new DOMPoint(tip.x, tip.y).matrixTransform(
           drawing.getScreenCTM()!,
         );
@@ -390,7 +398,8 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
           tip: { x: screenTip.x, y: screenTip.y },
           leaf: { x: leafAt.x, y: leafAt.y },
           rootGap: Math.hypot(root.x - attachedRoot.x, root.y - attachedRoot.y),
-          curl: Math.abs(tip.x * middle.y - tip.y * middle.x) / Math.hypot(tip.x, tip.y),
+          curl: Math.abs(tip.x * middle.y - tip.y * middle.x) / distance,
+          bendPosition: furthest.along,
           tipGap: Math.hypot(leafAt.x - screenTip.x, leafAt.y - screenTip.y),
           mouthGap: Math.hypot(leafAt.x - mouth.x, leafAt.y - mouth.y),
         };
@@ -442,7 +451,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     expect(await verticalShift()).toBeLessThan(-8);
     expect((await geometry(index, center)).rootGap).toBeLessThan(0.1);
     expect(await stage.boundingBox()).toEqual(restingStage);
-    await seek(start + 1100);
+    await seek(start + 990);
     const reachable = await geometry(index, center);
     expect(await shift(branch)).toBe(0);
     expect(reachable.root.x).toBeCloseTo(home.root.x, 3);
@@ -454,6 +463,15 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     expect(reachable.leaf.y).toBeCloseTo(home.leaf.y, 2);
     expect(reachable.tipGap).toBeLessThan(2);
     expect(home.tipGap).toBeGreaterThan(10);
+    await seek(start + 1095);
+    const shaken = await geometry(index, center);
+    expect(Math.hypot(shaken.leaf.x - reachable.leaf.x, shaken.leaf.y - reachable.leaf.y)).toBeGreaterThan(4);
+    expect(shaken.rootGap).toBeLessThan(0.1);
+    expect(shaken.tipGap).toBeLessThan(2);
+    await seek(start + 1205);
+    const curled = await geometry(index, center);
+    expect(curled.bendPosition).toBeGreaterThan(reachable.bendPosition + 0.07);
+    expect(curled.tipGap).toBeLessThan(2);
     if (index === 0)
       await stage.screenshot({ path: testInfo.outputPath("tongue-reach.png") });
     if (index === 2)
@@ -492,6 +510,17 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await expect(result).toHaveCSS("background-color", "rgb(255, 249, 239)");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 249, 239)");
   await page.screenshot({ path: testInfo.outputPath("result-screen.png") });
+  const previousEffect = (await effect.elementHandle())!;
+  const replay = result.getByRole("button", { name: "スケッチの動きをもう一度見る" });
+  await replay.tap();
+  await expect(effect).toBeAttached();
+  expect(await previousEffect.evaluate((element) => element.isConnected)).toBe(false);
+  await expect.poll(() => effect.evaluate((element: SVGGElement) => {
+    const svg = element.ownerSVGElement!;
+    return !svg.animationsPaused() && svg.getCurrentTime() < 2;
+  })).toBe(true);
+  await replay.press("Enter");
+  await expect(replay).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const leaf of await leaves.all())

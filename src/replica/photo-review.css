@@ -190,7 +190,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .design3-photo-card[data-photo-arrival] {
-    animation: photo-card-arrive 640ms cubic-bezier(0.2, 0.62, 0.28, 1) both;
+    --photo-arrival-time: 640ms;
+    animation: photo-card-arrive var(--photo-arrival-time)
+      cubic-bezier(0.2, 0.62, 0.28, 1) both;
   }
 
   .design3-photo-card[data-photo-arrival] .photo-preview-wrap {
@@ -203,9 +205,10 @@
     inset: 0 -7px -7px 0;
     border-radius: inherit;
     box-shadow: 0 0 23px 10px #ffe2a3;
+    opacity: 0;
     pointer-events: none;
     content: "";
-    animation: photo-card-flash 640ms ease-out both;
+    animation: photo-card-flash 240ms ease-out var(--photo-arrival-time) forwards;
   }
 
   .photo-card-sparks {
@@ -231,7 +234,7 @@
       0 50%,
       38% 38%
     );
-    animation: photo-card-spark 470ms calc(385ms + var(--spark-delay, 0ms))
+    animation: photo-card-spark 470ms calc(var(--photo-arrival-time) + var(--spark-delay, 0ms))
       ease-out both;
   }
 
@@ -309,18 +312,10 @@
 }
 
 @keyframes photo-card-flash {
-  0%,
-  28%,
-  100% {
-    opacity: 0;
-  }
-  52% {
+  from {
     opacity: 0.95;
   }
-  60% {
-    opacity: 0.2;
-  }
-  77% {
+  to {
     opacity: 0;
   }
 }

@@ -59,7 +59,7 @@ export function SketchComparison({
   cardFooter,
   afterCard,
   compactCard = false,
-  stageOverlay,
+  replayOnStage = false,
   viewport,
   animateDrawingFor,
   showReplay = true,
@@ -75,7 +75,7 @@ export function SketchComparison({
   cardFooter?: ReactNode;
   afterCard?: ReactNode;
   compactCard?: boolean;
-  stageOverlay?: ReactNode;
+  replayOnStage?: boolean;
   viewport?: SceneViewport;
   animateDrawingFor?: string;
   showReplay?: boolean;
@@ -92,6 +92,7 @@ export function SketchComparison({
   const [mode, setMode] = useState<Mode>(initialMode),
     [position, setPosition] = useState(50),
     [replayKey, setReplayKey] = useState(0);
+  const restoreReplayFocus = useRef(false);
   const clip = useId(),
     left = useId(),
     right = useId(),
@@ -184,7 +185,7 @@ export function SketchComparison({
         data-figma-card={cardDesign?.asset}
         style={figmaSketchCardStyle(cardDesign)}
       >
-        <div className="comparison-stage">
+        <div className="comparison-stage" key={replayOnStage ? replayKey : 0}>
           <motion.svg
             className="comparison-overlay"
             data-wait-for-art={waitingForArt || undefined}
@@ -405,7 +406,23 @@ export function SketchComparison({
               </span>
             </div>
           )}
-          {stageOverlay}
+          {replayOnStage && completed && mode === "drawing" && (
+            <button
+              type="button"
+              className="sketch-replay-trigger"
+              aria-label="スケッチの動きをもう一度見る"
+              ref={(button) => {
+                if (button && restoreReplayFocus.current) {
+                  restoreReplayFocus.current = false;
+                  button.focus({ preventScroll: true });
+                }
+              }}
+              onClick={(event) => {
+                restoreReplayFocus.current = event.detail === 0;
+                setReplayKey((key) => key + 1);
+              }}
+            />
+          )}
         </div>
         {cardFooter}
       </div>
