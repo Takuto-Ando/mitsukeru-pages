@@ -214,6 +214,7 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
 
   await button(page, "修正").click();
   const picker = page.locator(".replica-photo-picker");
+  await expect(picker).toBeVisible();
   const pickerBox = (await picker.boundingBox())!;
   expect(pickerBox.width).toBeGreaterThan(240);
   expect(pickerBox.x).toBeGreaterThan(0);

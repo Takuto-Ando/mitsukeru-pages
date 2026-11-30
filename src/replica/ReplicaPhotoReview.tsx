@@ -10,7 +10,7 @@ import { normalizeAnimalSearch } from "../content/animalNameSearch";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
 import type { CameraCapture } from "./ReplicaCamera";
-import "../components/photo-picker.css";
+import "../components/photo-review-shared.css";
 import "./photo-review.css";
 
 export function ReplicaPhotoReview({
