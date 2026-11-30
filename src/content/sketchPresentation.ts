@@ -53,6 +53,29 @@ const designs: Record<string, SketchDesign> = {
       lettering: "illustrations/pdf-design/drawing-prompt-giraffe.svg",
     },
   },
+  "giraffe-horns": {
+    artwork: {
+      status: "draft",
+      alt: "頭の角",
+      incomplete: "illustrations/whole/giraffe-horns.svg",
+      completedBase: "illustrations/whole/giraffe-horns.svg",
+      reference: "illustrations/whole/giraffe-horns-complete.svg",
+      answer: "illustrations/whole/giraffe-horns-complete.svg",
+      explanation: "illustrations/whole/giraffe-horns-complete.svg",
+      blankFill: "transparent",
+      maskInApp: true,
+      credit: "本制作の編集可能な頭部寄りイラスト",
+    },
+    // The 402px design export placed with translate(115.5 -11) scale(0.5):
+    // the head sits under the horn region, and the card shows the head close-up.
+    viewport: {
+      x: 115.5 + 0.5 * 13.09,
+      y: -11 + 0.5 * 83.5542,
+      width: 0.5 * 375.96,
+      height: 0.5 * 425.48,
+      aspectRatio: "375.96 / 425.48",
+    },
+  },
 };
 
 const neutral: PenColors = ["#494144", "#8d7766"];
