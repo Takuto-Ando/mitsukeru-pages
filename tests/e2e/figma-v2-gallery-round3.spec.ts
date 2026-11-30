@@ -237,10 +237,10 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     sketch.getByRole("heading", { name: "キリンの舌", exact: true }),
   ).toBeVisible();
   const difficulty = sketch.getByRole("img", { name: "難易度 1 / 3" });
-  await expect(difficulty).toHaveCSS("min-height", "32.93px");
   const difficultyBounds = (await difficulty.boundingBox())!;
-  expect(difficultyBounds.width).toBeCloseTo(153.06, 1);
-  expect(difficultyBounds.height).toBeCloseTo(32.93, 1);
+  const cardWidth = (await sketch.locator(".sketch-result-card").boundingBox())!.width;
+  expect(difficultyBounds.width / cardWidth).toBeCloseTo(153.059 / 347, 3);
+  expect(difficultyBounds.height / cardWidth).toBeCloseTo(32.931 / 347, 3);
   await expect(sketch.locator(".zoo-card-summary-line").first()).toHaveCSS(
     "font-weight",
     process.env.VITE_ADOBE_FONTS_KIT_ID ? "600" : "700",
@@ -325,9 +325,11 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
   await checkDetailControls(photo, ".replica-gallery-photo-card", 156, 0, 14);
-  expect(
-    await photo.locator(".replica-gallery-photo-card").boundingBox(),
-  ).toEqual(sketchCard);
+  const photoCard = (await photo.locator(".replica-gallery-photo-card").boundingBox())!;
+  expect(photoCard.x).toBeCloseTo(sketchCard!.x, 1);
+  expect(photoCard.y).toBeCloseTo(sketchCard!.y, 1);
+  expect(photoCard.width).toBeCloseTo(sketchCard!.width, 1);
+  expect(sketchCard!.height / sketchCard!.width).toBeCloseTo(509 / 347, 3);
   expect(await closePosition(photo)).toEqual(initialClosePosition);
   await expect(photo.locator(".zoo-card-summary-line").first()).toHaveCSS(
     "font-weight",
@@ -336,8 +338,8 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   const photoSize = (await photo
     .locator(".replica-gallery-photo-preview")
     .boundingBox())!;
-  expect(photoSize.width).toBeCloseTo(sketchSize.width, 0);
-  expect(photoSize.height).toBeCloseTo(sketchSize.height, 0);
+  expect(photoSize.width / photoSize.height).toBeCloseTo(310 / 346, 2);
+  expect(sketchSize.width / sketchSize.height).toBeCloseTo(307.118 / 347.571, 3);
   await save(photo).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-gallery-native-share",

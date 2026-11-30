@@ -14,6 +14,7 @@ type SketchPresentation = {
   viewport?: SceneViewport;
   resultViewport?: SceneViewport;
   hintArtwork?: string;
+  penWood?: string;
   inkLayer?: "behind" | "above";
   motion?: { kind: CelebrationKind | "tongue"; origin?: Point };
   resultMotion?: AnimalResultMotion;
@@ -134,14 +135,17 @@ const designs: Record<string, SketchDesign> = {
     "hoof-run",
     [69, 415, 259, 111],
   ),
-  "kyoto-p-chilensis": figmaPart(
-    "flamingo",
-    "フラミンゴの嘴",
-    "嘴をよく観察してみて！",
-    "behind",
-    "flamingo-feed",
-    [230, 280, 125, 211],
-  ),
+  "kyoto-p-chilensis": {
+    ...figmaPart(
+      "flamingo",
+      "フラミンゴの嘴",
+      "嘴をよく観察してみて！",
+      "behind",
+      "flamingo-feed",
+      [230, 280, 125, 211],
+    ),
+    penWood: "#ffdab9",
+  },
   "kyoto-n-meleagris": figmaPart(
     "guineafowl",
     "ホロホロチョウの模様",
@@ -214,7 +218,7 @@ const colors: Record<string, PenColors> = {
 // Some tasks share a group's palette but use their own figma pen colors.
 const taskColors: Record<string, PenColors> = {
   "giraffe-hoof": ["#a97d4f", "#6a4c39"],
-  "kyoto-p-chilensis": ["#62505a", "#b96e68"],
+  "kyoto-p-chilensis": ["#f8ebdc", "#504944"],
   "kyoto-n-meleagris": ["#fffaf0", "#dde7f6"],
   "giraffe-horns": ["#ad8253", "#936539"],
 };

@@ -8,6 +8,7 @@ export type FuriganaSegment = { text: string; reading?: string };
 // 辞書キーを長い順に並べた照合用リスト（最長一致）。
 const KEYS = Object.keys(readings).sort((a, b) => b.length - a.length);
 const BY_FIRST_CHAR = new Map<string, string[]>();
+const IN_PROGRESS = /(?:読み込み|読みこみ|読込|ロード|準備|確認|保存|送信)$/;
 for (const key of KEYS) {
   const list = BY_FIRST_CHAR.get(key[0]);
   if (list) list.push(key);
@@ -38,7 +39,12 @@ export function furiganaSegments(text: string): FuriganaSegment[] {
     }
     if (matched) {
       flush();
-      segments.push({ text: matched, reading: readings[matched] });
+      const inProgress =
+        matched === "中" && IN_PROGRESS.test(text.slice(0, index));
+      segments.push({
+        text: matched,
+        reading: inProgress ? "ちゅう" : readings[matched],
+      });
       index += matched.length;
     } else {
       buffer += text[index];

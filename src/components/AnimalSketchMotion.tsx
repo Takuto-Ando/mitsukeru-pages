@@ -9,9 +9,9 @@ import type { Point, Stroke } from "../types";
 import "./animal-sketch-motion.css";
 
 const hoofArtwork = { x: 36, y: 115, width: 330, height: 373.5 };
-const hoofFrame = { x: 11, y: 103, width: 377, height: 426 };
+const hoofFrame = { x: 47, y: 188, width: 307.497, height: 348 };
 const flamingoArtwork = { x: -112, y: 142, width: 452, height: 511.55 };
-const flamingoFrame = { x: -112, y: 122, width: 484, height: 548 };
+const flamingoFrame = { x: 47.16, y: 188.069, width: 307.118, height: 347.571 };
 const guineafowlFrame = { x: 46, y: 190, width: 306, height: 346 };
 // Fit drawing endpoints (271.03,286.04) and (235.08,354.05) to the
 // matching beak openings in the result frame.
@@ -19,7 +19,7 @@ const beakAngle = 61.52;
 const beakScale = 0.9085;
 const beakDrawRoot = { x: 253.06, y: 320.04 };
 const beakResultRoot = { x: 247.59, y: 369.04 };
-const neckPivot = { x: 12, y: 410 };
+const neckPivot = { x: flamingoFrame.x, y: 421 };
 
 function stageViewBox({ x, y, width, height }: typeof hoofArtwork) {
   return `${x} ${y} ${width} ${height}`;
@@ -86,11 +86,10 @@ function HoofRun({ ink }: { ink: ReactNode }) {
       width="100%"
       height="100%"
     >
-      <path d="M11 324H388V529H11Z" fill="#DEB861" />
-      <path d="M11 375Q102 354 164 371T388 364V529H11Z" fill="#E5C572" />
+      <path d="M47 324H355V536H47Z" fill="#DEB861" />
       <path
         className="hoof-dust"
-        d="M44 433h34m134 12h29m57-9h40m-274 31h62m145 12h38"
+        d="M78 458l-10 9m91 5-5 9m99-29 7 9m57 22 11 12"
         fill="none"
         stroke="#F9E6BE"
         strokeWidth="4"
@@ -115,9 +114,9 @@ function HoofRun({ ink }: { ink: ReactNode }) {
           },
         ] as const
       ).map(({ name, x, y, pivot, side }) => (
-        <g key={name} transform={`translate(${pivot} ${y + 9})`}>
+        <g key={name} transform={`translate(${pivot} ${hoofFrame.y})`}>
           <g className={`hoof-stride hoof-stride--${side}`}>
-            <g transform={`translate(${-pivot} ${-y - 9})`}>
+            <g transform={`translate(${-pivot} ${-hoofFrame.y})`}>
               <g
                 data-testid="running-hoof-ink"
                 transform={`translate(${x} ${y}) scale(.576 .631) translate(-90 -68)`}
@@ -170,7 +169,7 @@ function FlamingoFeed({
   );
   // Match the held pose in flamingo-dive. At the catch the moving shrimp
   // changes from the water coordinate space to the drawn beak's tip.
-  const catchTip = transformed(beakTip, neckPivot, { x: 9, y: 420 }, 12);
+  const catchTip = transformed(beakTip, neckPivot, neckPivot, 8);
   const style = {
     "--shrimp-catch-x": `${catchTip.x}px`,
     "--shrimp-catch-y": `${catchTip.y}px`,
@@ -209,7 +208,7 @@ function FlamingoFeed({
       </g>
       <path
         className="flamingo-water"
-        d="M-120 421Q-60 415 0 421T120 421T240 421T385 421V680H-120Z"
+        d="M36 421Q75 418 115 421T195 421T275 421T365 421V541H36Z"
         fill="#6095B9"
         opacity=".49"
       />
@@ -227,15 +226,22 @@ function GuineafowlHide({ ink }: { ink: ReactNode }) {
       height="100%"
     >
       <OriginalLayer name="guineafowl-floor" frame={guineafowlFrame} />
-      <g className="guineafowl-camouflage">
-        <OriginalLayer name="guineafowl-result" frame={guineafowlFrame} />
-        <g transform="translate(34.1 59) scale(.803)">{ink}</g>
-      </g>
       <OriginalLayer
         name="guineafowl-light"
         frame={guineafowlFrame}
         className="guineafowl-dapple"
       />
+      <g className="guineafowl-camouflage">
+        <OriginalLayer name="guineafowl-feet" frame={guineafowlFrame} />
+        <g transform="translate(0 473)">
+          <g className="guineafowl-breath">
+            <g transform="translate(0 -473)">
+              <OriginalLayer name="guineafowl-result" frame={guineafowlFrame} />
+              <g transform="translate(34.1 59) scale(.803)">{ink}</g>
+            </g>
+          </g>
+        </g>
+      </g>
     </svg>
   );
 }

@@ -76,7 +76,9 @@
   width: 34px;
 }
 
-.sketch-result-card-heading .difficulty-label.card-lettering .card-lettering-text {
+.sketch-result-card-heading
+  .difficulty-label.card-lettering
+  .card-lettering-text {
   font-size: 11.25px;
 }
 
@@ -100,4 +102,87 @@
 
 .replica-app .design3-result:has(.sketch-result-card) .result-pitsune {
   margin-bottom: -1px;
+}
+
+/* The authored cards share a single image clip. Scale the Figma offsets
+   together so the result and the gallery use the same printed layout. */
+.replica-app .sketch-comparison-card.sketch-result-card[data-figma-card] {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 347px);
+  min-height: 0;
+  padding: 0;
+  aspect-ratio: 347 / 509;
+  border-radius: 4.535% / 4.008%;
+}
+
+.sketch-result-card[data-figma-card] > * {
+  --card-unit: calc(100cqi / 347);
+}
+
+.replica-app .sketch-result-card[data-figma-card] > .comparison-stage {
+  position: absolute;
+  left: calc(var(--stage-x) * var(--card-unit));
+  top: calc(var(--stage-y) * var(--card-unit));
+  width: calc(var(--stage-w) * var(--card-unit));
+  height: calc(var(--stage-h) * var(--card-unit));
+  border-radius: calc(var(--stage-radius) * var(--card-unit));
+}
+
+.replica-app
+  .sketch-result-card[data-figma-card]
+  > .comparison-stage
+  > :is(.comparison-overlay, .replica-sketch-image) {
+  border-radius: 0;
+  background: transparent;
+}
+
+.sketch-result-card[data-figma-card] .sketch-result-figma-title {
+  position: absolute;
+  top: calc(var(--headline-y) * var(--card-unit));
+  left: calc(var(--headline-x) * var(--card-unit));
+  width: calc(var(--headline-w) * var(--card-unit));
+}
+
+.sketch-result-figma-title img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sketch-result-card[data-figma-card] .difficulty-pill {
+  position: absolute;
+  top: calc(var(--badge-y) * var(--card-unit));
+  left: calc(var(--badge-x) * var(--card-unit));
+  width: calc(var(--badge-w) * var(--card-unit));
+  height: calc(var(--badge-h) * var(--card-unit));
+  min-height: 0;
+  gap: 6.25%;
+  padding: 0;
+}
+
+.sketch-result-card[data-figma-card] .difficulty-label {
+  flex-basis: 22.22%;
+  width: 22.22%;
+}
+
+.sketch-result-card[data-figma-card]
+  .difficulty-label.card-lettering
+  .card-lettering-text {
+  font-size: 33cqi;
+}
+
+.sketch-result-card[data-figma-card] .difficulty-icons {
+  flex-basis: 46.13%;
+}
+
+.sketch-result-card[data-figma-card] .difficulty-icons img {
+  width: 27.77%;
+}
+
+.sketch-result-card[data-figma-card] .sketch-result-card-copy {
+  position: absolute;
+  top: calc(430 * var(--card-unit));
+  inset-inline: calc(19 * var(--card-unit)) calc(22 * var(--card-unit));
+  margin: 0;
 }

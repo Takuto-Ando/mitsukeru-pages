@@ -17,6 +17,7 @@ import {
   sketchPresentationFor,
 } from "../content/sketchPresentation";
 import { applyStyles } from "../drawing/styles";
+import { figmaSketchCard, figmaSketchCardStyle } from "../content/figmaSketchCards";
 import { designCardViewport, type SceneViewport } from "../drawing/viewport";
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
@@ -270,9 +271,12 @@ function SketchReplay({
       (task.id === "giraffe-horns" ||
         sketchPresentationFor(task.scene)?.resultMotion))
   ) {
+    const cardDesign = legacy ? undefined : figmaSketchCard(task?.id);
     return (
       <article
         className={`sketch-comparison-card${legacy ? "" : " sketch-result-card"}`}
+        data-figma-card={cardDesign?.asset}
+        style={figmaSketchCardStyle(cardDesign)}
       >
         {legacy ? (
           <Sketch entry={entry} />

@@ -476,10 +476,11 @@ body:has(.design3-shell) {
   min-height: 54px;
   margin: 0;
   padding: 6px 13px 10px 19px;
-  background: url("../../public/figma/entry/camera-bubble.svg") center / 100%
-    100% no-repeat;
+  background: none;
   box-shadow: none;
   border: 0;
+  border-image: url("../../public/figma/entry/camera-bubble.svg")
+    var(--pitsune-bubble-slices);
 }
 
 .design3-camera .camera-pitsune .pitsune-bubble::after,
@@ -990,6 +991,8 @@ body:has(.design3-shell) {
 }
 
 .design3-shell .pitsune-bubble {
+  /* Preserve the Figma silhouette and its shadow while the flat center grows. */
+  --pitsune-bubble-slices: 24 28 28 37 fill / 24px 28px 28px 37px / 0 stretch;
   min-inline-size: 0;
   white-space: nowrap;
 }

@@ -116,7 +116,8 @@ export function SketchCanvas({
   const brushWidths = observationTools
     ? OBSERVATION_BRUSH_WIDTHS
     : BRUSH_WIDTHS;
-  const inkLayer = sketchPresentationFor(scene)?.inkLayer;
+  const presentation = sketchPresentationFor(scene);
+  const inkLayer = presentation?.inkLayer;
   const useFullForeground =
     inkLayer === "behind" ||
     (!inkLayer && scene.id === "giraffe" && !unrestrictedDrawing);
@@ -1076,7 +1077,7 @@ export function SketchCanvas({
                   />
                   <path
                     d="M24.018 12.975L14.967 30.032H34.999L25.948 12.975C25.537 12.184 24.429 12.184 24.018 12.975Z"
-                    fill="#f9cc8c"
+                    fill={presentation?.penWood ?? "#f9cc8c"}
                   />
                   <path
                     d="M24.02 12.975L21.14 18.355H28.83L25.95 12.975C25.539 12.184 24.431 12.184 24.02 12.975Z"

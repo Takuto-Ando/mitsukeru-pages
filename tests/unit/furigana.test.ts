@@ -39,3 +39,16 @@ test("分割しても元の文字列と一致する", () => {
     .join("");
   expect(joined).toBe(source);
 });
+
+test("読み込みやダウンロード、準備の「中」はちゅうと読む", () => {
+  for (const phrase of ["読み込み中", "ダウンロード中…", "準備中"]) {
+    expect(furiganaSegments(phrase)).toContainEqual({
+      text: "中",
+      reading: "ちゅう",
+    });
+  }
+  expect(furiganaSegments("箱の中")).toContainEqual({
+    text: "中",
+    reading: "なか",
+  });
+});

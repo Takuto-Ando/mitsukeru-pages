@@ -19,7 +19,7 @@ const scenarios = [
   },
   {
     animal: "ホロホロチョウ",
-    title: "体の模様",
+    title: "ホロホロチョウの模様",
     difficulty: 2,
     motion: "guineafowl-hide",
     asset: "guineafowl",
@@ -68,6 +68,23 @@ for (const scenario of scenarios) {
     await expect(stage.locator(".drawing-foreground")).toHaveCount(
       scenario.behind ? 1 : 0,
     );
+    await expect(
+      page.locator(".mission-pitsune-row .pitsune-bubble"),
+    ).toHaveCSS("border-image-width", "24px 28px 28px 37px");
+    if (scenario.motion === "flamingo-feed") {
+      const colors = (name: string) =>
+        button(name)
+          .locator(".drawing-tool-pen path")
+          .evaluateAll((paths) =>
+            paths.map((path) => path.getAttribute("fill")),
+          );
+      expect(await colors("ペン")).toEqual(["#f8ebdc", "#ffdab9", "#f8ebdc"]);
+      expect(await colors("2本目のペン")).toEqual([
+        "#504944",
+        "#ffdab9",
+        "#504944",
+      ]);
+    }
     await button("ヒントを見る").click();
     await expect(
       stage.getByTestId("drawing-target").locator("image"),
@@ -168,13 +185,37 @@ for (const scenario of scenarios) {
       const legs = motion.locator(".hoof-stride");
       await expect(legs).toHaveCount(2);
       await expect(motion.getByTestId("running-hoof-ink")).toHaveCount(2);
+      await expect(motion.locator(":scope > svg")).toHaveAttribute(
+        "viewBox",
+        "47 188 307.497 348",
+      );
       await seek(150);
+      expect(
+        await legs.evaluateAll((parts) =>
+          parts.every((part) => {
+            const { b, c, e, f } = new DOMMatrix(
+              getComputedStyle(part).transform,
+            );
+            return b === 0 && c === 0 && e === 0 && f === 0;
+          }),
+        ),
+      ).toBe(true);
       expect(
         await legs.nth(0).evaluate((e) => getComputedStyle(e).transform),
       ).not.toBe(
         await legs.nth(1).evaluate((e) => getComputedStyle(e).transform),
       );
     } else if (scenario.motion === "flamingo-feed") {
+      await expect(motion.locator(":scope > svg")).toHaveAttribute(
+        "viewBox",
+        "47.16 188.069 307.118 347.571",
+      );
+      const pivot = () =>
+        motion.locator(".flamingo-dive").evaluate((body: SVGGElement) => {
+          const { x, y } = new DOMPoint().matrixTransform(body.getScreenCTM()!);
+          return [x, y];
+        });
+      const leftEdge = await pivot();
       await expect(motion.locator(".flamingo-shrimp-caught")).toHaveCSS(
         "opacity",
         "0",
@@ -201,11 +242,24 @@ for (const scenario of scenarios) {
         "transform",
         "none",
       );
+      expect(await pivot()).toEqual(leftEdge);
     } else {
       const light = motion.locator(".guineafowl-dapple");
       const bird = motion.locator(".guineafowl-camouflage");
       await expect(light).toHaveCSS("opacity", "0");
       await expect(bird.getByTestId("user-lines")).toBeVisible();
+      expect(
+        await light.evaluate((element) =>
+          element.nextElementSibling?.classList.contains(
+            "guineafowl-camouflage",
+          ),
+        ),
+      ).toBe(true);
+      await seek(640);
+      await expect(bird.locator(".guineafowl-breath")).not.toHaveCSS(
+        "transform",
+        "none",
+      );
       await seek(4400);
       await expect(light).toHaveCSS("opacity", "1");
       await expect(bird).toHaveCSS("opacity", "0.64");
@@ -213,6 +267,9 @@ for (const scenario of scenarios) {
     await result
       .locator(".comparison-stage")
       .screenshot({ path: testInfo.outputPath(scenario.asset + ".png") });
+    await result
+      .locator(".sketch-result-card")
+      .screenshot({ path: testInfo.outputPath(scenario.asset + "-card.png") });
     await button("写真を撮る").click();
     await button("ギャラリー").click();
     await button(`${scenario.animal}のスケッチを見る`).click();

@@ -253,7 +253,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
     exact: true,
   });
   await expect(title).toBeVisible();
-  await expect(title.locator(":scope > span")).toHaveCSS("transform", "none");
+  await expect(title.locator("img")).toHaveAttribute("src", /giraffe-tongue-card-title\.svg$/);
   const difficulty = resultCard.getByRole("img", { name: "難易度 2 / 3" });
   await expect(difficulty).toBeVisible();
   const difficultyReading = difficulty.locator('ruby[data-reading="なんいど"]');
@@ -268,15 +268,16 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   expect(difficultyBounds.width).toBeCloseTo(153.06, 1);
   expect(difficultyBounds.height).toBeCloseTo(32.93, 1);
   const stage = resultCard.locator(".comparison-stage");
-  await expect(stage).toHaveCSS("aspect-ratio", "310 / 346");
+  await expect(stage).toHaveCSS("border-radius", "13.929px");
+  await expect(stage.locator(".comparison-overlay")).toHaveCSS("border-radius", "0px");
   const cardBounds = (await resultCard.boundingBox())!;
   const stageBounds = (await stage.boundingBox())!;
-  expect(cardBounds.width).toBeCloseTo(342, 0);
-  expect(stageBounds.width).toBeCloseTo(310, 0);
-  expect(stageBounds.height).toBeCloseTo(346, 0);
-  const fixedInk = page.getByTestId("untargeted-lines");
-  await expect(fixedInk.locator("polyline")).toHaveCount(3);
-  await expect(fixedInk.locator("polyline").last()).toHaveAttribute(
+  expect(cardBounds.width).toBeCloseTo(347, 0);
+  expect(stageBounds.width).toBeCloseTo(307.118, 0);
+  expect(stageBounds.height).toBeCloseTo(347.571, 0);
+  const movingInk = effect.getByTestId("user-lines").locator("polyline");
+  await expect(movingInk).toHaveCount(3);
+  await expect(movingInk.last()).toHaveAttribute(
     "points",
     /58\d(?:\.\d+)?,3\d\d/,
   );
@@ -333,7 +334,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await expect(
     effect.locator(".giraffe-result-branch image").first(),
   ).toHaveAttribute("href", /giraffe-result-branch\.svg$/);
-  const drawing = page.getByTestId("user-lines").locator("polyline").first();
+  const drawing = movingInk.last();
   await expect(drawing).toBeVisible();
   const points = await drawing.getAttribute("points");
   const tongue = effect.locator(".giraffe-result-tongue");
@@ -346,20 +347,13 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
       for (const animation of animations) animation.currentTime = milliseconds;
     }, time);
   const branch = effect.locator(".giraffe-result-branch");
-  const mouthClip = effect.getByTestId("giraffe-tongue-mouth-clip");
-  await expect(mouthClip.locator("rect")).toHaveAttribute("height", "348");
-  const root = effect.getByTestId("giraffe-tongue-root");
-  expect(
-    await root.evaluate((element) =>
-      element.parentElement?.getAttribute("clip-path"),
-    ),
-  ).toBe(`url(#${await mouthClip.getAttribute("id")})`);
+  await expect(effect.locator("clipPath, mask, [clip-path], [mask]")).toHaveCount(0);
   expect(
     await effect
       .getByTestId("giraffe-bite-body")
       .locator("image")
       .getAttribute("href"),
-  ).toMatch(/giraffe\.svg$/);
+  ).toMatch(/giraffe-body-motion\.svg$/);
 
   const isAtRest = (part: typeof tongue) =>
     part.evaluate(
@@ -375,11 +369,11 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
         const leaf = element.querySelectorAll<SVGGraphicsElement>(
           ".giraffe-result-leaf",
         )[bite];
-        const drawing = tongue.querySelector<SVGPolylineElement>("polyline")!;
+        const drawing = Array.from(tongue.querySelectorAll<SVGPolylineElement>("polyline")).at(-1)!;
         const drawnPoints = Array.from(
           { length: drawing.points.numberOfItems },
           (_, index) => drawing.points.getItem(index),
-        ).filter((point) => point.y <= 348);
+        );
         const tip = drawnPoints.reduce((right, point) =>
           point.x > right.x ? point : right,
         );
@@ -483,7 +477,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await entry.click();
   const gallery = page.getByRole("dialog");
   await expect(gallery.locator(".comparison-overlay")).toHaveAttribute("viewBox", crop!);
-  await expect(gallery.getByTestId("untargeted-lines").locator("polyline")).toHaveCount(3);
+  await expect(gallery.getByTestId("giraffe-leaf-bite").getByTestId("user-lines").locator("polyline")).toHaveCount(3);
 });
 
 test("むずかしいのツノは頭についたまま突進し、描いた位置で保存される", async ({

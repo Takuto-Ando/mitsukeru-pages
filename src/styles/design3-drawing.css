@@ -652,7 +652,7 @@
 .design3-draw .mission-pitsune-row .pitsune-bubble {
   display: block;
   align-content: center;
-  background-image: url("../../public/figma/entry/sketch-bubble.svg");
+
 }
 
 .sketch-history img {
@@ -678,8 +678,10 @@
 }
 
 .design3-result .result-pitsune .pitsune-bubble {
-  background: url("../../public/figma/entry/sketch-bubble.svg") center / 100%
-    100% no-repeat;
+  background: none;
+  border: 0;
+  border-image: url("../../public/figma/entry/sketch-bubble.svg")
+    var(--pitsune-bubble-slices);
   box-shadow: none;
   min-height: 54px;
   align-content: center;
@@ -728,8 +730,10 @@
   margin: -14px 0 0;
   padding: 8px 10px 10px 14px;
   align-content: center;
-  background: url("../../public/figma/entry/sketch-bubble.svg") center / 100%
-    100% no-repeat;
+  background: none;
+  border: 0;
+  border-image: url("../../public/figma/entry/sketch-bubble.svg")
+    var(--pitsune-bubble-slices);
   box-shadow: none;
   font-size: clamp(0.85rem, 4.35vw, 1.15rem);
 }
