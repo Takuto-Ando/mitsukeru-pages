@@ -128,5 +128,5 @@
   width: 52px;
   height: 26px;
   font-size: 12.77px;
-  translate: calc(var(--camera-side-center-offset) + 3px);
+  translate: calc(var(--camera-side-center-offset) + 1.5px);
 }
