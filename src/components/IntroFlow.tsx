@@ -92,7 +92,11 @@ function IntroPanel({
         {lettering && typeof message === "string" ? (
           <CardLettering
             text={message}
-            src={entryLettering(lettering, "message")}
+            src={
+              lettering === "finish"
+                ? undefined
+                : entryLettering(lettering, "message")
+            }
             lines={tutorialLines[lettering]}
           />
         ) : (

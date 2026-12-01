@@ -64,20 +64,35 @@
     animation: replica-gallery-view 180ms ease-out both;
   }
 
-  [data-card-turn="photo"] { --gallery-turn: -92deg; }
-  [data-card-turn="sketch"] { --gallery-turn: 92deg; }
+  [data-card-turn="photo"] {
+    --gallery-turn: -92deg;
+  }
+  [data-card-turn="sketch"] {
+    --gallery-turn: 92deg;
+  }
 
   .collection-grid[data-card-turn] .collection-open,
-  .gallery-detail-scroll[data-card-turn] > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card) {
+  .gallery-detail-scroll[data-card-turn]
+    > :is(
+      .sketch-comparison,
+      .sketch-result-card,
+      .replica-gallery-photo-card
+    ) {
     backface-visibility: hidden;
     animation: gallery-card-turn 460ms cubic-bezier(0.17, 0.71, 0.29, 1) both;
   }
 }
 
 @keyframes gallery-card-turn {
-  from { transform: perspective(760px) rotateY(var(--gallery-turn)) scale(0.94); }
-  80% { transform: perspective(760px) rotateY(3deg); }
-  to { transform: none; }
+  from {
+    transform: perspective(760px) rotateY(var(--gallery-turn)) scale(0.94);
+  }
+  80% {
+    transform: perspective(760px) rotateY(3deg);
+  }
+  to {
+    transform: none;
+  }
 }
 
 @keyframes replica-gallery-view {
@@ -384,4 +399,391 @@
 .replica-app[data-variant="product"] .replica-gallery-photo-metadata,
 .replica-app[data-variant="product"] .replica-gallery-photo-fact {
   margin-inline: 4px;
+}
+
+/* Figma 732:2997, 733:3472, 63:6390 and 733:3677. */
+.replica-app[data-variant="product"] .replica-gallery[data-album-view] {
+  --album-side: clamp(16px, 6.47vw, 26px);
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .gallery-header {
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  min-height: calc(76px + env(safe-area-inset-top));
+  padding-inline: clamp(12px, 3.48vw, 14px);
+}
+
+.figma-shell .replica-gallery[data-album-view] .gallery-header h1 {
+  font-size: clamp(17px, 5.46vw, 22px);
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.replica-gallery[data-album-view] .gallery-header h1:focus {
+  outline: none;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-back > svg {
+  transform: translateX(-2.5px);
+}
+
+.replica-gallery .album-count {
+  display: grid;
+  min-height: 28px;
+  min-width: 54px;
+  place-items: center;
+  justify-self: end;
+  margin-inline-end: 12px;
+  padding-inline: 5px;
+  border-radius: 99px;
+  background: #fffaf02b;
+  color: #fffaf0;
+  font-size: 13.45px;
+  white-space: nowrap;
+}
+
+.album-overview {
+  min-height: 0;
+  margin: 0;
+  padding: 3px var(--album-side) calc(108px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.album-overview > li + li {
+  margin-block-start: 13px;
+}
+
+.replica-gallery .album-area-button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 100px;
+  gap: 4px;
+  place-content: center stretch;
+  padding: 10px 53px 10px clamp(18px, 8.2vw, 33px);
+  text-align: start;
+  background: #fffaf0;
+  color: #835c3b;
+  border-radius: 13px;
+  box-shadow: 3px 4px 4px #00000026;
+}
+
+.album-area-button strong {
+  color: #86a843;
+  font-size: clamp(15px, 4.51vw, 18.13px);
+  white-space: nowrap;
+}
+
+.album-area-button strong > span:first-child {
+  margin-inline-end: 4px;
+}
+
+.album-area-button > svg {
+  position: absolute;
+  inset: 50% 22px auto auto;
+  transform: translateY(-50%);
+  color: #86a843;
+}
+
+.album-overview-meter {
+  display: block;
+  width: min(100%, 219px);
+  height: 20px;
+  border-radius: 99px;
+  background: #e7e7e7;
+  overflow: hidden;
+}
+
+.album-overview-meter > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #f9a846;
+  transform: scaleX(var(--album-meter-value));
+  transform-origin: left;
+}
+
+.album-overview-meta {
+  display: flex;
+  gap: 0 12px;
+  flex-wrap: wrap;
+  font-size: clamp(10px, 2.73vw, 10.97px);
+  line-height: 1.4;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .gallery-sheet {
+  min-height: 0;
+  padding-block-start: 7px;
+  border-start-start-radius: 32px;
+  border-start-end-radius: 32px;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .gallery-tabs {
+  position: relative;
+  margin-inline: var(--album-side);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.replica-gallery[data-album-view] .gallery-tabs::after {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 50%;
+  height: 3px;
+  border-radius: 99px;
+  background: #f9a846;
+  content: "";
+  transform: translateX(0);
+  transition: transform 230ms cubic-bezier(0.2, 0.65, 0.35, 1);
+}
+
+.replica-gallery[data-album-view]
+  .gallery-tabs[data-active-tab="photo"]::after {
+  transform: translateX(100%);
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .gallery-tabs
+  button {
+  min-height: 51px;
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f9a846;
+  font-size: clamp(13px, 4.31vw, 17.33px);
+}
+
+.replica-gallery[data-album-view] .replica-gallery-tab-label {
+  width: auto;
+}
+
+.replica-gallery[data-album-view] .gallery-tabs button[aria-selected="false"] {
+  opacity: 0.58;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-panel {
+  padding-inline: var(--album-side);
+  touch-action: pan-y pinch-zoom;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .collection-grid {
+  gap: 17px 16px;
+  margin-block-start: 22px;
+}
+
+.replica-gallery[data-album-view] :is(.collection-card, .gallery-slot) {
+  aspect-ratio: 167.1 / 189.1;
+}
+
+.replica-gallery[data-album-view] .album-silhouette {
+  overflow: hidden;
+  background: #f7f0e5;
+  box-shadow: inset 0 2px 5px #835c3b0b;
+}
+
+.replica-gallery[data-album-view] .gallery-camera {
+  right: max(
+    24px,
+    calc((100vw - 460px) / 2 + 24px),
+    env(safe-area-inset-right)
+  );
+}
+
+.album-silhouette img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Gallery cards retain their separate photo and sketch palettes. */
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .replica-gallery-detail[open] {
+  --gallery-detail-top: max(clamp(23px, 10dvh, 80px), env(safe-area-inset-top));
+  width: min(100% - 2 * var(--album-side), 346.5px);
+}
+
+.replica-gallery[data-album-view] .replica-gallery-detail[data-album-entering],
+.replica-gallery[data-album-view]
+  .replica-gallery-detail[data-album-entering]
+  .gallery-detail-scroll {
+  overflow: visible;
+}
+
+.replica-gallery[data-album-view] .gallery-card-controls {
+  padding-inline: 48px 0;
+}
+
+.replica-gallery[data-album-view] .gallery-card-switch-label {
+  min-width: 138px;
+  min-height: 35px;
+  background: #fff;
+  color: #f9a846;
+  box-shadow: 0.6px 1.8px 3px #0000001f;
+}
+
+.replica-gallery[data-album-view]
+  .replica-gallery-detail--photo
+  .gallery-card-switch-label {
+  min-width: 160px;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .replica-gallery-close
+  .gallery-mark--close {
+  width: 45px;
+  height: 45px;
+}
+
+.replica-gallery[data-album-view] .gallery-card-save > svg {
+  width: 31px;
+  height: 31px;
+  transform: none;
+}
+
+.album-card-tilt {
+  transform: perspective(760px) rotateX(var(--album-card-x, 0deg))
+    rotateY(var(--album-card-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 180ms ease-out;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .replica-gallery-photo-card,
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .sketch-comparison-card.sketch-result-card {
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 346.5 / 498.5;
+  padding: clamp(11px, 3.48vw, 14px);
+  border: 5px solid #86a843;
+  border-radius: 20px;
+  background: #f4f7ef;
+  box-shadow: var(--d3-shadow);
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .sketch-comparison-card.sketch-result-card {
+  border-color: #f9a846;
+  background: #fffaf0;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .replica-gallery-photo-preview,
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .sketch-result-card
+  > .comparison-stage {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  aspect-ratio: 308 / 348;
+  border-radius: 9px;
+  box-shadow: 0 3.2px 12px #00000026;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-photo-metadata h2,
+.replica-gallery[data-album-view] .sketch-result-card-heading h2 {
+  color: #86a843;
+  font-size: clamp(18px, 6vw, 24.45px);
+}
+
+.replica-gallery[data-album-view] .sketch-result-card-heading h2 {
+  color: #f9a846;
+  font-size: clamp(18px, 6.22vw, 25px);
+}
+
+.replica-gallery[data-album-view]
+  .sketch-result-card
+  > .sketch-result-card-footer {
+  padding: 11px 0 0;
+  color: #835c3b;
+}
+
+.replica-gallery[data-album-view] .sketch-result-card-heading .difficulty-pill {
+  background: #fff;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-photo-fact,
+.replica-gallery[data-album-view] .sketch-result-card-copy {
+  color: #835c3b;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  :is(.replica-gallery-photo-metadata, .replica-gallery-photo-fact) {
+  margin-inline: 0;
+}
+
+.replica-app[data-variant="product"]
+  .replica-gallery[data-album-view]
+  .replica-gallery-photo-fact
+  .zoo-card-summary-line {
+  font-size: clamp(10px, 3.49vw, 14.05px);
+  line-height: 1.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .album-overview > li {
+    animation: replica-gallery-view 290ms var(--album-delay) ease-out both;
+  }
+
+  .album-overview-meter > span {
+    animation: album-meter-grow 570ms calc(var(--album-delay) + 150ms)
+      cubic-bezier(0.22, 0.72, 0.31, 1) both;
+  }
+
+  .replica-gallery[data-album-view="collection"] {
+    animation: album-slide-in 310ms cubic-bezier(0.22, 0.74, 0.33, 1);
+  }
+
+  .gallery-detail-scroll[data-card-turn] .album-card-turn {
+    backface-visibility: hidden;
+    animation: gallery-card-turn 460ms cubic-bezier(0.17, 0.71, 0.29, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replica-gallery[data-album-view] .gallery-tabs::after,
+  .album-card-tilt {
+    transition: none;
+  }
+}
+
+@keyframes album-meter-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(var(--album-meter-value));
+  }
+}
+
+@keyframes album-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }

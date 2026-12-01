@@ -25,6 +25,14 @@ const scenarios = [
     asset: "guineafowl",
     behind: false,
   },
+  {
+    animal: "ホオアカトキ",
+    title: "ホオアカトキの嘴",
+    difficulty: 3,
+    motion: "ibis-dig",
+    asset: "ibis",
+    behind: true,
+  },
 ] as const;
 
 for (const scenario of scenarios) {
@@ -147,20 +155,40 @@ for (const scenario of scenarios) {
                 [0.74, 0.38],
               ],
             ]
-          : [
-              [
-                [0.45, 0.48],
-                [0.46, 0.485],
-              ],
-              [
-                [0.49, 0.49],
-                [0.5, 0.495],
-              ],
-              [
-                [0.54, 0.52],
-                [0.55, 0.525],
-              ],
-            ];
+          : scenario.motion === "ibis-dig"
+            ? [
+                [
+                  [0.47, 0.48],
+                  [0.58, 0.59],
+                  [0.68, 0.77],
+                  [0.77, 0.91],
+                ],
+                [
+                  [0.52, 0.33],
+                  [0.65, 0.46],
+                  [0.77, 0.69],
+                  [0.84, 0.84],
+                ],
+                [
+                  [0.77, 0.91],
+                  [0.83, 0.88],
+                  [0.84, 0.84],
+                ],
+              ]
+            : [
+                [
+                  [0.45, 0.48],
+                  [0.46, 0.485],
+                ],
+                [
+                  [0.49, 0.49],
+                  [0.5, 0.495],
+                ],
+                [
+                  [0.54, 0.52],
+                  [0.55, 0.525],
+                ],
+              ];
     for (const points of strokes) {
       for (const [i, [x, y]] of points.entries()) {
         await page.mouse.move(
@@ -182,7 +210,10 @@ for (const scenario of scenarios) {
     const headingText = heading.locator(":scope > span");
     await expect(headingText).toHaveText(scenario.title);
     if (process.env.VITE_ADOBE_FONTS_KIT_ID) {
-      await expect(headingText).toHaveCSS("font-family", /dnp-shuei-mgothic-std/);
+      await expect(headingText).toHaveCSS(
+        "font-family",
+        /dnp-shuei-mgothic-std/,
+      );
       await expect(headingText).toHaveCSS("font-weight", "600");
     }
     const row = heading.locator("..");
@@ -249,15 +280,18 @@ for (const scenario of scenarios) {
           return [x, y];
         });
       const leftEdge = await pivot();
-      const head = () => motion.locator(".flamingo-dive").evaluate((body: SVGGElement) => {
-        const art = body.querySelector<SVGImageElement>('image[href$="flamingo-dive.svg"]')!;
-        const matrix = art.getScreenCTM()!;
-        return {
-          eyeY: new DOMPoint(261, 320).matrixTransform(matrix).y,
-          crestY: new DOMPoint(211, 198.5).matrixTransform(matrix).y,
-          stageTop: art.ownerSVGElement!.getBoundingClientRect().top,
-        };
-      });
+      const head = () =>
+        motion.locator(".flamingo-dive").evaluate((body: SVGGElement) => {
+          const art = body.querySelector<SVGImageElement>(
+            'image[href$="flamingo-dive.svg"]',
+          )!;
+          const matrix = art.getScreenCTM()!;
+          return {
+            eyeY: new DOMPoint(261, 320).matrixTransform(matrix).y,
+            crestY: new DOMPoint(211, 198.5).matrixTransform(matrix).y,
+            stageTop: art.ownerSVGElement!.getBoundingClientRect().top,
+          };
+        });
       const startHead = await head();
       await expect(motion.locator(".flamingo-shrimp-caught")).toHaveCSS(
         "opacity",
@@ -281,10 +315,17 @@ for (const scenario of scenarios) {
         "opacity",
         "1",
       );
-      expect(await motion.getByTestId("user-lines").evaluate((ink) => {
-        const shrimp = ink.closest(".flamingo-dive")!.querySelector(".flamingo-shrimp-caught")!;
-        return Boolean(shrimp.compareDocumentPosition(ink) & Node.DOCUMENT_POSITION_FOLLOWING);
-      })).toBe(true);
+      expect(
+        await motion.getByTestId("user-lines").evaluate((ink) => {
+          const shrimp = ink
+            .closest(".flamingo-dive")!
+            .querySelector(".flamingo-shrimp-caught")!;
+          return Boolean(
+            shrimp.compareDocumentPosition(ink) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          );
+        }),
+      ).toBe(true);
       await expect(motion.locator(".flamingo-dive")).not.toHaveCSS(
         "transform",
         "none",
@@ -298,6 +339,61 @@ for (const scenario of scenarios) {
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("flamingo-head-lift.png"),
       });
+    } else if (scenario.motion === "ibis-dig") {
+      const emerging = motion.getByTestId("ibis-worm-emerging");
+      const caught = motion.getByTestId("ibis-worm-caught");
+      const pose = motion.locator(".ibis-dig-pose");
+      const topsoil = motion.locator(".ibis-closed-soil");
+      const olderPose = await pose.evaluate(
+        (element) => getComputedStyle(element).transform,
+      );
+      await expect(emerging).toHaveCSS("opacity", "0");
+      await expect(topsoil).toHaveCSS("opacity", "1");
+      await seek(1450);
+      expect(
+        await pose.evaluate((element) => getComputedStyle(element).transform),
+      ).not.toEqual(olderPose);
+      await expect(emerging).toHaveCSS("opacity", "0");
+      await seek(2790);
+      await expect(topsoil).toHaveCSS("opacity", "0");
+      await expect(emerging).toHaveCSS("opacity", "1");
+      const emergence = await emerging.evaluate(
+        (element) => getComputedStyle(element).transform,
+      );
+      await seek(2890);
+      expect(
+        await emerging.evaluate(
+          (element) => getComputedStyle(element).transform,
+        ),
+      ).not.toEqual(emergence);
+      await seek(3250);
+      await expect(emerging).toHaveCSS("opacity", "0");
+      await expect(caught).toHaveCSS("opacity", "1");
+      const ink = motion.getByTestId("user-lines");
+      expect(
+        await ink.evaluate((node) => {
+          const pose = node.closest(".ibis-dig-pose")!;
+          const worm = pose.querySelector(".ibis-worm-caught")!;
+          const bird = pose.querySelector(
+            'image[href$="ibis-result-bird.svg"]',
+          )!;
+          return (
+            Boolean(
+              worm.compareDocumentPosition(node) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+            ) &&
+            Boolean(
+              node.compareDocumentPosition(bird) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+            )
+          );
+        }),
+      ).toBe(true);
+      await result.locator(".comparison-stage").screenshot({
+        path: testInfo.outputPath("ibis-worm-catch.png"),
+      });
+      await seek(4950);
+      await expect(caught).toHaveCSS("opacity", "0");
     } else {
       const light = motion.locator(".guineafowl-dapple");
       const bird = motion.locator(".guineafowl-camouflage");
@@ -326,7 +422,8 @@ for (const scenario of scenarios) {
       .locator(".sketch-result-card")
       .screenshot({ path: testInfo.outputPath(scenario.asset + "-card.png") });
     await button("写真を撮る").click();
-    await button("ギャラリー").click();
+    await button("アルバム").click();
+    await button("すべての動物").click();
     await button(`${scenario.animal}のスケッチを見る`).click();
     const gallery = page.getByRole("dialog");
     await expect(gallery.getByTestId("figma-animal-motion")).toHaveAttribute(

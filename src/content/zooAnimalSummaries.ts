@@ -26,6 +26,7 @@ export function zooAnimalSummary(id?: string, taskId?: string) {
   }
   if (
     taskId === "giraffe-hoof" ||
+    taskId === "kyoto-g-eremita" ||
     taskId === "kyoto-p-chilensis" ||
     taskId === "kyoto-n-meleagris"
   ) {

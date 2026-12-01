@@ -46,7 +46,7 @@ test("タイトルで全画像を読み込まず、一時的なギャラリー�
   await openCamera(page);
   const html = page.locator("html");
   expect(await html.getAttribute("data-test-gallery-reads")).toBeNull();
-  await page.getByRole("button", { name: "ギャラリー", exact: true }).click();
+  await page.getByRole("button", { name: "アルバム", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText(
     "ギャラリーを開けませんでした。",
   );

@@ -1,8 +1,15 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
+import {
+  allAreaAnimalIds,
+  animalIdInAlbum,
+  areaForAnimal,
+  distinctAnimals,
+  zooAreas,
+} from "../content/zooAreas";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
-import { Check, CornerDownLeft, Pencil, Search } from "lucide-react";
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { CornerDownLeft, Pencil, Search } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { PhotoRecognitionGuide } from "../components/ChallengeIntro";
 import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
@@ -12,6 +19,30 @@ import { matchPhotoCandidates } from "./photoReviewCandidates";
 import type { CameraCapture } from "./ReplicaCamera";
 import "../components/photo-review-shared.css";
 import "./photo-review.css";
+
+function AlbumSavedToast() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return (
+    <div
+      className="replica-album-toast"
+      role="status"
+      data-figma-node="733-4080"
+    >
+      <img
+        src={assetPath("figma/entry/album-toast-face.svg")}
+        alt=""
+        width="37"
+        height="35"
+      />
+      <span>写真をアルバムに保存したよ！</span>
+    </div>
+  );
+}
 
 export function ReplicaPhotoReview({
   photo,
@@ -23,6 +54,7 @@ export function ReplicaPhotoReview({
   group,
   choices,
   figmaFlow,
+  observedPhotoGroups,
   onSelect,
   onRetake,
   canRetake = true,
@@ -37,6 +69,7 @@ export function ReplicaPhotoReview({
   group?: ObservationGroup;
   choices: ObservationGroup[];
   figmaFlow?: "tutorial" | "regular";
+  observedPhotoGroups?: readonly string[] | null;
   onSelect: (id: string, speciesId?: string) => void;
   onRetake: () => void;
   canRetake?: boolean;
@@ -45,6 +78,7 @@ export function ReplicaPhotoReview({
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [progressRevision, refreshProgress] = useState(0);
   const { candidates, message } = usePhotoIdentification(
     figmaFlow && !sample && !confirmed
       ? (recognitionInput?.full ?? photo)
@@ -56,8 +90,8 @@ export function ReplicaPhotoReview({
   const optionsId = useId();
   const reviewNodes =
     figmaFlow === "tutorial"
-      ? { success: "43-1815", unknown: "52-5265", edit: "63-6420" }
-      : { success: "66-7554", unknown: "66-7655", edit: "66-7604" };
+      ? { success: "733-4043", unknown: "733-4161", edit: "63-6420" }
+      : { success: "733-3887", unknown: "733-3972", edit: "66-7604" };
   const fact = figmaFlow
     ? photoReviewSummary(group?.id)
     : zooAnimalSummary(group?.id);
@@ -71,7 +105,11 @@ export function ReplicaPhotoReview({
   );
   const matchingAnimals = choices.filter(
     ({ id, name }) =>
-      normalizeAnimalSearch(name).includes(search) &&
+      (normalizeAnimalSearch(name).includes(search) ||
+        (figmaFlow &&
+          normalizeAnimalSearch(areaForAnimal(id)?.name ?? "").includes(
+            search,
+          ))) &&
       !matchingCandidates.some(
         (candidate) => candidate.groupId === id && candidate.name === name,
       ),
@@ -84,23 +122,43 @@ export function ReplicaPhotoReview({
   function select(id: string, speciesId?: string) {
     setConfirmed(true);
     onSelect(id, speciesId);
+    refreshProgress((revision) => revision + 1);
     closePicker();
   }
   const animalName = group?.name ?? "？？？？？";
+  const area = figmaFlow && group ? areaForAnimal(group.id) : undefined;
+  const hasAreaMeter = !!(figmaFlow && photo);
+  const areaTotal = area?.animalIds.length ?? allAreaAnimalIds.length;
+  const previousAnimals = observedPhotoGroups
+    ? distinctAnimals(observedPhotoGroups, area)
+    : undefined;
+  const capturedAnimalId =
+    area && saved ? animalIdInAlbum(group?.id) : undefined;
+  const newAnimal = !!(
+    previousAnimals &&
+    capturedAnimalId &&
+    !previousAnimals.has(capturedAnimalId)
+  );
+  const areaCount = previousAnimals && previousAnimals.size + Number(newAnimal);
+  const progressLabel =
+    areaCount === undefined
+      ? observedPhotoGroups === null
+        ? "集めた種類を確認できませんでした"
+        : "集めた種類を確認しています"
+      : `${area ? "このエリアは" : ""}あと${areaTotal - areaCount}種類！`;
   const photoHeading = photo
     ? saved
-      ? figmaFlow
-        ? "写真をギャラリーに保存しました。"
-        : "写真をアルバムに保存しました。"
+      ? "写真をアルバムに保存しました。"
       : "撮影した写真を確認する"
     : "観察する動物を選ぶ";
-  const savedHeading = !!(figmaFlow && photo && saved);
+  const location = figmaFlow ? area?.name : photoLocation;
   const confirmLabel = figmaFlow ? "描いてもらう" : "ピツネに見せる";
   const file = (name: string) =>
     assetPath("illustrations/pdf-design/camera-review-" + name + ".svg");
   return (
     <section
       className="design3-photo-review"
+      data-album-review={figmaFlow || undefined}
       data-figma-node={
         figmaFlow
           ? reviewNodes[editing ? "edit" : group ? "success" : "unknown"]
@@ -108,26 +166,53 @@ export function ReplicaPhotoReview({
       }
       aria-labelledby="replica-photo-heading"
     >
-      <h1
-        id="replica-photo-heading"
-        data-photo-saved={savedHeading || undefined}
-      >
-        <span className="replica-photo-heading-content">
-          {savedHeading && (
-            <span className="replica-photo-saved-check" aria-hidden="true">
-              <Check size={18} strokeWidth={2} />
+      {hasAreaMeter ? (
+        <header className="replica-area-progress" data-figma-node="733-3919">
+          <h1 id="replica-photo-heading">{progressLabel}</h1>
+          <div className="replica-area-progress-meter">
+            <div
+              className="replica-area-progress-track"
+              role="progressbar"
+              aria-label={
+                area
+                  ? `${area.name}で見つけた動物`
+                  : "すべての動物で見つけた種類"
+              }
+              aria-valuemin={0}
+              aria-valuemax={areaTotal}
+              aria-valuenow={areaCount}
+            >
+              <span
+                key={`${area?.id ?? "all"}:${progressRevision}:${areaCount}`}
+                style={
+                  {
+                    "--area-progress": (areaCount ?? 0) / areaTotal,
+                  } as CSSProperties
+                }
+                data-grow={newAnimal || undefined}
+              />
+            </div>
+            <span className="replica-area-progress-count" aria-hidden="true">
+              {areaCount ?? "—"}/{areaTotal}
             </span>
-          )}
-          <span>{photoHeading}</span>
-        </span>
-      </h1>
+          </div>
+        </header>
+      ) : (
+        <h1 id="replica-photo-heading">{photoHeading}</h1>
+      )}
+      {hasAreaMeter && saved && <AlbumSavedToast />}
       <article
         className="design3-photo-card"
         data-photo-arrival={photo ? true : undefined}
       >
         {photo && (
           <span className="photo-card-sparks" aria-hidden="true">
-            <i /><i /><i /><i /><i /><i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
           </span>
         )}
         {photo ? (
@@ -212,19 +297,50 @@ export function ReplicaPhotoReview({
                   ))}
                 </ul>
               )}
-              <ul aria-label="動物の一覧">
-                {matchingAnimals.map(({ id, name }) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={group?.id === id}
-                      onClick={() => select(id)}
-                    >
-                      {name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {figmaFlow ? (
+                zooAreas.map((section) => {
+                  const animals = section.animalIds.flatMap((id) => {
+                    const match = matchingAnimals.find(
+                      (animal) => animal.id === id,
+                    );
+                    return match ? [match] : [];
+                  });
+                  if (!animals.length) return null;
+                  const nameId = optionsId + "-" + section.id;
+                  return (
+                    <div className="replica-photo-picker-area" key={section.id}>
+                      <h3 id={nameId}>{section.name}</h3>
+                      <ul aria-labelledby={nameId}>
+                        {animals.map(({ id, name }) => (
+                          <li key={id}>
+                            <button
+                              type="button"
+                              aria-pressed={group?.id === id}
+                              onClick={() => select(id)}
+                            >
+                              {name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })
+              ) : (
+                <ul aria-label="動物の一覧">
+                  {matchingAnimals.map(({ id, name }) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-pressed={group?.id === id}
+                        onClick={() => select(id)}
+                      >
+                        {name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {matchingAnimals.length === 0 &&
                 matchingCandidates.length === 0 && (
                   <p role="status">名前が見つかりません。</p>
@@ -239,10 +355,10 @@ export function ReplicaPhotoReview({
                   {new Date(createdAt).toLocaleDateString("ja-JP")}
                 </time>
               </span>
-              {photoLocation && (
+              {location && (
                 <span>
                   <img alt="" src={file("location")} />
-                  {photoLocation}
+                  {location}
                 </span>
               )}
             </div>

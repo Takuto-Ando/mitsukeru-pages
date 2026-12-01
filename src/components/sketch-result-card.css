@@ -135,6 +135,57 @@
   padding-inline: calc(21 * var(--card-unit));
 }
 
+.design3-result .sketch-result-card[data-figma-card="ibis"] {
+  --result-pill-x: 192;
+  --result-pill-width: 132.187;
+  --result-pill-height: 28.44;
+  --result-copy-x: 19;
+  --result-copy-top: 54;
+  --result-copy-width: 310;
+}
+
+.design3-result .sketch-result-card[data-figma-card="giraffe-hoof"] {
+  --result-pill-x: 173;
+  --result-pill-width: 153.059;
+  --result-pill-height: 32.931;
+  --result-copy-x: 23;
+  --result-copy-top: 58;
+  --result-copy-width: 304;
+}
+
+.design3-result
+  .sketch-result-card:is([data-figma-card="ibis"], [data-figma-card="giraffe-hoof"])
+  > .sketch-result-card-footer {
+  position: absolute;
+  inset: calc(379 * var(--card-unit)) 0 auto;
+  padding: 0;
+}
+
+.design3-result
+  .sketch-result-card:is([data-figma-card="ibis"], [data-figma-card="giraffe-hoof"])
+  .sketch-result-card-heading {
+  height: calc(49 * var(--card-unit));
+  margin-inline: calc(19 * var(--card-unit))
+    calc((347 - var(--result-pill-x) - var(--result-pill-width)) * var(--card-unit));
+}
+
+.design3-result
+  .sketch-result-card:is([data-figma-card="ibis"], [data-figma-card="giraffe-hoof"])
+  .difficulty-pill {
+  width: calc(var(--result-pill-width) * var(--card-unit));
+  min-height: calc(var(--result-pill-height) * var(--card-unit));
+}
+
+.design3-result
+  .sketch-result-card:is([data-figma-card="ibis"], [data-figma-card="giraffe-hoof"])
+  .sketch-result-card-copy {
+  position: absolute;
+  inset: calc(var(--result-copy-top) * var(--card-unit)) auto auto
+    calc(var(--result-copy-x) * var(--card-unit));
+  width: calc(var(--result-copy-width) * var(--card-unit));
+  margin: 0;
+}
+
 .comparison-overlay[data-wait-for-art] * {
   animation-play-state: paused;
 }

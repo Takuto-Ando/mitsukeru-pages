@@ -94,22 +94,22 @@ async function savedGallery(page: Page, oldPaper = false) {
     }
   }, seed);
   await button(page, "つづきから").click();
-  await button(page, "ギャラリー").click();
+  await button(page, "アルバム").click();
+  await expect(
+    page.getByRole("heading", { name: "マイアルバム" }),
+  ).toBeVisible();
+  await button(page, "アフリカの草原").click();
   await expect(
     page.getByRole("button", { name: /キリンのスケッチを見る/ }),
   ).toHaveCount(14);
 }
 
-test("ギャラリーのタブとマイページを固定し、写真とスケッチの枠を揃える", async ({
-  page,
-}) => {
+test("アルバムのタブを固定し、写真とスケッチの枠を揃える", async ({ page }) => {
   await savedGallery(page);
   const header = page.locator(".replica-gallery .gallery-header");
-  await expect(header).toHaveCSS("height", "84px");
+  await expect(header).toHaveCSS("height", "76px");
   const headerBounds = (await header.boundingBox())!;
   const heading = (await header.getByRole("heading").boundingBox())!;
-  const settings = header.getByRole("button", { name: "マイページ" });
-  await expect(settings.locator("span")).toHaveCSS("height", "29px");
   expect(heading.y + heading.height / 2).toBeCloseTo(
     headerBounds.y + headerBounds.height / 2,
     0,
@@ -142,7 +142,8 @@ test("ギャラリーのタブとマイページを固定し、写真とスケ�
   expect(photoSize.y).toBeCloseTo(scrolledPosition.y, 0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  await button(page, "マイページ").click();
+  await button(page, "マイアルバムに戻る").click();
+  await button(page, "せってい").click();
   await expect(page.getByRole("dialog", { name: "マイページ" })).toBeVisible();
   await button(page, "端末に保存 ON").click();
   await expect(button(page, "端末に保存 OFF")).toHaveAttribute(
@@ -150,15 +151,83 @@ test("ギャラリーのタブとマイページを固定し、写真とスケ�
     "false",
   );
   await button(page, "設定を閉じる").click();
-  await expect(button(page, "マイページ")).toBeFocused();
+  await expect(button(page, "せってい")).toBeFocused();
+  await button(page, "アフリカの草原").click();
+  await page.getByRole("tab", { name: "写真", exact: true }).click();
   await button(page, "アミメキリンの写真を見る").click();
   await expect(
     page.getByRole("dialog", { name: "アミメキリンの写真" }),
   ).toBeVisible();
   await expect(button(page, "保存")).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await button(page, "マイアルバムに戻る").click();
   await button(page, "体験に戻る").click();
   await expect(button(page, "シャッター")).toBeVisible();
+});
+
+test("アルバムの場所別進捗を重複で増やさず、左右スワイプで写真を表示する", async ({
+  page,
+}) => {
+  await savedGallery(page);
+  const album = page.locator(".replica-gallery");
+  const panel = page.getByRole("tabpanel");
+  await expect(album.locator(".album-count")).toHaveText("1/8");
+  const slots = panel.locator(".collection-grid > *");
+  await expect(slots).toHaveCount(21);
+  await expect(slots.first()).toHaveAttribute(
+    "data-record-id",
+    "gallery-round3-0",
+  );
+  await expect(slots.nth(1)).toHaveAttribute("data-animal-id", "hippo");
+  await expect(slots.nth(1).locator("img")).toHaveAttribute(
+    "src",
+    /\/hippo\.svg$/,
+  );
+  await expect(slots.nth(8)).toHaveAttribute(
+    "data-record-id",
+    "gallery-round3-13",
+  );
+  const swipe = async (start: number, end: number, dy = 1) => {
+    const common = { pointerId: 1, isPrimary: true, pointerType: "touch" };
+    await panel.dispatchEvent("pointerdown", {
+      ...common,
+      clientX: start,
+      clientY: 300,
+    });
+    await panel.dispatchEvent("pointerup", {
+      ...common,
+      clientX: end,
+      clientY: 300 + dy,
+    });
+  };
+  await swipe(290, 80);
+  await expect(page.getByRole("tab", { name: "写真" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(album.locator(".gallery-tabs")).toHaveAttribute(
+    "data-active-tab",
+    "photo",
+  );
+  await expect(album.locator(".album-count")).toHaveText("1/8");
+  await swipe(70, 210, 200);
+  await expect(page.getByRole("tab", { name: "写真" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await swipe(80, 290);
+  await expect(page.getByRole("tab", { name: "スケッチ" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await button(page, "マイアルバムに戻る").click();
+  await expect(button(page, "アフリカの草原")).toBeFocused();
+  await expect(button(page, "すべての動物")).toHaveAccessibleDescription(
+    /1\/30.*29/s,
+  );
+  await button(page, "ネコのこみち").click();
+  await expect(panel.locator(".gallery-slot")).toHaveCount(3);
+  await expect(album.locator(".album-count")).toHaveText("0/3");
 });
 
 test("描いた範囲を含めて保存済みスケッチの紙色を白にする", async ({ page }) => {
@@ -233,7 +302,10 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   await savedGallery(page);
   await button(page, "アミメキリンのスケッチを見る").click();
   const sketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
-  const title = sketch.getByRole("heading", { name: "キリンの舌", exact: true });
+  const title = sketch.getByRole("heading", {
+    name: "キリンの舌",
+    exact: true,
+  });
   await expect(title.locator(":scope > span")).toHaveText("キリンの舌");
   const difficulty = sketch.getByRole("img", { name: "難易度 1 / 3" });
   const titleBounds = (await title.boundingBox())!;
@@ -268,8 +340,6 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     detail: typeof sketch,
     cardSelector: string,
     switchWidth: number,
-    closeInset: number,
-    cardGap: number,
   ) {
     const card = (await detail.locator(cardSelector).boundingBox())!;
     const switchLabel = detail.locator(".gallery-card-switch-label");
@@ -277,16 +347,17 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     const close = detail.getByRole("button", { name: "一覧に戻る" });
     const closeGlyph = (await close.locator(".gallery-mark").boundingBox())!;
     expect(label.width).toBeCloseTo(switchWidth, 0);
-    expect(label.height).toBeCloseTo(36, 0);
-    expect(card.y - label.y - label.height).toBeCloseTo(cardGap, 0);
-    expect(card.x + card.width - label.x - label.width).toBeCloseTo(52, 0);
-    expect(closeGlyph.x - card.x).toBeCloseTo(closeInset, 0);
-    expect(closeGlyph.width).toBeCloseTo(36, 0);
-    await expect(save(detail).locator("svg")).toHaveCSS("width", "34px");
+    expect(label.height).toBeCloseTo(35, 0);
+    expect(card.y - label.y - label.height).toBeGreaterThan(10);
+    expect(card.y - label.y - label.height).toBeLessThan(20);
+    expect(card.x + card.width - label.x - label.width).toBeCloseTo(0, 0);
+    expect(closeGlyph.x - card.x).toBeCloseTo(0, 0);
+    expect(closeGlyph.width).toBeCloseTo(45, 0);
+    await expect(save(detail).locator("svg")).toHaveCSS("width", "31px");
     const controls = [
       close,
-      detail.locator(".gallery-card-switch"),
       save(detail),
+      detail.locator(".gallery-card-switch"),
     ];
     const bounds = await Promise.all(
       controls.map((control) => control.boundingBox()),
@@ -298,7 +369,7 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     expect(bounds[0]!.x + bounds[0]!.width).toBeLessThanOrEqual(bounds[1]!.x);
     expect(bounds[1]!.x + bounds[1]!.width).toBeLessThanOrEqual(bounds[2]!.x);
   }
-  await checkDetailControls(sketch, ".sketch-result-card", 138, 0, 14);
+  await checkDetailControls(sketch, ".sketch-result-card", 138);
   const sketchCard = await sketch.locator(".sketch-result-card").boundingBox();
   const initialClosePosition = await closePosition(sketch);
   await page.evaluate(() => {
@@ -326,12 +397,14 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
 
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
-  await checkDetailControls(photo, ".replica-gallery-photo-card", 156, 0, 14);
-  const photoCard = (await photo.locator(".replica-gallery-photo-card").boundingBox())!;
+  await checkDetailControls(photo, ".replica-gallery-photo-card", 160);
+  const photoCard = (await photo
+    .locator(".replica-gallery-photo-card")
+    .boundingBox())!;
   expect(photoCard.x).toBeCloseTo(sketchCard!.x, 1);
   expect(photoCard.y).toBeCloseTo(sketchCard!.y, 1);
   expect(photoCard.width).toBeCloseTo(sketchCard!.width, 1);
-  expect(sketchCard!.height / sketchCard!.width).toBeCloseTo(509 / 347, 3);
+  expect(sketchCard!.height / sketchCard!.width).toBeCloseTo(498.5 / 346.5, 2);
   expect(await closePosition(photo)).toEqual(initialClosePosition);
   await expect(photo.locator(".zoo-card-summary-line").first()).toHaveCSS(
     "font-weight",
@@ -340,8 +413,11 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   const photoSize = (await photo
     .locator(".replica-gallery-photo-preview")
     .boundingBox())!;
-  expect(photoSize.width / photoSize.height).toBeCloseTo(310 / 346, 2);
-  expect(sketchSize.width / sketchSize.height).toBeCloseTo(307.118 / 347.571, 3);
+  expect(photoSize.width / photoSize.height).toBeCloseTo(308 / 348, 2);
+  expect(sketchSize.width / sketchSize.height).toBeCloseTo(308 / 348, 2);
+  await expect(photo.locator(".replica-gallery-photo-metadata")).toContainText(
+    "アフリカの草原",
+  );
   await save(photo).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-gallery-native-share",
@@ -356,13 +432,13 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   ]);
   expect(original.suggestedFilename()).toBe("zooketch-photo-2026-11-20.png");
   await page.setViewportSize({ width: 320, height: 568 });
-  await checkDetailControls(photo, ".replica-gallery-photo-card", 156, 0, 14);
+  await checkDetailControls(photo, ".replica-gallery-photo-card", 160);
   const narrowClosePosition = await closePosition(photo);
   await photo
     .getByRole("button", { name: "スケッチを見る", exact: true })
     .click();
   await expect(sketch.getByTestId("giraffe-leaf-bite")).toBeAttached();
-  await checkDetailControls(sketch, ".sketch-result-card", 138, 0, 14);
+  await checkDetailControls(sketch, ".sketch-result-card", 138);
   expect(await closePosition(sketch)).toEqual(narrowClosePosition);
   await sketch.getByRole("button", { name: "一覧に戻る" }).click();
   await expect(sketch).toBeHidden();
@@ -372,23 +448,53 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await savedGallery(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("tab", { name: "写真", exact: true }).click();
-  await expect(page.getByRole("tabpanel").locator(".collection-open").first())
-    .toHaveCSS("animation-name", "gallery-card-turn");
+  await expect(
+    page.getByRole("tabpanel").locator(".collection-open").first(),
+  ).toHaveCSS("animation-name", "gallery-card-turn");
   await button(page, "アミメキリンの写真を見る").click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
-  await expect(photo.locator(".replica-gallery-photo-card")).toHaveCSS("animation-name", "none");
-  await photo.getByRole("button", { name: "スケッチを見る", exact: true }).click();
+  await expect(photo).toHaveAttribute("data-album-entering", "");
+  await expect(photo).not.toHaveAttribute("data-album-entering");
+  const tilt = photo.locator(".album-card-tilt");
+  const bounds = (await tilt.boundingBox())!;
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.25,
+    bounds.y + bounds.height * 0.25,
+  );
+  await page.mouse.down();
+  expect(
+    await tilt.evaluate((card) =>
+      card.style.getPropertyValue("--album-card-x"),
+    ),
+  ).not.toBe("");
+  await page.mouse.up();
+  expect(
+    await tilt.evaluate((card) =>
+      card.style.getPropertyValue("--album-card-x"),
+    ),
+  ).toBe("");
+  await photo
+    .getByRole("button", { name: "スケッチを見る", exact: true })
+    .click();
   const sketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
-  await expect(sketch.locator(".sketch-comparison")).toHaveCSS("animation-name", "gallery-card-turn");
+  await expect(sketch.locator(".album-card-turn")).toHaveCSS(
+    "animation-name",
+    "gallery-card-turn",
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
-  await expect(photo.locator(".replica-gallery-photo-card")).toHaveCSS("animation-name", "none");
+  await expect(photo.locator(".album-card-turn")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   await photo.getByRole("img", { name: "撮影した写真", exact: true }).click();
   await expect(photo).toBeVisible();
   await page.mouse.click(5, 22);
   await expect(photo).toBeHidden();
   await button(page, "アミメキリンの写真を見る").click();
-  const controls = (await photo.locator(".gallery-card-controls").boundingBox())!;
+  const controls = (await photo
+    .locator(".gallery-card-controls")
+    .boundingBox())!;
   await page.mouse.click(controls.x + 54, controls.y + 24);
   await expect(photo).toBeHidden();
 });

@@ -3,10 +3,30 @@ import { existsSync, readFileSync } from "node:fs";
 import { tasks, tasksForGroup } from "../../src/content/tasks";
 import { groups } from "../../src/content/groups";
 import { artwork } from "../../src/content/artwork";
+import { difficultyForTask } from "../../src/content/taskDifficulty";
+import { sketchPresentationFor } from "../../src/content/sketchPresentation";
 import { createResearchRecorder } from "../../src/research/recorder";
+import { observationTaskFor } from "../../src/replica/preferences";
 const legacyTasks = tasks.filter(
   (task) => !task.provisional && !task.id.startsWith("kyoto-"),
 );
+
+test("ホオアカトキは設定に関わらずFigmaのふつう課題を使う", () => {
+  const id = "kyoto-g-eremita";
+  for (const difficulty of [1, 2, 3] as const) {
+    const task = observationTaskFor(id, difficulty);
+    expect(task?.part).toBe("嘴");
+    expect(task?.scene.artworkOverride?.incomplete).toBe(
+      "illustrations/figma-sketch/ibis-draw.svg",
+    );
+    expect(difficultyForTask(id, task!.scene.regions.length)).toBe(2);
+    expect(sketchPresentationFor(task!.scene)).toMatchObject({
+      inkLayer: "behind",
+      resultMotion: "ibis-dig",
+    });
+  }
+});
+
 test("20グループ34課題、別部位を別IDと固有素材・マスクで管理", () => {
   expect(legacyTasks).toHaveLength(34);
   expect(new Set(legacyTasks.map((t) => t.id)).size).toBe(34);

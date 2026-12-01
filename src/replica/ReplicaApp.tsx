@@ -41,6 +41,7 @@ import {
   identifyReplicaPhoto,
   imageDataURL,
   loadClearedTaskIds,
+  loadPhotographedGroupIds,
   loadReplicaRecord,
   loadReplicaRecords,
   saveReplicaRecord,
@@ -238,6 +239,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [record, setRecord] = useState<ReplicaRecord>();
   const recognitionInput = useRef<CameraCapture["recognitionInput"]>(undefined);
   const [records, setRecords] = useState<ReplicaRecord[]>([]);
+  const [photoHistory, setPhotoHistory] = useState<{
+    captureId: string;
+    groupIds: readonly string[] | null;
+  }>();
   const [photoSaved, setPhotoSaved] = useState(false);
   const [galleryLoadAttempt, setGalleryLoadAttempt] = useState(0);
   const [galleryLoadFailed, setGalleryLoadFailed] = useState(false);
@@ -262,9 +267,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const savedDrawing = useRef<Stroke[] | undefined>(undefined);
   const writingPhoto = useRef<Promise<void>>(Promise.resolve());
   const activeCapture = useRef<string | undefined>(undefined);
-  const nextChallenge = useRef<ReturnType<typeof prepareNextChallenge>>(
-    undefined,
-  );
+  const nextChallenge =
+    useRef<ReturnType<typeof prepareNextChallenge>>(undefined);
   const confirmingChallenge = useRef<typeof nextChallenge.current>(undefined);
   const selectedGroup = groups.find((choice) => choice.id === groupId);
   const chosen =
@@ -276,8 +280,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     (record?.taskId && taskById[record.taskId]) ||
     observationTaskFor(group.id, legacy ? undefined : preferences.difficulty) ||
     taskById.giraffe;
-  const sketchDifficulty = record?.difficulty ??
-    (!legacy && !tutorial && task.id === "giraffe" && preferences.difficulty === 2
+  const sketchDifficulty =
+    record?.difficulty ??
+    (!legacy &&
+    !tutorial &&
+    task.id === "giraffe" &&
+    preferences.difficulty === 2
       ? 2
       : undefined);
 
@@ -297,6 +305,23 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    const captureId = record?.id;
+    if (legacy || screen !== "review" || !captureId) return;
+    let active = true;
+    void loadPhotographedGroupIds(captureId).then(
+      (groups) => {
+        if (active) setPhotoHistory({ captureId, groupIds: [...groups] });
+      },
+      () => {
+        if (active) setPhotoHistory({ captureId, groupIds: null });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [legacy, screen, record?.id]);
 
   useEffect(() => {
     if (!keepGalleryRecords) {
@@ -540,14 +565,19 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         !mounted.current ||
         activeCapture.current !== record.id ||
         nextChallenge.current !== pending
-      ) return;
+      )
+        return;
       if (next) {
-        updateCapturedAnimal(record, {
-          groupId: record.groupId,
-          taskId: next.id,
-          animalName: record.animalName,
-          photoDescription: record.photoDescription,
-        }, next.id === "giraffe" ? 2 : undefined);
+        updateCapturedAnimal(
+          record,
+          {
+            groupId: record.groupId,
+            taskId: next.id,
+            animalName: record.animalName,
+            photoDescription: record.photoDescription,
+          },
+          next.id === "giraffe" ? 2 : undefined,
+        );
       }
     }
     recognitionInput.current = undefined;
@@ -792,6 +822,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       sample={!!record?.samplePhoto}
                       createdAt={record?.photo ? record.createdAt : undefined}
                       photoLocation={record?.photoLocation}
+                      observedPhotoGroups={
+                        photoHistory?.captureId === record?.id
+                          ? photoHistory?.groupIds
+                          : undefined
+                      }
                       saved={photoSaved}
                       group={chosen}
                       choices={legacy ? choices : adoptedGroups}
@@ -884,7 +919,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                           showResult();
                         } else {
                           setSketchCelebration(
-                            evaluation.passed && evaluation.method === "automatic"
+                            (evaluation.passed && evaluation.method === "automatic") ||
+                              task.id === "kyoto-g-eremita"
                               ? "上手に描けたね！"
                               : drawingMs >= 25_000
                                 ? "よく観察できたね！"
@@ -896,7 +932,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     />
                   </div>
                   {sketchCelebration && (
-                    <SketchCelebration message={sketchCelebration} onContinue={showResult} />
+                    <SketchCelebration
+                      message={sketchCelebration}
+                      onContinue={showResult}
+                    />
                   )}
                 </>
               )}

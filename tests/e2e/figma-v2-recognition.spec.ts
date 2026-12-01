@@ -2,11 +2,42 @@ import { readFileSync } from "node:fs";
 import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
 import { expect, mockTutorialModels, test, type Page } from "./fixtures";
 
+type MockWorkerMessageHandler = (event: { data: unknown }) => void;
+
+declare global {
+  interface Window {
+    mockWorkerWithEvents<T extends { onmessage?: MockWorkerMessageHandler }>(
+      worker: T,
+    ): T;
+  }
+}
+
 test.skip(process.env.VITE_LEGACY_EDITIONS === "1", "Figma v2の本体専用");
 test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ context }) => {
-  // A controlling worker can bypass Playwright routes in WebKit.
   await context.addInitScript(() => {
+    // Dispatch fake replies to both temporary listeners and onmessage.
+    window.mockWorkerWithEvents = (worker) => {
+      const events = new EventTarget();
+      let handler = worker.onmessage;
+      return Object.defineProperties(worker, {
+        addEventListener: { value: events.addEventListener.bind(events) },
+        removeEventListener: { value: events.removeEventListener.bind(events) },
+        onmessage: {
+          get:
+            () =>
+            ({ data }: { data: unknown }) => {
+              const event = new MessageEvent("message", { data });
+              events.dispatchEvent(event);
+              handler?.call(worker, event);
+            },
+          set: (listener: MockWorkerMessageHandler | undefined) => {
+            handler = listener;
+          },
+        },
+      });
+    };
+    // A controlling worker can bypass Playwright routes in WebKit.
     if (navigator.serviceWorker) {
       Object.defineProperty(navigator.serviceWorker, "register", {
         configurable: true,
@@ -114,7 +145,9 @@ test("カメラと撮影・写真の保存は失敗しても同じ画面から�
   );
   await button(page, "もう一度試す").click();
   await expect(
-    page.getByRole("heading", { name: "写真をギャラリーに保存しました。" }),
+    page
+      .locator(".replica-album-toast")
+      .filter({ hasText: "写真をアルバムに保存したよ！" }),
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -147,7 +180,9 @@ test("チュートリアルの見本写真からもカメラへの再試行で�
   await expect(page.getByLabel("動物を映すカメラ")).toBeVisible();
   await button(page, "シャッター").click();
   await expect(
-    page.getByRole("heading", { name: "写真をギャラリーに保存しました。" }),
+    page
+      .locator(".replica-album-toast")
+      .filter({ hasText: "写真をアルバムに保存したよ！" }),
   ).toBeVisible();
 });
 
@@ -213,9 +248,9 @@ test("ライブ認識を再試行し、白い枠だけの候補は撮影後の�
 
   await shutter.click();
   const review = page.locator(".design3-photo-review");
-  await expect(review).toHaveAttribute("data-figma-node", "66-7655");
+  await expect(review).toHaveAttribute("data-figma-node", "733-3972");
   await expect(button(page, "描いてもらう")).toBeDisabled();
-  await expect(review.getByRole("status")).toHaveText(
+  await expect(review.locator(".replica-photo-recognition-note")).toHaveText(
     "画像認識を利用できませんでした。",
   );
   await expect(review.locator(".replica-photo-selection-prompt")).toBeVisible();
@@ -262,7 +297,7 @@ test("クマの白枠を維持しながら、種識別の準備後にレッサ�
     window.Worker = new Proxy(window.Worker, {
       construct(target, args: [string | URL, WorkerOptions?]) {
         if (args[1]?.name === "zooketch-live-detection") {
-          return {
+          return window.mockWorkerWithEvents({
             onmessage: undefined as
               ((event: { data: unknown }) => void) | undefined,
             terminate() {},
@@ -288,7 +323,7 @@ test("クマの白枠を維持しながら、種識別の準備後にレッサ�
                 }),
               );
             },
-          };
+          });
         }
         if (args[1]?.name !== "zooketch-species-recognition")
           return Reflect.construct(target, args);
@@ -481,7 +516,7 @@ test("白枠がなくても撮影中の有力候補を見せ、撮影時は名�
   await button(page, "シャッター").click();
   await expect(page.locator(".design3-photo-review")).toHaveAttribute(
     "data-figma-node",
-    "66-7655",
+    "733-3972",
   );
   await expect(button(page, "描いてもらう")).toBeDisabled();
   await expect(button(page, "描いてもらう")).toHaveCSS("opacity", "0.25");
@@ -522,7 +557,7 @@ test("タブを開き直してモデルを使えないときはNow Loadingから
           name !== "zooketch-species-recognition"
         )
           return Reflect.construct(target, args);
-        return {
+        return window.mockWorkerWithEvents({
           onmessage: undefined as
             ((event: { data: unknown }) => void) | undefined,
           terminate() {},
@@ -561,7 +596,7 @@ test("タブを開き直してモデルを使えないときはNow Loadingから
               },
             });
           },
-        };
+        });
       },
     });
   }, photoModel);
@@ -610,7 +645,7 @@ test("保存済みのモデルはワーカー起動に失敗しても再ダウ�
         const detector = args[1]?.name === "zooketch-live-detection";
         if (!detector && args[1]?.name !== "zooketch-species-recognition")
           return Reflect.construct(target, args);
-        return {
+        return window.mockWorkerWithEvents({
           onmessage: undefined as
             ((event: { data: unknown }) => void) | undefined,
           terminate() {},
@@ -633,7 +668,7 @@ test("保存済みのモデルはワーカー起動に失敗しても再ダウ�
                 };
             queueMicrotask(() => this.onmessage?.({ data }));
           },
-        };
+        });
       },
     });
   });
@@ -762,10 +797,11 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   });
   await expect(suggestedBird.getByText("候補", { exact: true })).toBeVisible();
   await expect(suggestedBird.locator(".photo-picker-candidate-tag")).toHaveCSS(
-    "color", "rgb(255, 255, 255)",
+    "color",
+    "rgb(255, 255, 255)",
   );
   await expect(
-    review.getByRole("list", { name: "動物の一覧" }).getByRole("button", {
+    review.getByRole("list", { name: "アフリカの草原" }).getByRole("button", {
       name: "ホオアカトキ",
       exact: true,
     }),
@@ -851,7 +887,7 @@ test("前の版で修了した端末も新しいチュートリアルで撮影�
       construct(target, args: [string | URL, WorkerOptions?]) {
         if (args[1]?.name !== "zooketch-live-detection")
           return Reflect.construct(target, args);
-        return {
+        return window.mockWorkerWithEvents({
           onmessage: undefined,
           terminate() {},
           postMessage(message: { type: string }) {
@@ -885,7 +921,7 @@ test("前の版で修了した端末も新しいチュートリアルで撮影�
               }),
             );
           },
-        };
+        });
       },
     });
   });
@@ -983,19 +1019,17 @@ test("前の版で修了した端末も新しいチュートリアルで撮影�
   expect(farSpacing.vertical).toBeGreaterThanOrEqual(5);
   await expect(camera.locator(".pitsune-bubble")).toHaveText("キリンかも！");
   await expect(camera.locator(".live-animal-overlay")).toHaveCount(0);
-  await expect(
-    camera.getByRole("button", { name: "ギャラリー" }),
-  ).toBeDisabled();
+  await expect(camera.getByRole("button", { name: "アルバム" })).toBeDisabled();
   await shutter.click();
   await expect(page.locator(".design3-photo-review")).toHaveAttribute(
     "data-figma-node",
-    "52-5265",
+    "733-4161",
   );
   await button(page, "修正").click();
   await button(page, "キリン").click();
   await expect(page.locator(".design3-photo-review")).toHaveAttribute(
     "data-figma-node",
-    "43-1815",
+    "733-4043",
   );
   await expect(
     page.getByRole("heading", { name: "キリン", exact: true }),
@@ -1065,7 +1099,7 @@ test("低負荷端末では検出間隔を広げ、ズームでWorkerを作り�
         if (args[1]?.name !== "zooketch-live-detection")
           return Reflect.construct(target, args);
         report.starts++;
-        return {
+        return window.mockWorkerWithEvents({
           onmessage: undefined,
           terminate() {
             report.stops++;
@@ -1084,7 +1118,7 @@ test("低負荷端末では検出間隔を広げ、ズームでWorkerを作り�
               }),
             );
           },
-        };
+        });
       },
     });
   });
@@ -1198,7 +1232,7 @@ async function verifySpeciesSwitch(page: Page, moveBox: boolean) {
             kind !== "zooketch-live-detection"
           )
             return Reflect.construct(target, args);
-          return {
+          return window.mockWorkerWithEvents({
             onmessage: undefined as
               ((event: { data: unknown }) => void) | undefined,
             terminate() {},
@@ -1269,7 +1303,7 @@ async function verifySpeciesSwitch(page: Page, moveBox: boolean) {
               }
               finish();
             },
-          };
+          });
         },
       });
     },
@@ -1444,7 +1478,7 @@ async function startControlledRecognition(page: Page) {
           kind !== "zooketch-live-detection"
         )
           return Reflect.construct(target, args);
-        return {
+        return window.mockWorkerWithEvents({
           onmessage: undefined as
             ((event: { data: unknown }) => void) | undefined,
           terminate() {},
@@ -1497,7 +1531,7 @@ async function startControlledRecognition(page: Page) {
                   : { status: "unknown" },
               });
           },
-        };
+        });
       },
     });
   });
@@ -1582,11 +1616,11 @@ for (const recover of [true, false]) {
         page.getByRole("list", { name: "写真から見つけた候補" }),
       ).toContainText("キリン");
     } else {
-      await expect(page.getByRole("status")).toHaveText(
+      await expect(page.locator(".replica-photo-recognition-note")).toHaveText(
         "画像認識を利用できませんでした。",
       );
       await expect(
-        page.getByRole("list", { name: "動物の一覧" }),
+        page.getByRole("list", { name: "アフリカの草原" }),
       ).toBeVisible();
     }
   });

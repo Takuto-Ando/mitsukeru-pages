@@ -84,7 +84,11 @@ export function observationTaskFor(
     if (difficulty === 1) return taskById["giraffe-hoof"];
     if (difficulty === 2) return taskById.giraffe;
   }
-  if (groupId === "kyoto-p-chilensis" || groupId === "kyoto-n-meleagris")
+  if (
+    groupId === "kyoto-p-chilensis" ||
+    groupId === "kyoto-n-meleagris" ||
+    groupId === "kyoto-g-eremita"
+  )
     return taskById[groupId];
 
   const choices = tasksForGroup(groupId);

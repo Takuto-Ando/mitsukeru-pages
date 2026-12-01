@@ -47,7 +47,10 @@ export const tutorialLines = {
   cameraLoading: ["まずは､ 動物の写真 を撮って", "ぼくに見せてね！"],
   easel: ["動物を よーく観察 して、", "ぼくのスケッチを完成させてみて！"],
   loading: ["写真を見ながら", "スケッチを描いています。"],
-  finish: ["チュートリアルはこれでおしまい！", "さあ､動物たちを描きにいこう！"],
+  finish: [
+    "スケッチは アルバム に保存したよ！",
+    "コンプリートを目指して出発しよう！",
+  ],
 };
 
 export const tutorialHighlights = {

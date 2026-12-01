@@ -790,20 +790,33 @@ export function ReplicaCamera({
           )}
         <CameraZoom {...cameraZoom} />
       </div>
-      <div className="camera-controls">
+      <div
+        className="camera-controls"
+        data-album-controls={!legacy || undefined}
+      >
         <button
           type="button"
           className="camera-side-button"
-          aria-label="ギャラリー"
+          aria-label={legacy ? "ギャラリー" : "アルバム"}
           onClick={onGallery}
           disabled={tutorial}
         >
-          <img
-            alt=""
-            className="camera-side-icon camera-gallery-icon"
-            src={assetPath(art + "camera-gallery.svg")}
-          />
-          <span className="camera-side-label">ギャラリー</span>
+          {legacy ? (
+            <img
+              alt=""
+              className="camera-side-icon camera-gallery-icon"
+              src={assetPath(art + "camera-gallery.svg")}
+            />
+          ) : (
+            <img
+              alt=""
+              className="camera-album-icon"
+              src={assetPath("figma/entry/camera-album.svg")}
+            />
+          )}
+          <span className="camera-side-label">
+            {legacy ? "ギャラリー" : "アルバム"}
+          </span>
         </button>
         <CameraShutter
           disabled={
@@ -820,19 +833,29 @@ export function ReplicaCamera({
         <button
           type="button"
           className="camera-side-button"
-          aria-label="マイページ"
+          aria-label={legacy ? "マイページ" : "せってい"}
           onClick={(event) => {
             if (onSettings) onSettings(event.currentTarget);
             else setMenuOpen(true);
           }}
           disabled={tutorial}
         >
-          <img
-            alt=""
-            className="camera-side-icon"
-            src={assetPath(art + "camera-profile.svg")}
-          />
-          <span className="camera-side-label">マイページ</span>
+          {legacy ? (
+            <img
+              alt=""
+              className="camera-side-icon"
+              src={assetPath(art + "camera-profile.svg")}
+            />
+          ) : (
+            <img
+              alt=""
+              className="camera-album-icon camera-settings-icon"
+              src={assetPath("figma/entry/camera-settings.svg")}
+            />
+          )}
+          <span className="camera-side-label">
+            {legacy ? "マイページ" : "せってい"}
+          </span>
         </button>
       </div>
       {legacy && !sample && cameraUnavailable && message && (

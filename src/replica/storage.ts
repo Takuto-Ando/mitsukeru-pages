@@ -79,9 +79,8 @@ export function loadReplicaRecords(): Promise<ReplicaRecord[]> {
   return inStore(STORE_NAME, "readonly", (gallery) => gallery.getAll());
 }
 
-/** Read completed tasks one record at a time without keeping photo blobs. */
-export async function loadClearedTaskIds(
-  groupId: string,
+async function collectGalleryIds(
+  selectId: (record: ReplicaRecord) => string | undefined,
 ): Promise<Set<string>> {
   const database = await openGallery();
   try {
@@ -92,13 +91,8 @@ export async function loadClearedTaskIds(
       request.onsuccess = () => {
         const cursor = request.result;
         if (!cursor) return;
-        const record: ReplicaRecord = cursor.value;
-        if (
-          record.sketch &&
-          record.taskId &&
-          (!record.groupId || record.groupId === groupId)
-        )
-          ids.add(record.taskId);
+        const id = selectId(cursor.value);
+        if (id) ids.add(id);
         cursor.continue();
       };
       transaction.oncomplete = () => resolve(ids);
@@ -108,6 +102,24 @@ export async function loadClearedTaskIds(
   } finally {
     database.close();
   }
+}
+
+/** Read gallery metadata one record at a time without retaining photos. */
+export function loadClearedTaskIds(groupId: string): Promise<Set<string>> {
+  return collectGalleryIds((record) =>
+    record.sketch && (!record.groupId || record.groupId === groupId)
+      ? record.taskId
+      : undefined,
+  );
+}
+
+export async function loadPhotographedGroupIds(
+  excludeId: string,
+): Promise<Set<string>> {
+  const { albumAnimalId } = await import("./albumRecords");
+  return collectGalleryIds((record) =>
+    record.id !== excludeId && record.photo ? albumAnimalId(record) : undefined,
+  );
 }
 
 export function loadReplicaRecord(

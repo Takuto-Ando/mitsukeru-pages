@@ -3,6 +3,7 @@ import { assetPath } from "../content/artwork";
 import {
   figmaDrawingCard,
   figmaSketchAssets,
+  ibisBeakGuide,
   type AnimalResultMotion,
 } from "../content/sketchPresentation";
 import type { Point, Stroke } from "../types";
@@ -13,6 +14,8 @@ const hoofFrame = { x: 47, y: 188, width: 307.497, height: 348 };
 const flamingoArtwork = { x: -112, y: 142, width: 452, height: 511.55 };
 const flamingoFrame = { x: 47.16, y: 188.069, width: 307.118, height: 347.571 };
 const guineafowlFrame = { x: 46, y: 190, width: 306, height: 346 };
+const ibisFrame = { x: 47.1593, y: 188.069, width: 307.118, height: 347.571 };
+const ibisArtwork = { x: 0, y: 0, width: 402, height: 874 };
 // Fit drawing endpoints (271.03,286.04) and (235.08,354.05) to the
 // matching beak openings in the result frame.
 const beakAngle = 61.52;
@@ -246,6 +249,112 @@ function GuineafowlHide({ ink }: { ink: ReactNode }) {
   );
 }
 
+// Match the two seams of the Figma drawing and result beak guides.
+const ibisBeakDrawRoot = { x: 194.4665, y: 329.033 };
+const ibisBeakResultRoot = { x: 219.2385, y: 289.3245 };
+const ibisBeakAngle = 52.1185;
+const ibisBeakScale = 0.83872;
+const ibisPivot = { x: ibisFrame.x, y: 213 };
+const ibisWorm = { x: -28, y: -28, width: 56, height: 56 };
+
+function ibisBeakTip(strokes: Stroke[], drawingHeight: number): Point {
+  const guide = ibisBeakGuide;
+  const paper = figmaDrawingCard;
+  let tip = { x: 154, y: 504 };
+  let farthest = 0;
+  for (const stroke of strokes) {
+    for (const point of stroke) {
+      const x = paper.x + (point.x * paper.width) / 600;
+      const y = paper.y + (point.y * paper.height) / drawingHeight;
+      if (
+        x < guide[0] ||
+        x > guide[0] + guide[2] ||
+        y < guide[1] ||
+        y > guide[1] + guide[3]
+      )
+        continue;
+      const aligned = transformed(
+        { x, y },
+        ibisBeakDrawRoot,
+        ibisBeakResultRoot,
+        ibisBeakAngle,
+        ibisBeakScale,
+      );
+      if (
+        aligned.y < 450 ||
+        aligned.y > 522 ||
+        aligned.x < 88 ||
+        aligned.x > 300
+      )
+        continue;
+      const distance = Math.hypot(
+        x - ibisBeakDrawRoot.x,
+        y - ibisBeakDrawRoot.y,
+      );
+      if (distance > farthest) {
+        farthest = distance;
+        tip = aligned;
+      }
+    }
+  }
+  return tip;
+}
+
+function IbisDig({
+  ink,
+  strokes,
+  drawingHeight,
+}: {
+  ink: ReactNode;
+  strokes: Stroke[];
+  drawingHeight: number;
+}) {
+  const tip = ibisBeakTip(strokes, drawingHeight);
+  const style = {
+    "--ibis-catch-x": `${tip.x}px`,
+    "--ibis-catch-y": `${tip.y}px`,
+    "--ibis-swallow-x": `${ibisBeakResultRoot.x - tip.x}px`,
+    "--ibis-swallow-y": `${ibisBeakResultRoot.y - tip.y}px`,
+  } as CSSProperties;
+  return (
+    <svg
+      viewBox={stageViewBox(ibisFrame)}
+      preserveAspectRatio="none"
+      overflow="hidden"
+      width="100%"
+      height="100%"
+      style={style}
+    >
+      <OriginalLayer name="ibis-soil" frame={ibisArtwork} />
+      <path
+        className="ibis-closed-soil"
+        d="M47 440H355V536H47Z"
+        fill="#AD8253"
+      />
+      <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
+        <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+      </g>
+      <g transform={`translate(${ibisPivot.x} ${ibisPivot.y})`}>
+        <g className="ibis-dig-pose">
+          <g transform={`translate(${-ibisPivot.x} ${-ibisPivot.y})`}>
+            <g transform={`translate(${tip.x} ${tip.y})`}>
+              <g className="ibis-worm-caught" data-testid="ibis-worm-caught">
+                <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+              </g>
+            </g>
+            <g
+              transform={`translate(${ibisBeakResultRoot.x} ${ibisBeakResultRoot.y}) rotate(${ibisBeakAngle}) scale(${ibisBeakScale}) translate(${-ibisBeakDrawRoot.x} ${-ibisBeakDrawRoot.y})`}
+            >
+              {ink}
+            </g>
+            <OriginalLayer name="ibis-result-bird" frame={ibisArtwork} />
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 export function AnimalSketchMotion({
   kind,
   strokes,
@@ -272,6 +381,8 @@ export function AnimalSketchMotion({
           strokes={strokes}
           drawingHeight={drawingHeight}
         />
+      ) : kind === "ibis-dig" ? (
+        <IbisDig ink={ink} strokes={strokes} drawingHeight={drawingHeight} />
       ) : (
         <GuineafowlHide ink={ink} />
       )}

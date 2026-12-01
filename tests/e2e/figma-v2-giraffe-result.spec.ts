@@ -531,7 +531,8 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
 
   const crop = await resultCard.locator(".comparison-overlay").getAttribute("viewBox");
   await button("写真を撮る").click();
-  await button("ギャラリー").click();
+  await button("アルバム").click();
+  await button("すべての動物").click();
   const entry = button("キリンのスケッチを見る");
   await expect(entry.locator(".replica-sketch-image")).toHaveAttribute("viewBox", crop!);
   await entry.click();
@@ -806,7 +807,8 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
     .locator(".comparison-overlay")
     .getAttribute("viewBox");
   await button("写真を撮る").click();
-  await button("ギャラリー").click();
+  await button("アルバム").click();
+  await button("すべての動物").click();
   const entry = button("キリンのスケッチを見る");
   const thumbnail = entry.locator(".replica-sketch-image");
   await expect(thumbnail).toHaveAttribute("viewBox", viewBox!);

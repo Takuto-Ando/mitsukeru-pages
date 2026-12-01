@@ -344,6 +344,13 @@ for (const task of tasks) {
 
 tasks.push(...kyotoDraftTasks);
 const authoredBirdTasks = {
+  "kyoto-g-eremita": {
+    part: "嘴",
+    question: "細く長い嘴はどのあたりで曲がっていますか？",
+    hints: ["嘴のつけ根を探そう。", "下に曲がる先を観察してみよう。"],
+    form: "長く下に曲がった嘴は、土や泥の中に差し込み、",
+    ecology: "虫や小さな生き物を探すのに役立ちます。",
+  },
   "kyoto-p-chilensis": {
     part: "嘴",
     question: "曲がった嘴はどんな形をしていますか？",

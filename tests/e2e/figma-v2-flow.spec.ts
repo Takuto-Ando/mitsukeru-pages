@@ -228,11 +228,11 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     await button(choice).click();
   }
   await expect(node("43-1681")).toBeVisible();
-  await expect(button("マイページ")).toBeDisabled();
+  await expect(button("せってい")).toBeDisabled();
   await button("シャッター").click();
   await expect(node("43-1745")).toBeVisible();
   await button("シャッター").click();
-  await expect(node("43-1815")).toBeVisible();
+  await expect(node("733-4043")).toBeVisible();
   const photoSize = await page
     .getByRole("img", { name: "見本写真のキリン", exact: true })
     .evaluate(async (element: HTMLImageElement) => {
@@ -249,7 +249,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("撮りなおす").click();
   await expect(node("43-1745")).toBeVisible();
   await button("シャッター").click();
-  await expect(node("43-1815")).toBeVisible();
+  await expect(node("733-4043")).toBeVisible();
   await expectPitsuneFace(button("描いてもらう"), 2, [249, 168, 70, 255]);
   await button("描いてもらう").click();
   await expect(node("52-5335")).toHaveCount(0);
@@ -343,8 +343,8 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("つぎへ").click();
   await expect(node("43-1269")).toBeVisible();
   await expect(node("43-1269").locator(".entry-caption-line")).toHaveText([
-    "チュートリアルはこれでおしまい！",
-    "さあ､動物たちを描きにいこう！",
+    "スケッチは アルバム に保存したよ！",
+    "コンプリートを目指して出発しよう！",
   ]);
   await expect(
     page.getByRole("img", { name: "チュートリアル 5 / 5" }),
@@ -354,7 +354,8 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   ).toBeVisible();
   await button("ありがとう！").click();
   await expect(node("38-1026")).toBeVisible();
-  await button("ギャラリー").click();
+  await button("アルバム").click();
+  await page.getByRole("button", { name: /アフリカの草原/ }).click();
   await expect(node("63-6390")).toBeVisible();
   await button("キリンのスケッチを見る").click();
   const galleryDetail = page.getByRole("dialog");
@@ -365,7 +366,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   ).toHaveCSS("color", "rgb(249, 168, 70)");
   await galleryDetail.getByRole("button", { name: "一覧に戻る" }).click();
   await page.getByRole("tab", { name: "写真", exact: true }).click();
-  await expect(node("66-10991")).toBeVisible();
+  await expect(node("733-3677")).toBeVisible();
   await button("写真を撮る").click();
   await expect(node("38-1026")).toBeVisible();
 });
@@ -390,11 +391,11 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   await button("つづきから").click();
   await expect(node("38-1026")).toBeVisible();
   await button("シャッター").click();
-  await expect(node("66-7655")).toBeVisible();
+  await expect(node("733-3972")).toBeVisible();
   await button("修正").click();
   await expect(node("66-7604")).toBeVisible();
   await button("キリン").click();
-  await expect(node("66-7554")).toBeVisible();
+  await expect(node("733-3887")).toBeVisible();
   await button("描いてもらう").click();
   await expect(node("43-1903")).toBeVisible();
   await expect(node("66-8272")).toBeVisible();
@@ -449,7 +450,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
     ).toHaveCount(0);
   }
   await page.getByRole("button", { name: "つづきから", exact: true }).click();
-  const profile = page.getByRole("button", { name: "マイページ", exact: true });
+  const profile = page.getByRole("button", { name: "せってい", exact: true });
   await profile.click();
   const settings = page.getByRole("dialog", { name: "マイページ" });
   const settingsAction = settings.getByRole("button", { name: "体験に戻る" });

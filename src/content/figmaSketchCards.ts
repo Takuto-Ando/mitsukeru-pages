@@ -41,6 +41,10 @@ const designs: Partial<Record<string, FigmaSketchCard>> = {
     stage: [46, 190, 306, 346, 13.8164],
     title: "ホロホロチョウの模様",
   },
+  "kyoto-g-eremita": {
+    asset: "ibis",
+    stage: [47.1593, 188.069, 307.118, 347.571, 13.929],
+  },
 };
 
 const motionArt: Partial<Record<string, readonly string[]>> = {
@@ -61,6 +65,9 @@ const motionArt: Partial<Record<string, readonly string[]>> = {
     "guineafowl-feet",
     "guineafowl-result",
   ].map(figmaArt),
+  "kyoto-g-eremita": ["ibis-result-bird", "ibis-soil", "ibis-worm"].map(
+    figmaArt,
+  ),
 };
 
 const decodedArt = new Map<string, Promise<boolean>>();

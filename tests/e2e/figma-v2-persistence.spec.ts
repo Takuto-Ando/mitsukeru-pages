@@ -290,7 +290,8 @@ test("旧版のギャラリーと未送信キューを更新してもスケッ�
   });
   await page.goto("./");
   await button(page, "つづきから").click();
-  await button(page, "ギャラリー").click();
+  await button(page, "アルバム").click();
+  await button(page, "すべての動物").click();
   await expect(button(page, "キリンのスケッチを見る")).toBeVisible();
   expect(await storedSketches(page)).toEqual(["v1-sketch"]);
   await expect.poll(() => uploaded).toEqual(["v1-sketch"]);
@@ -323,7 +324,7 @@ test("IndexedDBにアクセスできない間も撮影画面を開けてギャ�
   await page.evaluate(() => sessionStorage.setItem("test:idb-denied", "1"));
   await button(page, "つづきから").click();
   await expect(button(page, "シャッター")).toBeVisible();
-  await button(page, "ギャラリー").click();
+  await button(page, "アルバム").click();
   await expect(page.getByText("ギャラリーを開けませんでした。")).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("test:idb-denied"));
   await button(page, "もう一度試す").click();

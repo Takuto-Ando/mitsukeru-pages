@@ -10,6 +10,7 @@ const taskLevels: Partial<Record<string, Difficulty>> = {
   "lemur-tail": 3,
   "meerkat-claws": 3,
   "kyoto-p-chilensis": 2,
+  "kyoto-g-eremita": 2,
 };
 
 export function difficultyForTask(

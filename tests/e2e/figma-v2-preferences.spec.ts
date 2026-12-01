@@ -73,7 +73,7 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
 
   await page.reload();
   await button("つづきから").click();
-  await button("マイページ").click();
+  await button("せってい").click();
   const profile = page.getByRole("dialog", { name: "マイページ" });
   await expect(
     profile.locator(".observation-preferences .lucide-book-open-text"),
@@ -95,7 +95,7 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
 
   await page.reload();
   await button("つづきから").click();
-  await button("マイページ").click();
+  await button("せってい").click();
   await expect(button("端末に保存 OFF")).toBeVisible();
   await profile.getByRole("button", { name: "設定を閉じる" }).click();
   await button("シャッター").click();

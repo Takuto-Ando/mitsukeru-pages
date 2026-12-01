@@ -86,13 +86,11 @@ test("シャッターを連打しても写真は1件だけ保存される", asyn
     element.click();
   });
   await expect(
-    page.getByRole("heading", {
-      name: "写真をギャラリーに保存しました。",
-    }),
+    page
+      .locator(".replica-album-toast")
+      .filter({ hasText: "写真をアルバムに保存したよ！" }),
   ).toBeVisible();
-  await expect
-    .poll(async () => (await savedObservations(page)).length)
-    .toBe(1);
+  await expect.poll(async () => (await savedObservations(page)).length).toBe(1);
 });
 
 test("候補を繰り返し選び直しても記録は1件で最後の選択が残る", async ({
@@ -102,9 +100,9 @@ test("候補を繰り返し選び直しても記録は1件で最後の選択が�
   await openCamera(page);
   await button(page, "シャッター").click();
   await expect(
-    page.getByRole("heading", {
-      name: "写真をギャラリーに保存しました。",
-    }),
+    page
+      .locator(".replica-album-toast")
+      .filter({ hasText: "写真をアルバムに保存したよ！" }),
   ).toBeVisible();
   for (const name of ["キリン", "カバ", "キリン"]) {
     await button(page, "修正").click();
@@ -116,4 +114,38 @@ test("候補を繰り返し選び直しても記録は1件で最後の選択が�
       return rows.map((row) => row.groupId);
     })
     .toEqual(["giraffe"]);
+});
+
+test("認識未確定や同じ動物の追加撮影でエリア達成数を重複させない", async ({
+  page,
+}) => {
+  await useTestCamera(page);
+  await openCamera(page);
+  const meter = page.getByRole("progressbar");
+  const pickGiraffe = async () => {
+    await button(page, "修正").click();
+    await button(page, "キリン").click();
+    await expect(meter).toHaveAttribute("aria-valuemax", "8");
+    await expect(meter).toHaveAttribute("aria-valuenow", "1");
+  };
+
+  await button(page, "シャッター").click();
+  await expect(meter).toHaveAttribute("aria-valuenow", "0");
+  await pickGiraffe();
+  await expect(meter.locator("span")).toHaveAttribute("data-grow", "true");
+  await expect
+    .poll(async () => (await savedObservations(page))[0]?.groupId)
+    .toBe("giraffe");
+
+  await button(page, "撮りなおす").click();
+  await button(page, "シャッター").click();
+  await expect(meter).toHaveAttribute("aria-valuemax", "30");
+  await expect(meter).toHaveAttribute("aria-valuenow", "1");
+  await pickGiraffe();
+  await expect(meter.locator("[data-grow]")).toHaveCount(0);
+  await expect
+    .poll(async () =>
+      (await savedObservations(page)).map(({ groupId }) => groupId),
+    )
+    .toEqual(["giraffe", "giraffe"]);
 });

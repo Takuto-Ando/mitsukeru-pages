@@ -5,6 +5,15 @@
   opacity: 0;
 }
 
+.ibis-worm-emerging,
+.ibis-worm-caught {
+  opacity: 0;
+}
+
+.ibis-dig-pose {
+  transform: rotate(-8deg) scaleY(0.82);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .hoof-stride {
     animation: hoof-stride 0.54s ease-in-out 7;
@@ -35,6 +44,18 @@
   }
   .guineafowl-breath {
     animation: guineafowl-breath 1.45s ease-in-out 3;
+  }
+  .ibis-dig-pose {
+    animation: ibis-dig-pose 5.4s ease-in-out both;
+  }
+  .ibis-closed-soil {
+    animation: ibis-open-soil 5.4s ease-in-out both;
+  }
+  .ibis-worm-emerging {
+    animation: ibis-worm-emerging 5.4s ease-in-out both;
+  }
+  .ibis-worm-caught {
+    animation: ibis-worm-caught 5.4s linear both;
   }
 
   @keyframes hoof-stride {
@@ -172,6 +193,92 @@
     }
     45% {
       transform: scaleY(1.023);
+    }
+  }
+
+  @keyframes ibis-dig-pose {
+    0%,
+    10% {
+      transform: rotate(-8deg) scaleY(0.82);
+    }
+    26% {
+      transform: none;
+    }
+    34% {
+      transform: rotate(-4deg) scaleY(0.94);
+    }
+    44%,
+    57% {
+      transform: none;
+    }
+    73% {
+      transform: rotate(-10deg) scaleY(0.79);
+    }
+    82% {
+      transform: rotate(-4deg) scaleY(0.87);
+    }
+    91%,
+    100% {
+      transform: rotate(-8deg) scaleY(0.82);
+    }
+  }
+
+  @keyframes ibis-open-soil {
+    0%,
+    25% {
+      opacity: 1;
+    }
+    48%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ibis-worm-emerging {
+    0%,
+    44% {
+      opacity: 0;
+      transform: translate(160px, 520px) rotate(15deg);
+    }
+    47% {
+      opacity: 1;
+      transform: translate(160px, 510px) rotate(-16deg);
+    }
+    51% {
+      transform: translate(167px, 502px) rotate(8deg);
+    }
+    57% {
+      opacity: 1;
+      transform: translate(var(--ibis-catch-x), var(--ibis-catch-y));
+    }
+    57.01%,
+    100% {
+      opacity: 0;
+      transform: translate(var(--ibis-catch-x), var(--ibis-catch-y));
+    }
+  }
+
+  @keyframes ibis-worm-caught {
+    0%,
+    57% {
+      opacity: 0;
+      transform: none;
+    }
+    57.01%,
+    73% {
+      opacity: 1;
+      transform: none;
+    }
+    79% {
+      opacity: 1;
+      transform: translate(var(--ibis-swallow-x), var(--ibis-swallow-y))
+        scale(0.45);
+    }
+    84%,
+    100% {
+      opacity: 0;
+      transform: translate(var(--ibis-swallow-x), var(--ibis-swallow-y))
+        scale(0.16);
     }
   }
 }

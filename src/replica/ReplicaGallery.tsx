@@ -6,9 +6,22 @@ import {
 } from "../content/zooAnimalSummaries";
 import type { Stroke, StrokeStyle } from "../types";
 import { Furi } from "../furigana/Furigana";
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Share } from "lucide-react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { ChevronLeft, ChevronRight, Settings, Share } from "lucide-react";
 import { assetPath } from "../content/artwork";
+import { adoptedAnimalById } from "../content/adoptedAnimals";
 import { taskById } from "../content/tasks";
 import { challengeTitle } from "../content/challengeTitle";
 import { groups } from "../content/groups";
@@ -17,13 +30,24 @@ import {
   sketchPresentationFor,
 } from "../content/sketchPresentation";
 import { applyStyles } from "../drawing/styles";
-import { figmaSketchCard, figmaSketchCardStyle } from "../content/figmaSketchCards";
+import {
+  figmaSketchCard,
+  figmaSketchCardStyle,
+} from "../content/figmaSketchCards";
 import { designCardViewport, type SceneViewport } from "../drawing/viewport";
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
 import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
 import { galleryPhotoLocation } from "./storage";
+import { albumAnimalId, albumTiles } from "./albumRecords";
+import {
+  albumSilhouetteForAnimal,
+  allAreaAnimalIds,
+  areaForAnimal,
+  distinctAnimals,
+  zooAreas,
+} from "../content/zooAreas";
 import { downloadBlob } from "../notebook/download";
 import "../styles/design3-gallery.css";
 import "./replica-gallery.css";
@@ -48,6 +72,158 @@ export interface ReplicaRecord {
 
 type GalleryTab = "sketch" | "photo";
 const tabs = { sketch: "スケッチ", photo: "写真" } as const;
+const allLabel = "すべての動物";
+
+function AlbumOverview({
+  observed,
+  openArea,
+  listRef,
+}: {
+  observed: ReadonlySet<string>;
+  openArea: (id: string) => void;
+  listRef: Ref<HTMLUListElement>;
+}) {
+  const descriptionId = useId();
+  const sections = [
+    { id: "all", number: "00", name: allLabel, animalIds: allAreaAnimalIds },
+    ...zooAreas,
+  ];
+  return (
+    <ul className="album-overview" ref={listRef}>
+      {sections.map(({ id, number, name, animalIds }, index) => {
+        const count = animalIds.filter((animalId) =>
+          observed.has(animalId),
+        ).length;
+        const remaining = animalIds.length - count;
+        return (
+          <li
+            key={id}
+            style={{ "--album-delay": `${index * 65}ms` } as CSSProperties}
+          >
+            <button
+              type="button"
+              className="album-area-button"
+              data-album-area={id}
+              aria-label={name}
+              aria-describedby={`${descriptionId}-${id}`}
+              onClick={() => openArea(id)}
+            >
+              <strong>
+                <span>{String(number).padStart(2, "0")}</span>{" "}
+                <Furi text={name} />
+              </strong>
+              <span className="album-overview-meter" aria-hidden="true">
+                <span
+                  style={
+                    {
+                      "--album-meter-value": count / animalIds.length,
+                    } as CSSProperties
+                  }
+                />
+              </span>
+              <span
+                className="album-overview-meta"
+                id={`${descriptionId}-${id}`}
+              >
+                <Furi text={`描いた数：${count}/${animalIds.length}`} />
+                <Furi
+                  text={
+                    remaining
+                      ? `コンプリートまで${remaining}種類！`
+                      : "コンプリート！"
+                  }
+                />
+              </span>
+              <ChevronRight aria-hidden="true" size={22} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function AlbumSilhouette({ animalId }: { animalId: string }) {
+  const [failed, setFailed] = useState(false);
+  const name = adoptedAnimalById.get(animalId)?.name;
+  const silhouette = albumSilhouetteForAnimal(animalId);
+  return (
+    <div className="gallery-slot album-silhouette" data-animal-id={animalId}>
+      <span className="sr-only">
+        {name ? `${name}はまだありません` : "未獲得"}
+      </span>
+      {silhouette && !failed && (
+        <img
+          src={assetPath(silhouette)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AlbumCardMotion({
+  children,
+  enabled,
+}: {
+  children: ReactNode;
+  enabled: boolean;
+}) {
+  const touching = useRef<{ id: number; bounds: DOMRect } | undefined>(
+    undefined,
+  );
+  if (!enabled) return children;
+
+  function tilt(event: PointerEvent<HTMLDivElement>, bounds: DOMRect) {
+    if (!bounds.width || !bounds.height) return;
+    const offset = (position: number) => Math.max(-1, Math.min(1, position));
+    const x = offset((2 * (event.clientX - bounds.left)) / bounds.width - 1);
+    const y = offset((2 * (event.clientY - bounds.top)) / bounds.height - 1);
+    event.currentTarget.style.setProperty("--album-card-x", `${-y * 8}deg`);
+    event.currentTarget.style.setProperty("--album-card-y", `${x * 8}deg`);
+  }
+
+  function reset(event: PointerEvent<HTMLDivElement>) {
+    if (touching.current?.id !== event.pointerId) return;
+    touching.current = undefined;
+    event.currentTarget.style.removeProperty("--album-card-x");
+    event.currentTarget.style.removeProperty("--album-card-y");
+  }
+
+  return (
+    <div className="album-card-origin">
+      <div className="album-card-turn">
+        <div
+          className="album-card-tilt"
+          onPointerDown={(event) => {
+            if (
+              event.button !== 0 ||
+              !event.isPrimary ||
+              !window.matchMedia("(prefers-reduced-motion: no-preference)")
+                .matches
+            )
+              return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            touching.current = { id: event.pointerId, bounds };
+            tilt(event, bounds);
+          }}
+          onPointerMove={(event) => {
+            if (touching.current?.id === event.pointerId)
+              tilt(event, touching.current.bounds);
+          }}
+          onPointerUp={reset}
+          onPointerCancel={reset}
+          onPointerLeave={reset}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 type PreparedShare = {
   entry: ReplicaRecord;
@@ -322,6 +498,10 @@ function EntryCard({
   const summary =
     entrySummary(entry, tab, legacy) ??
     (tab === "sketch" ? entry.description : entry.photoDescription);
+  const animalId = albumAnimalId(entry);
+  const location = legacy
+    ? entry.photoLocation || galleryPhotoLocation
+    : animalId && areaForAnimal(animalId)?.name;
   if (tab === "sketch") {
     const regionCount = entry.taskId
       ? (taskById[entry.taskId]?.scene.regions.length ?? 1)
@@ -333,13 +513,19 @@ function EntryCard({
             <DifficultyPill regionCount={regionCount} />
           </div>
         )}
-        <div className="gallery-detail-scroll" data-card-turn={turn} tabIndex={-1}>
-          <SketchReplay
-            key={entry.id}
-            entry={entry}
-            summary={summary}
-            legacy={legacy}
-          />
+        <div
+          className="gallery-detail-scroll"
+          data-card-turn={turn}
+          tabIndex={-1}
+        >
+          <AlbumCardMotion enabled={!legacy}>
+            <SketchReplay
+              key={entry.id}
+              entry={entry}
+              summary={summary}
+              legacy={legacy}
+            />
+          </AlbumCardMotion>
         </div>
       </>
     );
@@ -351,45 +537,51 @@ function EntryCard({
       data-card-turn={turn}
       tabIndex={-1}
     >
-      <article className="replica-gallery-photo-card">
-        <img
-          className="replica-gallery-photo-preview"
-          src={entry.photo}
-          alt={entry.samplePhoto ? "見本写真" : "撮影した写真"}
-        />
-        <div className="replica-gallery-photo-metadata">
-          <h2>{entry.animalName ?? "動物"}</h2>
-          <div>
-            <p>
-              <img
-                src={assetPath(
-                  "illustrations/pdf-design/camera-review-date.svg",
-                )}
-                alt=""
-              />
-              <time dateTime={entry.createdAt}>
-                {new Date(entry.createdAt).toLocaleDateString("ja-JP")}
-              </time>
-            </p>
-            <p>
-              <img
-                src={assetPath(
-                  "illustrations/pdf-design/camera-review-location.svg",
-                )}
-                alt=""
-              />
-              {entry.photoLocation || galleryPhotoLocation}
-            </p>
-          </div>
-        </div>
-        {summary && (
-          <ZooCardSummary
-            className="replica-gallery-photo-fact"
-            text={summary}
-            fitLines={!legacy}
+      <AlbumCardMotion enabled={!legacy}>
+        <article className="replica-gallery-photo-card">
+          <img
+            className="replica-gallery-photo-preview"
+            src={entry.photo}
+            alt={entry.samplePhoto ? "見本写真" : "撮影した写真"}
           />
-        )}
-      </article>
+          <div className="replica-gallery-photo-metadata">
+            <h2>
+              <Furi text={entry.animalName ?? "動物"} />
+            </h2>
+            <div>
+              <p>
+                <img
+                  src={assetPath(
+                    "illustrations/pdf-design/camera-review-date.svg",
+                  )}
+                  alt=""
+                />
+                <time dateTime={entry.createdAt}>
+                  {new Date(entry.createdAt).toLocaleDateString("ja-JP")}
+                </time>
+              </p>
+              {location && (
+                <p>
+                  <img
+                    src={assetPath(
+                      "illustrations/pdf-design/camera-review-location.svg",
+                    )}
+                    alt=""
+                  />
+                  <Furi text={location} />
+                </p>
+              )}
+            </div>
+          </div>
+          {summary && (
+            <ZooCardSummary
+              className="replica-gallery-photo-fact"
+              text={summary}
+              fitLines={!legacy}
+            />
+          )}
+        </article>
+      </AlbumCardMotion>
     </div>
   );
 }
@@ -414,7 +606,11 @@ export function ReplicaGallery({
   const panel = useRef<HTMLDivElement>(null);
   const sketchTab = useRef<HTMLButtonElement>(null);
   const photoTab = useRef<HTMLButtonElement>(null);
+  const albumHeader = useRef<HTMLHeadingElement>(null);
+  const overviewList = useRef<HTMLUListElement>(null);
+  const overviewScroll = useRef(0);
   const [tab, setTab] = useState<GalleryTab>("sketch");
+  const [areaId, setAreaId] = useState<string>();
   const [turn, setTurn] = useState<"grid" | "detail">();
   const [selected, setSelected] = useState<string>();
   const [sharing, setSharing] = useState(false);
@@ -423,8 +619,36 @@ export function ReplicaGallery({
   const [shareError, setShareError] = useState(false);
   const sharingCard = useRef(false);
   const outgoingTurn = useRef<Animation | undefined>(undefined);
+  const incomingCard = useRef<Animation | undefined>(undefined);
   const pressedBackdrop = useRef(false);
   const selectedButton = useRef<HTMLButtonElement | null>(null);
+  const openingBounds = useRef<DOMRect | undefined>(undefined);
+  const swipeStart = useRef<{ id: number; x: number; y: number } | undefined>(
+    undefined,
+  );
+  const suppressSwipeClick = useRef(false);
+  const lastArea = useRef<string | undefined>(undefined);
+  const changingArea = useRef(false);
+  const showAlbumOverview = !legacy && areaId === undefined;
+  const area = zooAreas.find(({ id }) => id === areaId);
+  const animalIds = area?.animalIds ?? allAreaAnimalIds;
+  const observed = useMemo(
+    () =>
+      distinctAnimals(
+        records.filter((entry) => entry.sketch).map(albumAnimalId),
+      ),
+    [records],
+  );
+  const areaCount = area
+    ? animalIds.filter((animalId) => observed.has(animalId)).length
+    : observed.size;
+  const tiles = useMemo(
+    () =>
+      areaId === undefined
+        ? []
+        : albumTiles(records, animalIds, tab, areaId === "all"),
+    [animalIds, areaId, records, tab],
+  );
   const filterKey = legacy ? tab : "sketch";
   const entries = useMemo(
     () =>
@@ -433,7 +657,7 @@ export function ReplicaGallery({
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [filterKey, records],
   );
-  const activeEntry = entries.find(
+  const activeEntry = (legacy ? entries : records).find(
     (entry) => entry.id === selected && !!entry[tab],
   );
   const oppositeTab = tab === "sketch" ? "photo" : "sketch";
@@ -468,7 +692,21 @@ export function ReplicaGallery({
       .querySelectorAll(".collection-card:not([data-photo-sparkle])")
       .forEach((card) => observer.observe(card));
     return () => observer.disconnect();
-  }, [legacy, records, tab]);
+  }, [areaId, legacy, records, tab]);
+
+  useLayoutEffect(() => {
+    if (!changingArea.current) return;
+    changingArea.current = false;
+    if (areaId === undefined) {
+      const overview = overviewList.current;
+      if (overview) overview.scrollTop = overviewScroll.current;
+      const buttons =
+        overview?.querySelectorAll<HTMLButtonElement>("[data-album-area]");
+      Array.from(buttons ?? [])
+        .find((button) => button.dataset.albumArea === lastArea.current)
+        ?.focus({ preventScroll: true });
+    } else albumHeader.current?.focus({ preventScroll: true });
+  }, [areaId]);
 
   useEffect(() => {
     const modal = dialog.current;
@@ -477,10 +715,56 @@ export function ReplicaGallery({
       modal.querySelector<HTMLElement>(".gallery-detail-scroll")?.focus({
         preventScroll: true,
       });
+      const origin = openingBounds.current;
+      const card = modal.querySelector<HTMLElement>(".album-card-origin");
+      if (
+        origin &&
+        card?.animate &&
+        window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+      ) {
+        const arriving = card.getBoundingClientRect();
+        if (arriving.width > 0 && arriving.height > 0) {
+          const dx =
+            origin.left +
+            origin.width / 2 -
+            (arriving.left + arriving.width / 2);
+          const dy =
+            origin.top +
+            origin.height / 2 -
+            (arriving.top + arriving.height / 2);
+          const scaleX = origin.width / arriving.width;
+          const scaleY = origin.height / arriving.height;
+          modal.setAttribute("data-album-entering", "");
+          const animation = card.animate(
+            [
+              {
+                opacity: 0.8,
+                transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+              },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 385, easing: "cubic-bezier(0.19, 0.78, 0.31, 1)" },
+          );
+          incomingCard.current = animation;
+          void animation.finished
+            .catch(() => {})
+            .then(() => {
+              if (incomingCard.current !== animation) return;
+              incomingCard.current = undefined;
+              modal.removeAttribute("data-album-entering");
+            });
+        }
+      }
     }
   }, [activeEntry]);
 
-  useEffect(() => () => outgoingTurn.current?.cancel(), []);
+  useEffect(
+    () => () => {
+      outgoingTurn.current?.cancel();
+      incomingCard.current?.cancel();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!deviceSaveEnabled || legacy || !activeEntry) {
@@ -511,32 +795,48 @@ export function ReplicaGallery({
       setTurn(activeEntry ? "detail" : "grid");
       setTab(next);
     };
-    const face = activeEntry && dialog.current?.querySelector(
-      ".gallery-detail-scroll > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card)",
-    );
-    if (!face || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    const face =
+      activeEntry &&
+      dialog.current?.querySelector(
+        ".gallery-detail-scroll .album-card-turn, .gallery-detail-scroll > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card)",
+      );
+    if (
+      !face ||
+      !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+    ) {
       showNext();
       return;
     }
     const from = getComputedStyle(face).transform;
     const angle = next === "photo" ? 88 : -88;
     const animation = face.animate(
-      [{ transform: from }, { transform: `perspective(760px) rotateY(${angle}deg) scale(0.94)` }],
+      [
+        { transform: from },
+        { transform: `perspective(760px) rotateY(${angle}deg) scale(0.94)` },
+      ],
       { duration: 150, easing: "ease-in", fill: "forwards" },
     );
     outgoingTurn.current = animation;
-    void animation.finished.then(() => {
-      outgoingTurn.current = undefined;
-      showNext();
-    }, () => {
-      if (outgoingTurn.current === animation) outgoingTurn.current = undefined;
-    });
+    void animation.finished.then(
+      () => {
+        outgoingTurn.current = undefined;
+        showNext();
+      },
+      () => {
+        if (outgoingTurn.current === animation)
+          outgoingTurn.current = undefined;
+      },
+    );
   }
 
   function closeDetail() {
     pressedBackdrop.current = false;
     outgoingTurn.current?.cancel();
     outgoingTurn.current = undefined;
+    incomingCard.current?.cancel();
+    incomingCard.current = undefined;
+    openingBounds.current = undefined;
+    dialog.current?.removeAttribute("data-album-entering");
     dialog.current?.close();
     setSelected(undefined);
     if (turn === "detail") setTurn(undefined);
@@ -550,9 +850,42 @@ export function ReplicaGallery({
   }
 
   function isBackdrop(target: EventTarget) {
-    return target instanceof Element && !target.closest(
-      ".sketch-comparison-card, .replica-gallery-photo-card, button, [role=alert]",
+    return (
+      target instanceof Element &&
+      !target.closest(
+        ".sketch-comparison-card, .replica-gallery-photo-card, button, [role=alert]",
+      )
     );
+  }
+
+  function openArea(next: string) {
+    overviewScroll.current = overviewList.current?.scrollTop ?? 0;
+    lastArea.current = next;
+    changingArea.current = true;
+    setTab("sketch");
+    setTurn(undefined);
+    setAreaId(next);
+  }
+
+  function goBack() {
+    if (!legacy && areaId !== undefined) {
+      changingArea.current = true;
+      setAreaId(undefined);
+      setTurn(undefined);
+      return;
+    }
+    onBack();
+  }
+
+  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = undefined;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) <= 1.35 * Math.abs(dy)) return;
+    suppressSwipeClick.current = true;
+    switchTab(dx < 0 ? "photo" : "sketch");
   }
 
   async function shareCard() {
@@ -586,11 +919,68 @@ export function ReplicaGallery({
     }
   }
 
+  function recordTile(entry: ReplicaRecord, animalId?: string) {
+    return (
+      <article
+        className="collection-card"
+        data-photo-sparkle={
+          legacy && tab === "photo" && entry.animalName === "キリン"
+            ? true
+            : undefined
+        }
+        key={entry.id}
+        data-record-id={entry.id}
+        data-animal-id={animalId}
+      >
+        <button
+          className="collection-open"
+          type="button"
+          onClick={(event) => {
+            selectedButton.current = event.currentTarget;
+            openingBounds.current = event.currentTarget.getBoundingClientRect();
+            setShareError(false);
+            setSelected(entry.id);
+          }}
+          aria-label={`${entry.animalName ?? "動物"}の${tabs[tab]}を見る`}
+        >
+          {tab === "sketch" ? (
+            <Sketch entry={entry} paperFilterId={paperFilterId} />
+          ) : (
+            <img
+              className="replica-photo-tile"
+              data-sample={entry.samplePhoto || undefined}
+              src={entry.photo}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+        </button>
+      </article>
+    );
+  }
+
   return (
     <section
       className="drawing-collection gallery-screen replica-gallery"
       data-tab={tab}
-      data-figma-node={tab === "photo" ? "66-10991" : "63-6390"}
+      data-album-view={
+        legacy ? undefined : showAlbumOverview ? "overview" : "collection"
+      }
+      data-album-area-id={areaId}
+      data-figma-node={
+        legacy
+          ? tab === "photo"
+            ? "66-10991"
+            : "63-6390"
+          : showAlbumOverview
+            ? "732-2997"
+            : areaId === "all"
+              ? "733-3472"
+              : tab === "photo"
+                ? "733-3677"
+                : "63-6390"
+      }
       aria-labelledby={id}
     >
       {paperFilterId && <SketchPaperFilter id={paperFilterId} />}
@@ -598,133 +988,147 @@ export function ReplicaGallery({
         <button
           className="replica-gallery-back"
           type="button"
-          onClick={onBack}
-          aria-label="体験に戻る"
+          onClick={goBack}
+          aria-label={
+            areaId === undefined ? "体験に戻る" : "マイアルバムに戻る"
+          }
         >
-          <ChevronLeft aria-hidden="true" size={29} />
+          <ChevronLeft aria-hidden="true" size={legacy ? 29 : 39} />
         </button>
-        <h1 id={id}>マイギャラリー</h1>
-        {onSettings && (
+        <h1 ref={albumHeader} tabIndex={-1} id={id}>
+          {legacy ? (
+            "マイギャラリー"
+          ) : (
+            <Furi
+              text={
+                showAlbumOverview ? "マイアルバム" : (area?.name ?? allLabel)
+              }
+            />
+          )}
+        </h1>
+        {!legacy && !showAlbumOverview && (
+          <span
+            className="album-count"
+            aria-label={`描いた動物の種類 ${areaCount}/${animalIds.length}`}
+          >
+            {areaCount}/{animalIds.length}
+          </span>
+        )}
+        {onSettings && (legacy || showAlbumOverview) && (
           <button
             type="button"
             className="replica-gallery-settings"
-            aria-label="マイページ"
+            aria-label={legacy ? "マイページ" : "せってい"}
             onClick={(event) => onSettings(event.currentTarget)}
           >
-            <span
-              aria-hidden="true"
-              style={{
-                maskImage: `url("${assetPath("illustrations/pdf-design/camera-profile.svg")}")`,
-                WebkitMaskImage: `url("${assetPath("illustrations/pdf-design/camera-profile.svg")}")`,
-              }}
-            />
+            <Settings aria-hidden="true" size={30} />
           </button>
         )}
       </header>
-      <div className="gallery-sheet">
-        <div
-          className="gallery-tabs"
-          role="tablist"
-          aria-label="ギャラリーの表示"
-          onKeyDown={(event) => {
-            const other = tab === "sketch" ? "photo" : "sketch";
-            const choices = {
-              Home: "sketch",
-              End: "photo",
-              ArrowLeft: other,
-              ArrowRight: other,
-            } as const;
-            const next = choices[event.key as keyof typeof choices];
-            if (!next) return;
-            event.preventDefault();
-            switchTab(next);
-            (next === "sketch" ? sketchTab : photoTab).current?.focus();
-          }}
-        >
-          {(["sketch", "photo"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              ref={item === "sketch" ? sketchTab : photoTab}
-              id={`${id}-${item}-tab`}
-              role="tab"
-              aria-controls={`${id}-${item}-panel`}
-              aria-selected={tab === item}
-              aria-label={tabs[item]}
-              tabIndex={tab === item ? 0 : -1}
-              onClick={() => switchTab(item)}
-            >
-              <Mark name={item} />
-              <span
-                className={`replica-gallery-tab-label replica-gallery-tab-label--${item}`}
+      {showAlbumOverview ? (
+        <AlbumOverview
+          observed={observed}
+          openArea={openArea}
+          listRef={overviewList}
+        />
+      ) : (
+        <div className="gallery-sheet" key={areaId}>
+          <div
+            className="gallery-tabs"
+            role="tablist"
+            aria-label={legacy ? "ギャラリーの表示" : "アルバムの表示"}
+            data-active-tab={tab}
+            onKeyDown={(event) => {
+              const other = tab === "sketch" ? "photo" : "sketch";
+              const choices = {
+                Home: "sketch",
+                End: "photo",
+                ArrowLeft: other,
+                ArrowRight: other,
+              } as const;
+              const next = choices[event.key as keyof typeof choices];
+              if (!next) return;
+              event.preventDefault();
+              switchTab(next);
+              (next === "sketch" ? sketchTab : photoTab).current?.focus();
+            }}
+          >
+            {(["sketch", "photo"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                ref={item === "sketch" ? sketchTab : photoTab}
+                id={`${id}-${item}-tab`}
+                role="tab"
+                aria-controls={`${id}-${item}-panel`}
+                aria-selected={tab === item}
+                aria-label={tabs[item]}
+                tabIndex={tab === item ? 0 : -1}
+                onClick={() => switchTab(item)}
               >
-                <Furi text={tabs[item]} label={false} />
-              </span>
-            </button>
-          ))}
-        </div>
-        <div
-          className="replica-gallery-panel"
-          ref={panel}
-          id={`${id}-${tab}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${tab}-tab`}
-        >
-          <div className="collection-grid" key={tab} data-card-turn={turn === "grid" && !legacy ? tab : undefined}>
-            {entries.map((entry) =>
-              entry[tab] ? (
-                <article
-                  className="collection-card"
-                  data-photo-sparkle={
-                    legacy && tab === "photo" && entry.animalName === "キリン"
-                      ? true
-                      : undefined
-                  }
-                  key={entry.id}
-                  data-record-id={entry.id}
+                <Mark name={item} />
+                <span
+                  className={`replica-gallery-tab-label replica-gallery-tab-label--${item}`}
                 >
-                  <button
-                    className="collection-open"
-                    type="button"
-                    onClick={(event) => {
-                      selectedButton.current = event.currentTarget;
-                      setShareError(false);
-                      setSelected(entry.id);
-                    }}
-                    aria-label={`${entry.animalName ?? "動物"}の${tabs[tab]}を見る`}
-                  >
-                    {tab === "sketch" ? (
-                      <Sketch entry={entry} paperFilterId={paperFilterId} />
-                    ) : (
-                      <img
-                        className="replica-photo-tile"
-                        data-sample={entry.samplePhoto || undefined}
-                        src={entry.photo}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    )}
-                  </button>
-                </article>
-              ) : (
-                <div
-                  className="gallery-slot"
-                  data-record-id={entry.id}
-                  aria-hidden="true"
-                  key={entry.id}
-                />
-              ),
-            )}
-            {Array.from({ length: Math.max(0, 6 - entries.length) }, (_, i) => (
-              <div className="gallery-slot" aria-hidden="true" key={i} />
+                  <Furi text={tabs[item]} label={false} />
+                </span>
+              </button>
             ))}
           </div>
-          {!entries.some((entry) => entry[tab]) && (
-            <p className="sr-only">{tabs[tab]}はまだありません。</p>
-          )}
+          <div
+            className="replica-gallery-panel"
+            ref={panel}
+            id={`${id}-${tab}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${id}-${tab}-tab`}
+            onPointerDown={(event) => {
+              suppressSwipeClick.current = false;
+              if (!legacy && event.isPrimary && event.pointerType === "touch")
+                swipeStart.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                };
+            }}
+            onPointerUp={legacy ? undefined : finishSwipe}
+            onPointerCancel={() => {
+              swipeStart.current = undefined;
+            }}
+            onClickCapture={(event) => {
+              if (event.detail === 0 || !suppressSwipeClick.current) return;
+              suppressSwipeClick.current = false;
+              event.stopPropagation();
+              event.preventDefault();
+            }}
+          >
+            <div
+              className="collection-grid"
+              key={tab}
+              data-card-turn={turn === "grid" && !legacy ? tab : undefined}
+            >
+              {legacy
+                ? entries.map((entry) => recordTile(entry))
+                : tiles.map(({ animalId, entry }) =>
+                    entry
+                      ? recordTile(entry, animalId)
+                      : animalId && (
+                          <AlbumSilhouette key={animalId} animalId={animalId} />
+                        ),
+                  )}
+              {legacy &&
+                Array.from(
+                  { length: Math.max(0, 6 - entries.length) },
+                  (_, i) => (
+                    <div className="gallery-slot" aria-hidden="true" key={i} />
+                  ),
+                )}
+            </div>
+            {(legacy ? !entries.length : !tiles.some(({ entry }) => entry)) && (
+              <p className="sr-only">{tabs[tab]}はまだありません。</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       <button
         type="button"
         className="gallery-camera"
@@ -738,13 +1142,17 @@ export function ReplicaGallery({
         <dialog
           ref={dialog}
           className={`gallery-detail replica-gallery-detail replica-gallery-detail--${tab}`}
+          data-figma-node={
+            legacy ? undefined : tab === "photo" ? "695-2285" : "75-13756"
+          }
           aria-label={`${activeEntry.animalName ?? "動物"}の${tabs[tab]}`}
           onCancel={(event) => {
             event.preventDefault();
             closeDetail();
           }}
           onPointerDown={(event) => {
-            pressedBackdrop.current = event.button === 0 && isBackdrop(event.target);
+            pressedBackdrop.current =
+              event.button === 0 && isBackdrop(event.target);
           }}
           onClick={(event) => {
             const dismiss = pressedBackdrop.current && isBackdrop(event.target);
@@ -762,6 +1170,17 @@ export function ReplicaGallery({
           </button>
           {!legacy && (
             <div className="gallery-card-controls">
+              {deviceSaveEnabled && (
+                <button
+                  className="gallery-card-save"
+                  type="button"
+                  disabled={sharing || !share}
+                  aria-label="保存"
+                  onClick={() => void shareCard()}
+                >
+                  <Share aria-hidden="true" size={24} />
+                </button>
+              )}
               <button
                 className="gallery-card-switch"
                 type="button"
@@ -777,21 +1196,15 @@ export function ReplicaGallery({
                   <Furi label={false} text={switchLabel} />
                 </span>
               </button>
-              {deviceSaveEnabled && (
-                <button
-                  className="gallery-card-save"
-                  type="button"
-                  disabled={sharing || !share}
-                  aria-label="保存"
-                  onClick={() => void shareCard()}
-                >
-                  <Share aria-hidden="true" size={24} />
-                </button>
-              )}
               {shareError && <p role="alert">カードを保存できませんでした。</p>}
             </div>
           )}
-          <EntryCard entry={activeEntry} tab={tab} legacy={legacy} turn={turn === "detail" ? tab : undefined} />
+          <EntryCard
+            entry={activeEntry}
+            tab={tab}
+            legacy={legacy}
+            turn={turn === "detail" ? tab : undefined}
+          />
         </dialog>
       )}
     </section>

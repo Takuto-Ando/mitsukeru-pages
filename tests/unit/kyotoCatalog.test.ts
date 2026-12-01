@@ -58,18 +58,21 @@ test("新規観察は指定の30組のみ選択でき、全組の課題と識別
   });
 });
 
-test("京都の78課題のうち仮課題76件は固有のSVGで比較し、鳥の2件はFigmaの原画を使う", () => {
+test("京都の78課題のうち仮課題75件は固有のSVGで比較し、鳥の3件はFigmaの原画を使う", () => {
   expect(kyotoDrafts).toHaveLength(78);
   const added = tasks.filter((task) => task.provisional);
-  expect(added).toHaveLength(76);
+  expect(added).toHaveLength(75);
   expect(new Set(added.map((task) => artwork[task.id].reference)).size).toBe(
-    76,
+    75,
   );
+  const figmaArtwork = new Map([
+    ["kyoto-g-eremita", "ibis"],
+    ["kyoto-n-meleagris", "guineafowl"],
+    ["kyoto-p-chilensis", "flamingo"],
+  ]);
   for (const species of kyotoDrafts) {
     const [task] = challengeProvider.forSpecies(species.id);
-    const authored = ["kyoto-n-meleagris", "kyoto-p-chilensis"].includes(
-      task.id,
-    );
+    const authored = figmaArtwork.get(task.id);
     expect(task).toMatchObject({
       source: zooSource(species.slug),
       method: "selfCheck",
@@ -80,7 +83,9 @@ test("京都の78課題のうち仮課題76件は固有のSVGで比較し、鳥�
     const incomplete = readFileSync("public/" + art.incomplete, "utf8");
     const complete = readFileSync("public/" + art.reference, "utf8");
     if (authored) {
-      expect(art.incomplete).toMatch(/^illustrations\/figma-sketch\//);
+      expect(art.incomplete).toBe(
+        `illustrations/figma-sketch/${authored}-draw.svg`,
+      );
       expect(complete).not.toBe(incomplete);
     } else {
       expect(incomplete).not.toContain(task.scene.answerPath);

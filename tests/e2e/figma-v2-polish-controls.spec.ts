@@ -163,7 +163,7 @@ test("キリンとヤギでペン色が変わり、太さ変更中だけ画面�
   await expect(slider).toHaveAttribute("aria-valuetext", "8");
 });
 
-test("撮影・描画のセリフを強調し、京都市動物園と修正のルビを文字幅に収める", async ({
+test("撮影・描画のセリフを強調し、エリア名と修正のルビを文字幅に収める", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -195,10 +195,12 @@ test("撮影・描画のセリフを強調し、京都市動物園と修正の�
 
   await expect(page.locator(".camera-frame video")).toBeVisible();
   await button(page, "シャッター").click();
+  await button(page, "修正").click();
+  await button(page, "キリン").click();
+  await expect(page.locator(".design3-photo-card")).toContainText("アフリカの草原");
   const labels = [
     button(page, "修正").locator("ruby[data-reading]"),
-    page.locator('.design3-photo-card ruby[data-reading="きょうとし"]'),
-    page.locator('.design3-photo-card ruby[data-reading="どうぶつえん"]'),
+    page.locator('.design3-photo-card ruby[data-reading="そうげん"]'),
   ];
   await page.evaluate(() => document.fonts.ready);
   for (const label of labels) {
@@ -223,8 +225,6 @@ test("撮影・描画のセリフを強調し、京都市動物園と修正の�
     expect(widths.reading).toBeLessThanOrEqual(widths.kanji + 0.25);
   }
 
-  await button(page, "修正").click();
-  await button(page, "キリン").click();
   await expect(
     page.locator(".design3-photo-fact .zoo-card-summary-line").first(),
   ).toHaveCSS(

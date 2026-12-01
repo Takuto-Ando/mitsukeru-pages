@@ -8,7 +8,7 @@ import type { Scene } from "./scenes";
 export type PenColors = readonly [primary: string, secondary: string];
 
 export type AnimalResultMotion =
-  "hoof-run" | "flamingo-feed" | "guineafowl-hide";
+  "hoof-run" | "flamingo-feed" | "guineafowl-hide" | "ibis-dig";
 
 type SketchPresentation = {
   viewport?: SceneViewport;
@@ -48,6 +48,7 @@ const figmaViewport = {
   height: 600,
   aspectRatio: "375.96 / 425.48",
 };
+export const ibisBeakGuide = [188, 294, 175, 263] as const;
 
 function figmaPart(
   asset: string,
@@ -153,6 +154,14 @@ const designs: Record<string, SketchDesign> = {
     "above",
     "guineafowl-hide",
     [85, 305, 286, 202],
+  ),
+  "kyoto-g-eremita": figmaPart(
+    "ibis",
+    "ホオアカトキの嘴",
+    "嘴をよく観察してみて！",
+    "behind",
+    "ibis-dig",
+    ibisBeakGuide,
   ),
   "giraffe-horns": {
     inkLayer: "above",

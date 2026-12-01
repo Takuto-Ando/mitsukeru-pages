@@ -128,7 +128,8 @@ for (const device of ["iPhone SE", "Galaxy S9+"] as const) {
       await drawTongue(page);
       await expectNoHorizontalOverflow(page);
       await action(page, "写真を撮る").tap();
-      await action(page, "ギャラリー").tap();
+      await action(page, "アルバム").tap();
+      await action(page, "すべての動物").tap();
       await expect(action(page, "キリンのスケッチを見る")).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });
