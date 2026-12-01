@@ -596,8 +596,8 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
     "写真をアルバムに保存したよ！",
   );
   const meter = page.getByRole("progressbar");
-  await expect(meter).toHaveAttribute("aria-valuenow", "0");
-  await expect(meter).toHaveAttribute("aria-valuemax", "30");
+  await expect(meter).not.toHaveAttribute("aria-valuenow", /\d/);
+  await expect(page.locator(".replica-area-progress-count")).toHaveText("？/？");
   await expect(button(page, "描いてもらう")).toHaveCSS("opacity", "0.25");
   await expect(
     button(page, "描いてもらう").locator(".pitsune-cta-icon"),

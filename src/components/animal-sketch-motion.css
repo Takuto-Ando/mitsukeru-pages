@@ -11,7 +11,7 @@
 }
 
 .ibis-dig-pose {
-  transform: rotate(-8deg) scaleY(0.82);
+  transform: skewY(-8deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -199,27 +199,27 @@
   @keyframes ibis-dig-pose {
     0%,
     10% {
-      transform: rotate(-8deg) scaleY(0.82);
+      transform: skewY(-8deg);
     }
     26% {
       transform: none;
     }
     34% {
-      transform: rotate(-4deg) scaleY(0.94);
+      transform: skewY(-4deg);
     }
     44%,
     57% {
       transform: none;
     }
     73% {
-      transform: rotate(-10deg) scaleY(0.79);
+      transform: skewY(-10deg);
     }
     82% {
-      transform: rotate(-4deg) scaleY(0.87);
+      transform: skewY(-4deg);
     }
     91%,
     100% {
-      transform: rotate(-8deg) scaleY(0.82);
+      transform: skewY(-8deg);
     }
   }
 

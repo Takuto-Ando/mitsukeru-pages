@@ -75,8 +75,9 @@ export function HomeScreen({
         <p className="design3-title-tagline">
           <CardLettering
             text={
-              legacy ? "その指先が夢中をつくる。" : "描くってこんなに面白い！"
+              legacy ? "その指先が夢中をつくる。" : "描きたせ、動きだせ！"
             }
+            highlights={legacy ? undefined : ["、"]}
             src={
               legacy
                 ? assetPath(

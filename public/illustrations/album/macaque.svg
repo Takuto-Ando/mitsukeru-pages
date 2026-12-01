@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="167" height="189" viewBox="0 0 167 189">
+  <!-- Silhouette from the existing illustrations/whole/macaque-complete.svg artwork. -->
+  <defs>
+    <filter id="silhouette">
+      <feFlood flood-color="#7B7B7B" />
+      <feComposite in2="SourceAlpha" operator="in" />
+    </filter>
+  </defs>
+  <g opacity="0.14" filter="url(#silhouette)">
+    <svg x="27.50" y="47.94" width="112.00" height="93.13" viewBox="154.00 187.50 344.56 286.50">
+      <g transform="translate(0 100) scale(1)">
+        <path d="M172 122Q300 65 428 122L440 289Q415 334 376 305L375 366L340 366L327 298L273 298L260 366L225 366L225 305Q185 331 160 285Z" fill="#ae8156" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M414 132Q458 85 482 124Q508 166 470 185L432 165" fill="#d6a37d" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <ellipse cx="465" cy="141" rx="10" ry="14" fill="#665b50" />
+        <circle cx="462" cy="136" r="3" fill="white" />
+        <path d="M287 285Q304 342 330 365" fill="none" stroke="#665b50" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <path d="M220 468L264 468M337 468L380 468" fill="none" stroke="#665b50" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <g transform="translate(0 100) scale(1)">
+        <path d="M285 190Q200 130 190 220Q190 285 285 260ZM315 190Q400 130 410 220Q410 285 315 260Z" fill="#c97c76" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </svg>
+  </g>
+</svg>

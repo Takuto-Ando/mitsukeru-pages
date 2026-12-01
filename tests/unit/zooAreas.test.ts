@@ -49,8 +49,8 @@ describe("アルバムのエリア", () => {
     expect(areaForAnimal("unknown")).toBeUndefined();
   });
 
-  it("取得済みのFigma SVGを本来のスロットだけに使う", () => {
-    for (const id of allAreaAnimalIds.slice(0, 24)) {
+  it("全30種で対応するシルエットSVGを使う", () => {
+    for (const id of allAreaAnimalIds) {
       const path = albumSilhouetteForAnimal(id);
       expect(path, id).toBe(`illustrations/album/${id}.svg`);
       expect(
@@ -58,8 +58,6 @@ describe("アルバムのエリア", () => {
         id,
       ).toBe(true);
     }
-    expect(
-      allAreaAnimalIds.slice(24).every((id) => !albumSilhouetteForAnimal(id)),
-    ).toBe(true);
+    expect(albumSilhouetteForAnimal("unknown")).toBeUndefined();
   });
 });

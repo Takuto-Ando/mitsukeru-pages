@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CardLettering, tutorialLines } from "./CardLettering";
+import {
+  CardLettering,
+  tutorialHighlights,
+  tutorialLines,
+} from "./CardLettering";
 import { ChevronRight } from "lucide-react";
 import { Pitsune, type PitsunePose } from "./Pitsune";
 import "../styles/design3-entry.css";
@@ -98,6 +102,9 @@ function IntroPanel({
                 : entryLettering(lettering, "message")
             }
             lines={tutorialLines[lettering]}
+            highlights={
+              lettering === "finish" ? tutorialHighlights.finish : undefined
+            }
           />
         ) : (
           message

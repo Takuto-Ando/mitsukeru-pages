@@ -74,10 +74,6 @@ export const zooAreas: readonly ZooArea[] = [
 
 export const allAreaAnimalIds = zooAreas.flatMap(({ animalIds }) => animalIds);
 
-// The source "マイアルバム_すべて" (733:3472) currently has twelve
-// complete rows of artwork. The remaining six slots still use their IDs.
-const silhouetteIds = new Set(allAreaAnimalIds.slice(0, 24));
-
 const areaByAnimalId = new Map(
   zooAreas.flatMap((area) => area.animalIds.map((id) => [id, area] as const)),
 );
@@ -93,9 +89,7 @@ export function areaForAnimal(groupId?: string | null) {
 
 export function albumSilhouetteForAnimal(groupId?: string | null) {
   const id = animalIdInAlbum(groupId);
-  return id && silhouetteIds.has(id)
-    ? `illustrations/album/${id}.svg`
-    : undefined;
+  return id ? `illustrations/album/${id}.svg` : undefined;
 }
 
 export function distinctAnimals(

@@ -1,5 +1,6 @@
 .figma-shell.replica-app {
   --d3-cream: #fffaf0;
+  --album-side: clamp(16px, 6.47vw, 26px);
   max-width: 402px;
   margin-inline: auto;
 }

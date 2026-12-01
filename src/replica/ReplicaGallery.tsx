@@ -610,6 +610,7 @@ export function ReplicaGallery({
   const overviewList = useRef<HTMLUListElement>(null);
   const overviewScroll = useRef(0);
   const [tab, setTab] = useState<GalleryTab>("sketch");
+  const [detailTab, setDetailTab] = useState<GalleryTab>("sketch");
   const [areaId, setAreaId] = useState<string>();
   const [turn, setTurn] = useState<"grid" | "detail">();
   const [selected, setSelected] = useState<string>();
@@ -618,7 +619,6 @@ export function ReplicaGallery({
   const [shareAttempt, setShareAttempt] = useState(0);
   const [shareError, setShareError] = useState(false);
   const sharingCard = useRef(false);
-  const outgoingTurn = useRef<Animation | undefined>(undefined);
   const incomingCard = useRef<Animation | undefined>(undefined);
   const pressedBackdrop = useRef(false);
   const selectedButton = useRef<HTMLButtonElement | null>(null);
@@ -658,13 +658,13 @@ export function ReplicaGallery({
     [filterKey, records],
   );
   const activeEntry = (legacy ? entries : records).find(
-    (entry) => entry.id === selected && !!entry[tab],
+    (entry) => entry.id === selected && !!entry[detailTab],
   );
-  const oppositeTab = tab === "sketch" ? "photo" : "sketch";
+  const oppositeTab = detailTab === "sketch" ? "photo" : "sketch";
   const paperFilterId = !legacy && tab === "sketch" ? `${id}-paper` : undefined;
   const switchLabel = `${tabs[oppositeTab]}を見る`;
   const share =
-    preparedShare?.entry === activeEntry && preparedShare?.tab === tab
+    preparedShare?.entry === activeEntry && preparedShare?.tab === detailTab
       ? preparedShare
       : undefined;
 
@@ -760,7 +760,6 @@ export function ReplicaGallery({
 
   useEffect(
     () => () => {
-      outgoingTurn.current?.cancel();
       incomingCard.current?.cancel();
     },
     [],
@@ -774,65 +773,29 @@ export function ReplicaGallery({
     setPreparedShare(undefined);
     const controller = new AbortController();
     // Prepare the card in the background so sharing starts in the tap handler.
-    void prepareGalleryShare(activeEntry, tab, controller.signal).then(
+    void prepareGalleryShare(activeEntry, detailTab, controller.signal).then(
       (file) => {
         if (!controller.signal.aborted)
-          setPreparedShare({ entry: activeEntry, tab, file });
+          setPreparedShare({ entry: activeEntry, tab: detailTab, file });
       },
       () => {
         if (!controller.signal.aborted) {
-          setPreparedShare({ entry: activeEntry, tab });
+          setPreparedShare({ entry: activeEntry, tab: detailTab });
           setShareError(true);
         }
       },
     );
     return () => controller.abort();
-  }, [activeEntry, tab, deviceSaveEnabled, legacy, shareAttempt]);
+  }, [activeEntry, detailTab, deviceSaveEnabled, legacy, shareAttempt]);
 
   function switchTab(next: GalleryTab) {
-    if (next === tab || outgoingTurn.current) return;
-    const showNext = () => {
-      setTurn(activeEntry ? "detail" : "grid");
-      setTab(next);
-    };
-    const face =
-      activeEntry &&
-      dialog.current?.querySelector(
-        ".gallery-detail-scroll .album-card-turn, .gallery-detail-scroll > :is(.sketch-comparison, .sketch-result-card, .replica-gallery-photo-card)",
-      );
-    if (
-      !face ||
-      !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-    ) {
-      showNext();
-      return;
-    }
-    const from = getComputedStyle(face).transform;
-    const angle = next === "photo" ? 88 : -88;
-    const animation = face.animate(
-      [
-        { transform: from },
-        { transform: `perspective(760px) rotateY(${angle}deg) scale(0.94)` },
-      ],
-      { duration: 150, easing: "ease-in", fill: "forwards" },
-    );
-    outgoingTurn.current = animation;
-    void animation.finished.then(
-      () => {
-        outgoingTurn.current = undefined;
-        showNext();
-      },
-      () => {
-        if (outgoingTurn.current === animation)
-          outgoingTurn.current = undefined;
-      },
-    );
+    if (next === tab) return;
+    setTurn("grid");
+    setTab(next);
   }
 
   function closeDetail() {
     pressedBackdrop.current = false;
-    outgoingTurn.current?.cancel();
-    outgoingTurn.current = undefined;
     incomingCard.current?.cancel();
     incomingCard.current = undefined;
     openingBounds.current = undefined;
@@ -939,6 +902,7 @@ export function ReplicaGallery({
             selectedButton.current = event.currentTarget;
             openingBounds.current = event.currentTarget.getBoundingClientRect();
             setShareError(false);
+            setDetailTab(tab);
             setSelected(entry.id);
           }}
           aria-label={`${entry.animalName ?? "動物"}の${tabs[tab]}を見る`}
@@ -1141,11 +1105,11 @@ export function ReplicaGallery({
       {activeEntry && (
         <dialog
           ref={dialog}
-          className={`gallery-detail replica-gallery-detail replica-gallery-detail--${tab}`}
+          className={`gallery-detail replica-gallery-detail replica-gallery-detail--${detailTab}`}
           data-figma-node={
-            legacy ? undefined : tab === "photo" ? "695-2285" : "75-13756"
+            legacy ? undefined : detailTab === "photo" ? "695-2285" : "75-13756"
           }
-          aria-label={`${activeEntry.animalName ?? "動物"}の${tabs[tab]}`}
+          aria-label={`${activeEntry.animalName ?? "動物"}の${tabs[detailTab]}`}
           onCancel={(event) => {
             event.preventDefault();
             closeDetail();
@@ -1188,7 +1152,8 @@ export function ReplicaGallery({
                 disabled={sharing || !activeEntry[oppositeTab]}
                 onClick={() => {
                   setShareError(false);
-                  switchTab(oppositeTab);
+                  setTurn("detail");
+                  setDetailTab(oppositeTab);
                 }}
               >
                 <span className="gallery-card-switch-label">
@@ -1201,9 +1166,9 @@ export function ReplicaGallery({
           )}
           <EntryCard
             entry={activeEntry}
-            tab={tab}
+            tab={detailTab}
             legacy={legacy}
-            turn={turn === "detail" ? tab : undefined}
+            turn={turn === "detail" ? detailTab : undefined}
           />
         </dialog>
       )}

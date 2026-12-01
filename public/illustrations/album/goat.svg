@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="167" height="189" viewBox="0 0 167 189">
+  <!-- Silhouette from the existing illustrations/whole/goat-complete.svg artwork. -->
+  <defs>
+    <filter id="silhouette">
+      <feFlood flood-color="#7B7B7B" />
+      <feComposite in2="SourceAlpha" operator="in" />
+    </filter>
+  </defs>
+  <g opacity="0.14" filter="url(#silhouette)">
+    <svg x="30.78" y="40.00" width="105.43" height="109.00" viewBox="29.00 25.00 532.00 550.00">
+      <path d="M288 397L278 548L316 548L333 423M433 416L453 548L490 548L474 393" fill="#c59b6c" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M332 417L340 521L369 521L367 431M407 432L415 522L444 522L439 415" fill="#b88e61" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M276 543l-5 26h52l-5 -26Z" fill="#665b50" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M450 543l-5 26h52l-5 -26Z" fill="#665b50" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M337 516l-5 26h41l-5 -26Z" fill="#665b50" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M411 517l-5 26h43l-5 -26Z" fill="#665b50" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M481 319Q548 283 555 321Q535 345 494 353" fill="#c69b6c" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M250 300C314 261 394 262 465 291Q520 325 490 416Q386 462 277 413Q264 370 250 300Z" fill="#dbb987" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M125 145Q93 61 150 36L155 125M250 130Q249 49 284 31L282 147" fill="#9c7954" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M108 165Q59 116 35 153Q48 203 108 200M289 160Q345 113 367 155Q348 197 300 201" fill="#d2a074" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M113 130Q197 91 281 139Q297 201 305 270Q270 341 167 340Q94 324 86 254Q99 192 113 130Z" fill="#e3c394" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="220" cy="220" rx="70" ry="47" fill="#d5a45d" stroke="#665b50" stroke-width="5" />
+      <path d="M100 280Q148 264 167 301Q163 329 129 324" fill="#f0d2a5" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M113 291L119 291M132 315Q145 324 156 313" fill="none" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M165 335L181 379L195 341" fill="#a57e55" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M170 207Q220 198 270 207L270 231Q220 240 170 231Z" fill="#665b50" stroke="#665b50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="202" cy="213" rx="6" ry="2.5" fill="#fffef8" opacity=".92" />
+      <g fill="none" stroke="#9c7450" stroke-width="2.5" stroke-linecap="round" opacity=".7">
+        <path d="M286 319q27-15 53-10m5 5q22-9 43-4m19 7q26-5 46 7M292 350q25 11 45 10m21 0q27 7 51 2m22-7q26-3 42-15M284 386q23 13 42 11m37 9q23 7 45 0m25-5q22-6 38-18M130 156q18-12 34-10m49-11q22 4 39 15" />
+        <path d="M129 96q2-19 11-30m118 39q7-22 17-32M69 159q16 11 28 12m218 3q20-5 32-16" />
+      </g>
+      <g fill="none" stroke="#7f6249" stroke-width="2.5" stroke-linecap="round">
+        <path d="M293 551v12m18-12v12M458 551v11m22-10v11M346 525v11m16-11v11M418 525v11m20-11v11" />
+      </g>
+    </svg>
+  </g>
+</svg>

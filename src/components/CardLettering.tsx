@@ -58,4 +58,5 @@ export const tutorialHighlights = {
   book: ["スケッチ"],
   camera: ["動物の写真"],
   easel: ["よーく観察"],
+  finish: ["アルバム"],
 };

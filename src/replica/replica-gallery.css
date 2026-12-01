@@ -403,7 +403,6 @@
 
 /* Figma 732:2997, 733:3472, 63:6390 and 733:3677. */
 .replica-app[data-variant="product"] .replica-gallery[data-album-view] {
-  --album-side: clamp(16px, 6.47vw, 26px);
 }
 
 .replica-app[data-variant="product"]
@@ -666,10 +665,7 @@
 
 .replica-app[data-variant="product"]
   .replica-gallery[data-album-view]
-  .replica-gallery-photo-card,
-.replica-app[data-variant="product"]
-  .replica-gallery[data-album-view]
-  .sketch-comparison-card.sketch-result-card {
+  .replica-gallery-photo-card {
   width: 100%;
   min-height: 0;
   aspect-ratio: 346.5 / 498.5;
@@ -682,18 +678,7 @@
 
 .replica-app[data-variant="product"]
   .replica-gallery[data-album-view]
-  .sketch-comparison-card.sketch-result-card {
-  border-color: #f9a846;
-  background: #fffaf0;
-}
-
-.replica-app[data-variant="product"]
-  .replica-gallery[data-album-view]
-  .replica-gallery-photo-preview,
-.replica-app[data-variant="product"]
-  .replica-gallery[data-album-view]
-  .sketch-result-card
-  > .comparison-stage {
+  .replica-gallery-photo-preview {
   width: 100%;
   height: auto;
   margin: 0;
@@ -702,30 +687,12 @@
   box-shadow: 0 3.2px 12px #00000026;
 }
 
-.replica-gallery[data-album-view] .replica-gallery-photo-metadata h2,
-.replica-gallery[data-album-view] .sketch-result-card-heading h2 {
+.replica-gallery[data-album-view] .replica-gallery-photo-metadata h2 {
   color: #86a843;
   font-size: clamp(18px, 6vw, 24.45px);
 }
 
-.replica-gallery[data-album-view] .sketch-result-card-heading h2 {
-  color: #f9a846;
-  font-size: clamp(18px, 6.22vw, 25px);
-}
-
-.replica-gallery[data-album-view]
-  .sketch-result-card
-  > .sketch-result-card-footer {
-  padding: 11px 0 0;
-  color: #835c3b;
-}
-
-.replica-gallery[data-album-view] .sketch-result-card-heading .difficulty-pill {
-  background: #fff;
-}
-
-.replica-gallery[data-album-view] .replica-gallery-photo-fact,
-.replica-gallery[data-album-view] .sketch-result-card-copy {
+.replica-gallery[data-album-view] .replica-gallery-photo-fact {
   color: #835c3b;
 }
 

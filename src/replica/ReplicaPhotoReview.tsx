@@ -1,7 +1,6 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
 import {
-  allAreaAnimalIds,
   animalIdInAlbum,
   areaForAnimal,
   distinctAnimals,
@@ -14,6 +13,7 @@ import { PhotoRecognitionGuide } from "../components/ChallengeIntro";
 import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
 import { normalizeAnimalSearch } from "../content/animalNameSearch";
+import { HighlightedFuri } from "../furigana/Furigana";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
 import type { CameraCapture } from "./ReplicaCamera";
@@ -39,7 +39,10 @@ function AlbumSavedToast() {
         width="37"
         height="35"
       />
-      <span>写真をアルバムに保存したよ！</span>
+      <HighlightedFuri
+        text="写真をアルバムに保存したよ！"
+        highlights={["アルバム"]}
+      />
     </div>
   );
 }
@@ -128,10 +131,11 @@ export function ReplicaPhotoReview({
   const animalName = group?.name ?? "？？？？？";
   const area = figmaFlow && group ? areaForAnimal(group.id) : undefined;
   const hasAreaMeter = !!(figmaFlow && photo);
-  const areaTotal = area?.animalIds.length ?? allAreaAnimalIds.length;
-  const previousAnimals = observedPhotoGroups
-    ? distinctAnimals(observedPhotoGroups, area)
-    : undefined;
+  const areaTotal = area?.animalIds.length;
+  const previousAnimals =
+    area && observedPhotoGroups
+      ? distinctAnimals(observedPhotoGroups, area)
+      : undefined;
   const capturedAnimalId =
     area && saved ? animalIdInAlbum(group?.id) : undefined;
   const newAnimal = !!(
@@ -140,12 +144,11 @@ export function ReplicaPhotoReview({
     !previousAnimals.has(capturedAnimalId)
   );
   const areaCount = previousAnimals && previousAnimals.size + Number(newAnimal);
-  const progressLabel =
-    areaCount === undefined
-      ? observedPhotoGroups === null
-        ? "集めた種類を確認できませんでした"
-        : "集めた種類を確認しています"
-      : `${area ? "このエリアは" : ""}あと${areaTotal - areaCount}種類！`;
+  const remaining =
+    areaTotal !== undefined && areaCount !== undefined
+      ? String(areaTotal - areaCount)
+      : "？";
+  const progressLabel = `このエリアはあと${remaining}種類${remaining === "？" ? "" : "！"}`;
   const photoHeading = photo
     ? saved
       ? "写真をアルバムに保存しました。"
@@ -168,7 +171,9 @@ export function ReplicaPhotoReview({
     >
       {hasAreaMeter ? (
         <header className="replica-area-progress" data-figma-node="733-3919">
-          <h1 id="replica-photo-heading">{progressLabel}</h1>
+          <h1 id="replica-photo-heading">
+            <HighlightedFuri text={progressLabel} highlights={[remaining]} />
+          </h1>
           <div className="replica-area-progress-meter">
             <div
               className="replica-area-progress-track"
@@ -176,7 +181,7 @@ export function ReplicaPhotoReview({
               aria-label={
                 area
                   ? `${area.name}で見つけた動物`
-                  : "すべての動物で見つけた種類"
+                  : "このエリアで見つけた種類"
               }
               aria-valuemin={0}
               aria-valuemax={areaTotal}
@@ -186,14 +191,16 @@ export function ReplicaPhotoReview({
                 key={`${area?.id ?? "all"}:${progressRevision}:${areaCount}`}
                 style={
                   {
-                    "--area-progress": (areaCount ?? 0) / areaTotal,
+                    "--area-progress": areaTotal
+                      ? (areaCount ?? 0) / areaTotal
+                      : 0,
                   } as CSSProperties
                 }
                 data-grow={newAnimal || undefined}
               />
             </div>
             <span className="replica-area-progress-count" aria-hidden="true">
-              {areaCount ?? "—"}/{areaTotal}
+              {areaCount ?? "？"}/{areaTotal ?? "？"}
             </span>
           </div>
         </header>

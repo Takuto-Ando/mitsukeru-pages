@@ -347,12 +347,19 @@ for (const scenario of scenarios) {
       const olderPose = await pose.evaluate(
         (element) => getComputedStyle(element).transform,
       );
+      const leftEdge = () =>
+        pose.evaluate((element) => {
+          const transform = (element as SVGGraphicsElement).getCTM()!;
+          return [0, 100].map((y) => new DOMPoint(0, y).matrixTransform(transform).x);
+        });
+      const previousLeft = await leftEdge();
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(topsoil).toHaveCSS("opacity", "1");
       await seek(1450);
       expect(
         await pose.evaluate((element) => getComputedStyle(element).transform),
       ).not.toEqual(olderPose);
+      for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
       await expect(emerging).toHaveCSS("opacity", "0");
       await seek(2790);
       await expect(topsoil).toHaveCSS("opacity", "0");
@@ -421,11 +428,22 @@ for (const scenario of scenarios) {
     await result
       .locator(".sketch-result-card")
       .screenshot({ path: testInfo.outputPath(scenario.asset + "-card.png") });
+    const originalStage = await result.locator(".comparison-stage").elementHandle();
+    await button("スケッチの動きをもう一度見る").click();
+    expect(await originalStage!.evaluate((node) => node.isConnected)).toBe(false);
+    await expect(result.locator(".replay-line")).toHaveCount(0);
+    const resultStyle = await result.locator(".sketch-result-card").evaluate((node) => {
+      const { width, borderColor, backgroundColor } = getComputedStyle(node);
+      return { width, borderColor, backgroundColor };
+    });
     await button("写真を撮る").click();
     await button("アルバム").click();
     await button("すべての動物").click();
     await button(`${scenario.animal}のスケッチを見る`).click();
     const gallery = page.getByRole("dialog");
+    await expect(gallery.locator(".sketch-result-card")).toHaveCSS("border-color", resultStyle.borderColor);
+    await expect(gallery.locator(".sketch-result-card")).toHaveCSS("background-color", resultStyle.backgroundColor);
+    expect(parseFloat(await gallery.locator(".sketch-result-card").evaluate((node) => getComputedStyle(node).width))).toBeCloseTo(parseFloat(resultStyle.width), 0);
     await expect(gallery.getByTestId("figma-animal-motion")).toHaveAttribute(
       "data-motion",
       scenario.motion,

@@ -144,7 +144,7 @@ test("アルバムのタブを固定し、写真とスケッチの枠を揃え�
 
   await button(page, "マイアルバムに戻る").click();
   await button(page, "せってい").click();
-  await expect(page.getByRole("dialog", { name: "マイページ" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "設定" })).toBeVisible();
   await button(page, "端末に保存 ON").click();
   await expect(button(page, "端末に保存 OFF")).toHaveAttribute(
     "aria-pressed",
@@ -481,6 +481,16 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
     "animation-name",
     "gallery-card-turn",
   );
+  await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
+  await photo.getByRole("button", { name: "スケッチを見る", exact: true }).click();
+  await expect(sketch).toBeVisible();
+  await sketch.getByRole("button", { name: "一覧に戻る" }).click();
+  await expect(page.getByRole("tab", { name: "写真", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await button(page, "アミメキリンの写真を見る").click();
+  await photo.getByRole("button", { name: "スケッチを見る", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
   await expect(photo.locator(".album-card-turn")).toHaveCSS(
@@ -497,4 +507,17 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
     .boundingBox())!;
   await page.mouse.click(controls.x + 54, controls.y + 24);
   await expect(photo).toBeHidden();
+});
+
+test("サルワールドとおとぎの国の空き枠にシルエットを表示する", async ({ page }) => {
+  await savedGallery(page);
+  for (const [area, count] of [["サルワールド", 6], ["おとぎの国", 4]] as const) {
+    await button(page, "マイアルバムに戻る").click();
+    await button(page, area).click();
+    const images = page.getByRole("tabpanel").locator(".album-silhouette img");
+    await expect(images).toHaveCount(count);
+    await expect.poll(() => images.evaluateAll(
+      (nodes) => nodes.every((node) => (node as HTMLImageElement).naturalWidth > 0),
+    )).toBe(true);
+  }
 });

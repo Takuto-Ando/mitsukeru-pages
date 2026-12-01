@@ -130,7 +130,11 @@ test("認識未確定や同じ動物の追加撮影でエリア達成数を重�
   };
 
   await button(page, "シャッター").click();
-  await expect(meter).toHaveAttribute("aria-valuenow", "0");
+  const unknown = page.getByRole("heading", { name: "このエリアはあと？種類" });
+  await expect(unknown).toBeVisible();
+  await expect(unknown.locator('ruby[data-reading="しゅるい"]')).toHaveText("種類");
+  await expect(page.locator(".replica-area-progress-count")).toHaveText("？/？");
+  await expect(meter).not.toHaveAttribute("aria-valuenow", /\d/);
   await pickGiraffe();
   await expect(meter.locator("span")).toHaveAttribute("data-grow", "true");
   await expect
@@ -139,8 +143,9 @@ test("認識未確定や同じ動物の追加撮影でエリア達成数を重�
 
   await button(page, "撮りなおす").click();
   await button(page, "シャッター").click();
-  await expect(meter).toHaveAttribute("aria-valuemax", "30");
-  await expect(meter).toHaveAttribute("aria-valuenow", "1");
+  await expect(unknown).toBeVisible();
+  await expect(page.locator(".replica-area-progress-count")).toHaveText("？/？");
+  await expect(meter).not.toHaveAttribute("aria-valuenow", /\d/);
   await pickGiraffe();
   await expect(meter.locator("[data-grow]")).toHaveCount(0);
   await expect

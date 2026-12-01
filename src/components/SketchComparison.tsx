@@ -141,7 +141,11 @@ export function SketchComparison({
     );
   }, [animateDrawingFor, completed, scene.id, visible]);
   const userLines = (
-    <UserSketchLines strokes={visible} height={height} replayKey={replayKey} />
+    <UserSketchLines
+      strokes={visible}
+      height={height}
+      replayKey={replayOnStage ? 0 : replayKey}
+    />
   );
   const userClip = unrestrictedDrawing ? undefined : `url(#${clip})`;
   const authoredMotion = presentation?.motion;
@@ -191,7 +195,7 @@ export function SketchComparison({
             data-wait-for-art={waitingForArt || undefined}
             initial={false}
             animate={
-              completed && !reduce && !cardDesign
+              completed && !reduce && !cardDesign && (!replayOnStage || !replayKey)
                 ? { rotateY: [-5, 0], opacity: [0.8, 1] }
                 : { rotateY: 0, opacity: 1 }
             }

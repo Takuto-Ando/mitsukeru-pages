@@ -1,26 +1,39 @@
 .replica-app[data-variant="product"] .design3-photo-review[data-album-review] {
   position: relative;
-  padding: max(clamp(54px, 21.64vw, 87px), env(safe-area-inset-top))
+  padding: max(clamp(16px, 6.22vw, 25px), env(safe-area-inset-top))
     clamp(17px, 6.96vw, 28px) 0;
 }
 
 .replica-area-progress {
   width: min(100%, 292px);
-  min-height: 56px;
-  margin: 0 auto clamp(15px, 6.2vw, 25px);
+  margin: 0 auto clamp(16px, 6.22vw, 25px);
   color: var(--d3-brown);
+  translate: -4px 0;
 }
 
 .replica-app[data-variant="product"]
   .design3-photo-review
   .replica-area-progress
   h1 {
-  min-height: 29px;
-  margin-bottom: clamp(9px, 3.48vw, 14px);
+  min-height: clamp(23px, 7.21vw, 29px);
+  margin: 0 0 clamp(9px, 3.48vw, 14px);
   justify-items: start;
-  padding-inline-start: clamp(14px, 5.22vw, 21px);
-  font-size: clamp(17px, 4.9vw, 19.7px);
+  padding-inline-start: clamp(15px, 6.22vw, 25px);
+  font-size: clamp(15px, 4.898vw, 19.69px);
   letter-spacing: 0.04em;
+  line-height: 1.19;
+  white-space: nowrap;
+}
+
+.replica-area-progress h1 .pitsune-text-highlight {
+  font-size: 1.219em;
+  letter-spacing: 0.11em;
+}
+
+.replica-app .replica-area-progress h1 ruby[data-reading]::after {
+  font-size: 0.5em;
+  letter-spacing: 0;
+  inset-block-end: calc(100% - 2px);
 }
 
 .replica-area-progress-meter {
@@ -31,7 +44,8 @@
   position: absolute;
   inset-inline-end: 9px;
   inset-block-start: 50%;
-  font-size: 12.6px;
+  font-size: clamp(10px, 3.145vw, 12.64px);
+  letter-spacing: 0.18px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   translate: 0 -50%;
@@ -56,8 +70,8 @@
 .replica-album-toast {
   position: absolute;
   z-index: 5;
-  inset-block-start: max(clamp(55px, 23.13vw, 93px), env(safe-area-inset-top));
-  inset-inline-start: 50%;
+  inset-block-start: calc(max(clamp(16px, 6.22vw, 25px), env(safe-area-inset-top)) + 6px);
+  inset-inline-start: clamp(12px, 4.48vw, 18px);
   display: flex;
   align-items: center;
   gap: clamp(5px, 3vw, 12px);
@@ -72,7 +86,6 @@
   font-size: clamp(13px, 4.56vw, 18.35px);
   line-height: 1.2;
   white-space: nowrap;
-  translate: -50% 0;
   pointer-events: none;
 }
 
@@ -82,11 +95,21 @@
   height: auto;
 }
 
+.design3-photo-review:has(> .replica-album-toast) > .replica-area-progress {
+  opacity: 0;
+}
+
+.design3-photo-review:has(> .replica-album-toast)
+  .replica-area-progress-track > span[data-grow] {
+  animation-play-state: paused;
+}
+
 .replica-app[data-variant="product"]
   .design3-photo-review[data-album-review]
   .design3-photo-card {
   min-height: auto;
   box-sizing: border-box;
+  aspect-ratio: 346.5 / 498.5;
   padding: clamp(9px, 3.23vw, 13px) clamp(10px, 3.48vw, 14px)
     clamp(10px, 3.73vw, 15px);
   border: 5px solid var(--d3-green);
@@ -151,6 +174,7 @@
 
 .replica-app .design3-photo-review[data-album-review] .design3-actions {
   width: min(100%, 326px);
+  margin-block-start: clamp(26px, 8.83vw, 35.5px);
   margin-inline: auto;
 }
 

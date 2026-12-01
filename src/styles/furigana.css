@@ -173,10 +173,43 @@ button .card-lettering-text {
 .replica-app[data-variant="product"]
   .design3-title-tagline
   .card-lettering-text {
-  font-size: clamp(14px, 4.86cqw, 18.18px);
-  letter-spacing: 0.1em;
+  color: #835c3b;
+  font-size: min(5.022cqw, 20.19px);
+  line-height: 1;
+  letter-spacing: 0.05em;
   translate: 0 2px;
   white-space: nowrap;
+}
+
+.replica-app[data-variant="product"]
+  .design3-title-tagline
+  .pitsune-text-highlight {
+  color: inherit;
+  letter-spacing: -0.25em;
+}
+
+.replica-app[data-variant="product"]
+  .design3-intro[data-entry-lettering="finish"]
+  .card-lettering-text {
+  color: #835c3b;
+  font-size: min(5.706cqw, 21.57px);
+  line-height: 2.08;
+  letter-spacing: 0;
+  text-wrap: nowrap;
+}
+
+.replica-app[data-variant="product"]
+  .design3-intro[data-entry-lettering="finish"]
+  .entry-caption-line {
+  white-space: pre;
+}
+
+.replica-app[data-variant="product"]
+  .design3-intro[data-entry-lettering="finish"]
+  .pitsune-text-highlight {
+  font-size: 1.252em;
+  line-height: 1;
+  margin-inline-end: -0.048em;
 }
 
 .replica-app[data-variant="product"] .design3-challenge-prompt {

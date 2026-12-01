@@ -168,7 +168,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(shell).toHaveAttribute("data-figma-node", "28-100");
   await expect(page).toHaveTitle("ズーケッチ");
   await expect(page.locator(".design3-title-tagline")).toHaveText(
-    "描くってこんなに面白い！",
+    "描きたせ、動きだせ！",
   );
   await expectLicensedTypeface(page, ".design3-title-tagline");
   await expect(button("つづきから")).toBeEnabled();
@@ -182,14 +182,14 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     page.getByRole("link", { name: /ドパガキ版|機能拡張版/ }),
   ).toHaveCount(0);
   const taglineRuby = page.locator(
-    ".design3-title-tagline ruby[data-reading=おもしろ]",
+    ".design3-title-tagline ruby[data-reading=うごき]",
   );
   await expect(taglineRuby).toBeVisible();
   expect(
     await taglineRuby.evaluate(
       (ruby) => getComputedStyle(ruby, "::after").content,
     ),
-  ).toBe('"おもしろ"');
+  ).toBe('"うごき"');
   if (process.env.VITE_ADOBE_FONTS_KIT_ID) {
     expect(
       await taglineRuby.evaluate(
@@ -346,6 +346,32 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     "スケッチは アルバム に保存したよ！",
     "コンプリートを目指して出発しよう！",
   ]);
+  const finish = node("43-1269");
+  await expect(finish.locator(".pitsune-text-highlight")).toHaveText("アルバム");
+  await expect(finish.locator(".pitsune-text-highlight")).toHaveCSS(
+    "color",
+    "rgb(249, 168, 70)",
+  );
+  await expect(finish.locator(".entry-caption-line").nth(1)).toHaveCSS(
+    "white-space",
+    "pre",
+  );
+  await expect(finish.locator('ruby[data-reading="めざ"]')).toHaveText("目指");
+  await expect(finish.locator('ruby[data-reading="しゅっぱつ"]')).toHaveText("出発");
+  const originalViewport = page.viewportSize()!;
+  await page.setViewportSize({ ...originalViewport, width: 320 });
+  for (const line of await finish.locator(".entry-caption-line").all()) {
+    const text = await line.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, right } = range.getBoundingClientRect();
+      return { left, right };
+    });
+    expect(text.left).toBeGreaterThanOrEqual(0);
+    expect(text.right).toBeLessThanOrEqual(320);
+  }
+  await page.setViewportSize(originalViewport);
+  await finish.screenshot({ path: test.info().outputPath("tutorial-finish.png") });
   await expect(
     page.getByRole("img", { name: "チュートリアル 5 / 5" }),
   ).toBeVisible();
@@ -452,7 +478,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   await page.getByRole("button", { name: "つづきから", exact: true }).click();
   const profile = page.getByRole("button", { name: "せってい", exact: true });
   await profile.click();
-  const settings = page.getByRole("dialog", { name: "マイページ" });
+  const settings = page.getByRole("dialog", { name: "設定" });
   const settingsAction = settings.getByRole("button", { name: "体験に戻る" });
   await expectLicensedTypeface(page, ".settings-dialog h2");
   const layoutBefore = await settingsAction.boundingBox();

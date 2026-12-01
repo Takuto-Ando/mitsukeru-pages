@@ -74,7 +74,7 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await page.reload();
   await button("つづきから").click();
   await button("せってい").click();
-  const profile = page.getByRole("dialog", { name: "マイページ" });
+  const profile = page.getByRole("dialog", { name: "設定" });
   await expect(
     profile.locator(".observation-preferences .lucide-book-open-text"),
   ).toHaveCount(0);
