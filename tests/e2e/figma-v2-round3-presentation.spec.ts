@@ -64,6 +64,8 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   await expect(challenge).toBeVisible();
   await expect(easel.locator("..")).toHaveAttribute("inert", "");
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator("html")).toHaveCSS("transition-duration", "0.34s");
   const fade = await challenge.evaluate(async (node) => {
     const transition = node.getAnimations().find(
@@ -97,8 +99,11 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   }
   expect(fade.finalOpacity).toBe(1);
   expect(fade.fullViewport).toBe(true);
-  await expect(viewportEdge(page, "top")).toHaveCSS("visibility", "hidden");
-  await expect(viewportEdge(page, "bottom")).toHaveCSS("visibility", "hidden");
+  for (const side of ["top", "bottom"] as const) {
+    const edge = viewportEdge(page, side);
+    await expect(edge).toHaveCSS("visibility", "hidden");
+    await expect(edge).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  }
   const background = challenge.locator(".challenge-background");
   await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const pattern = () =>

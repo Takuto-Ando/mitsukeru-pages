@@ -1,3 +1,15 @@
+@property --edge-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fffaf0;
+}
+
+@property --edge-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fffaf0;
+}
+
 .replica-app[data-variant="product"] .design3-challenge {
   position: fixed;
   z-index: 60;
@@ -19,7 +31,8 @@
 }
 
 :root:has(.replica-app[data-variant="product"] .design3-challenge:not([data-leaving])) {
-  background-color: var(--challenge-color);
+  --edge-top: var(--challenge-color);
+  --edge-bottom: var(--challenge-color);
 }
 
 .replica-app[data-variant="product"] .design3-challenge > .difficulty-pill {
@@ -39,6 +52,7 @@
   inset: 0;
   align-content: start;
   padding-block-start: max(calc(env(safe-area-inset-top) + 10px), 50dvh - 184px);
+  padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   gap: min(4.23vw, 17px);
   background: rgb(var(--praise-rgb) / var(--praise-opacity));
 }
@@ -52,7 +66,12 @@
 
 .replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot {
   width: min(87.82vw, 353px, 96dvh);
-  translate: min(0.87vw, 3.5px);
+  max-inline-size: 100%;
+}
+
+.replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot > img:first-child {
+  /* Compensate for the fox's off-center SVG artwork within the centered stars. */
+  translate: 1% 0;
 }
 
 .replica-app[data-variant="product"]
@@ -106,7 +125,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :root:has(.replica-app[data-variant="product"] .design3-challenge) {
-    transition: background-color var(--scene-exit) ease-out;
+    transition-property: --edge-top, --edge-bottom;
+    transition-duration: var(--scene-exit);
+    transition-timing-function: ease-out;
   }
 
   :root:has(.replica-app[data-variant="product"] .design3-challenge:not([data-leaving])) {

@@ -257,6 +257,7 @@ const ibisBeakScale = 0.83872;
 // Keep the lower end of the original body contour against the stationary mask.
 const ibisPivot = { x: ibisFrame.x, y: 431.477 };
 const ibisWorm = { x: -28, y: -28, width: 56, height: 56 };
+const ibisWormScale = "scale(0.36)";
 
 function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
   const guide = ibisBeakGuide;
@@ -329,24 +330,27 @@ function IbisDig({
 }) {
   const { tip, slant } = ibisBeakPlacement(strokes, drawingHeight);
   const soilTop = 440;
-  const holeDepth = Math.max(12, tip.y - soilTop);
-  const holeBottom = soilTop + holeDepth;
-  const holeOpening = Math.max(
+  const limitHoleX = (x: number) => Math.max(
     ibisFrame.x + 29,
-    Math.min(ibisFrame.x + ibisFrame.width - 29, tip.x - holeDepth * slant),
+    Math.min(ibisFrame.x + ibisFrame.width - 29, x),
   );
-  const angleOffset = (tip.x - holeOpening) / Math.hypot(tip.x - holeOpening, holeDepth) * 14;
+  const holeBottom = Math.min(tip.y + 26, ibisFrame.y + ibisFrame.height - 2);
+  const holeDepth = holeBottom - soilTop;
+  const holeOpening = limitHoleX(tip.x - (tip.y - soilTop) * slant);
+  const holeEnd = limitHoleX(tip.x + (holeBottom - tip.y) * slant);
+  const angleOffset = (holeEnd - holeOpening) / Math.hypot(holeEnd - holeOpening, holeDepth) * 10;
   const soilHole = [
     `M${holeOpening - 27} ${soilTop}`,
-    `L${tip.x - 19} ${holeBottom - 4 + angleOffset}`,
-    `Q${tip.x - 25} ${holeBottom + 8 + angleOffset} ${tip.x} ${holeBottom + 15}`,
-    `Q${tip.x + 25} ${holeBottom + 8 - angleOffset} ${tip.x + 19} ${holeBottom - 4 - angleOffset}`,
+    `L${holeEnd - 19} ${holeBottom - 12 + angleOffset}`,
+    `Q${holeEnd - 25} ${holeBottom} ${holeEnd} ${holeBottom}`,
+    `Q${holeEnd + 25} ${holeBottom} ${holeEnd + 19} ${holeBottom - 12 - angleOffset}`,
     `L${holeOpening + 27} ${soilTop}Z`,
   ].join(" ");
+  const wormY = Math.min(holeBottom - 8, tip.y + 15);
   const style = {
-    "--ibis-cut-depth": `${holeDepth + 16}px`,
-    "--ibis-emerge-x": `${tip.x}px`,
-    "--ibis-emerge-y": `${soilTop + holeDepth + 12}px`,
+    "--ibis-cut-depth": `${holeDepth}px`,
+    "--ibis-emerge-x": `${limitHoleX(tip.x + (wormY - tip.y) * slant)}px`,
+    "--ibis-emerge-y": `${wormY}px`,
     "--ibis-catch-x": `${tip.x}px`,
     "--ibis-catch-y": `${tip.y}px`,
     "--ibis-swallow-x": `${ibisBeakResultRoot.x - tip.x}px`,
@@ -369,14 +373,16 @@ function IbisDig({
         fill="#AD8253"
       />
       <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
-        <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+        <g transform={ibisWormScale}>
+          <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+        </g>
       </g>
       <g transform={`translate(${ibisPivot.x} ${ibisPivot.y})`}>
         <g className="ibis-dig-pose">
           <g transform={`translate(${-ibisPivot.x} ${-ibisPivot.y})`}>
             <g transform={`translate(${tip.x} ${tip.y})`}>
               <g className="ibis-worm-caught" data-testid="ibis-worm-caught">
-                <g transform="scale(0.36)">
+                <g transform={ibisWormScale}>
                   <OriginalLayer name="ibis-worm" frame={ibisWorm} />
                 </g>
               </g>

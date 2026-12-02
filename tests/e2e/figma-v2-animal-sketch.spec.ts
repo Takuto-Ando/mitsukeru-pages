@@ -404,6 +404,15 @@ for (const scenario of scenarios) {
       await seek(2646);
       expect(await beakY()).toBeGreaterThan(raised + 20);
       expect((await bodyGeometry()).cut.every((x) => x < 0)).toBe(true);
+      const groundBeyondBeak = await motion.evaluate((element) => {
+        const soil = element.querySelector('[data-testid="ibis-soil-hole"]') as SVGGraphicsElement;
+        const anchor = element.querySelector('[data-testid="ibis-worm-caught"]')!.parentElement as unknown as SVGGraphicsElement;
+        const local = soil.getScreenCTM()!.inverse();
+        const tip = new DOMPoint().matrixTransform(anchor.getScreenCTM()!).matrixTransform(local);
+        const hole = soil.getBBox();
+        return hole.y + hole.height - tip.y;
+      });
+      expect(groundBeyondBeak).toBeGreaterThan(16);
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-deep-dig.png"),
       });
@@ -419,9 +428,17 @@ for (const scenario of scenarios) {
           (element) => getComputedStyle(element).transform,
         ),
       ).not.toEqual(emergence);
+      const wormScale = (worm: typeof emerging) => worm.evaluate((element) => {
+        const image = element.querySelector("image") as SVGImageElement;
+        const frame = image.ownerSVGElement!.getScreenCTM()!.inverse();
+        const transform = frame.multiply(image.getScreenCTM()!);
+        return Math.hypot(transform.a, transform.b);
+      });
+      const emergedScale = await wormScale(emerging);
       await seek(3250);
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(caught).toHaveCSS("opacity", "1");
+      expect(await wormScale(caught)).toBeCloseTo(emergedScale, 4);
       const ink = motion.getByTestId("user-lines");
       expect(
         await ink.evaluate((node) => {
@@ -445,6 +462,8 @@ for (const scenario of scenarios) {
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-worm-catch.png"),
       });
+      await seek(4280);
+      expect(await wormScale(caught)).toBeCloseTo(emergedScale, 4);
       await seek(4950);
       await expect(caught).toHaveCSS("opacity", "0");
     } else {

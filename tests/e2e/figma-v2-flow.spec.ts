@@ -405,6 +405,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   expect(praiseCaption.y).toBeCloseTo(page.viewportSize()!.height / 2 - 184, 0);
   const face = (await celebration.locator(".design3-celebration-mascot > img").first().boundingBox())!;
   expect(face.width).toBeCloseTo(page.viewportSize()!.width * 0.8782, 0);
+  const viewportMiddle = page.viewportSize()!.width / 2;
+  const cluster = (await celebration.locator(".design3-celebration-mascot").boundingBox())!;
+  expect(cluster.x + cluster.width / 2).toBeCloseTo(viewportMiddle, 0);
+  expect(praiseCaption.x + praiseCaption.width / 2).toBeCloseTo(viewportMiddle, 0);
   for (const side of ["top", "bottom"] as const)
     await expect(viewportEdge(page, side)).toHaveCSS("visibility", "hidden");
   await expect(canvas).toBeVisible();

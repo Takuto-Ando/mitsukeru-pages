@@ -149,6 +149,7 @@ const chromeColors: Partial<Record<Screen, string>> = {
   intro: "#fffaf0",
   "tutorial-models": "#fffaf0",
   easel: "#fffaf0",
+  challenge: "#f9a846",
   tutorial: "#fffaf0",
   gallery: "#f9a846",
 };
@@ -195,7 +196,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   useLayoutEffect(() => {
     if (legacy) return;
     const chromeColor = chromeColors[screen];
-    const sketch = screen === "challenge" || screen === "draw" || screen === "result";
+    const sketch = screen === "draw" || screen === "result";
     if (!chromeColor && !sketch) return;
     const theme = document.querySelector('meta[name="theme-color"]');
     if (!theme) return;
