@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>ズーケッチ アンケート集計</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #202e28;
+        background: #f3f6f3;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 5vw, 2.25rem);
+      }
+      h2 {
+        font-size: 1.3rem;
+        margin-bottom: 0.5rem;
+      }
+      h3 {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+      .panel {
+        background: white;
+        border: 1px solid #cbd8d0;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        margin: 0 0 1rem;
+      }
+      label {
+        display: block;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+      }
+      input {
+        max-width: 100%;
+        font: inherit;
+      }
+      input::file-selector-button {
+        background: #245a42;
+        color: white;
+        border: 0;
+        border-radius: 0.4rem;
+        padding: 0.5rem 0.75rem;
+        margin-inline-end: 0.75rem;
+        cursor: pointer;
+        font: inherit;
+      }
+      #errors {
+        color: #8b2724;
+      }
+      .responses li {
+        white-space: pre-wrap;
+        margin-bottom: 0.5rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 0.4rem;
+        border-bottom: 1px solid #dbe3dd;
+        text-align: start;
+      }
+      th[scope="row"] {
+        font-weight: 400;
+      }
+      td,
+      thead th:not(:first-child) {
+        text-align: end;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ズーケッチ アンケート集計</h1>
+      <div class="panel">
+        <label for="files">回答 JSON を選択</label>
+        <input
+          id="files"
+          type="file"
+          accept=".json,application/json"
+          multiple
+          aria-describedby="file-help"
+        />
+        <p id="file-help">
+          集計するファイルをまとめて選んでください。選び直すと結果が入れ替わります。読み込みと集計はこのブラウザ内で行います。
+        </p>
+      </div>
+      <p id="status" role="status"></p>
+      <ul id="errors" aria-label="読み込めなかったファイル"></ul>
+      <div id="results"></div>
+    </main>
+    <script>
+      // @ts-check
+      /** @typedef {'choice' | 'scale' | 'text'} QuestionType */
+      /** @typedef {{ id: string, text: string, type: QuestionType, choices: string[] }} Question */
+      /** @typedef {string | number | null} Answer */
+      /** @typedef {{ id?: string, answers: Answer[] }} ResponseRecord */
+      /** @typedef {{ id: string, version: number, questions: Question[] }} Questionnaire */
+      /** @typedef {Questionnaire & { rows: Answer[][], recordsById: Map<string, string> }} Group */
+
+      /** @param {unknown} value @returns {value is Record<string, unknown>} */
+      function isObject(value) {
+        return (
+          value !== null && typeof value === "object" && !Array.isArray(value)
+        );
+      }
+
+      /** @param {unknown} value @returns {value is string} */
+      function hasText(value) {
+        return typeof value === "string" && value.trim().length > 0;
+      }
+
+      /** @param {unknown} value @returns {value is number} */
+      function isVersion(value) {
+        return (
+          typeof value === "number" && Number.isSafeInteger(value) && value > 0
+        );
+      }
+
+      /** @param {unknown} data */
+      function parseExport(data) {
+        if (
+          !isObject(data) ||
+          !Array.isArray(data.questions) ||
+          !Array.isArray(data.responses)
+        ) {
+          throw new Error("questions と responses の配列が必要です。");
+        }
+        const legacy =
+          !Object.hasOwn(data, "questionnaire") &&
+          data.format === "zooketch-post-use-survey" &&
+          data.version === 1;
+        const questionnaire = legacy
+          ? { id: data.format, version: data.version }
+          : data.questionnaire;
+        if (
+          !isObject(questionnaire) ||
+          !hasText(questionnaire.id) ||
+          !isVersion(questionnaire.version)
+        ) {
+          throw new Error(
+            "対応する書き出し形式、または questionnaire の id と version が必要です。",
+          );
+        }
+
+        const questionIds = new Set();
+        /** @type {Question[]} */
+        const questions = data.questions.map(
+          (/** @type {unknown} */ question, index) => {
+            if (
+              !isObject(question) ||
+              !hasText(question.id) ||
+              !hasText(question.text)
+            ) {
+              throw new Error(
+                `質問 ${index + 1} の id と text を確認してください。`,
+              );
+            }
+            const { id, text } = question;
+            if (questionIds.has(id))
+              throw new Error(`質問 ID「${id}」が重複しています。`);
+            questionIds.add(id);
+
+            const type = legacy ? "scale" : question.type;
+            if (type === "text") return { id, text, type, choices: [] };
+            if (type !== "choice" && type !== "scale") {
+              throw new Error(`質問「${id}」の type を確認してください。`);
+            }
+            const { choices } = question;
+            if (
+              !Array.isArray(choices) ||
+              !choices.length ||
+              !choices.every(hasText) ||
+              new Set(choices).size !== choices.length
+            ) {
+              throw new Error(`質問「${id}」の choices を確認してください。`);
+            }
+            return { id, text, type, choices };
+          },
+        );
+        if (!questions.length) throw new Error("質問が定義されていません。");
+
+        /** @type {ResponseRecord[]} */
+        const records = data.responses.map(
+          (/** @type {unknown} */ record, index) => {
+            if (!isObject(record) || !isObject(record.answers)) {
+              throw new Error(
+                `回答 ${index + 1} の answers を確認してください。`,
+              );
+            }
+            const { id, answers } = record;
+            if ((legacy || Object.hasOwn(record, "id")) && !hasText(id)) {
+              throw new Error(`回答 ${index + 1} の id を確認してください。`);
+            }
+            if (legacy && record.version !== 1) {
+              throw new Error(`回答 ${index + 1} の version は 1 が必要です。`);
+            }
+            for (const questionId of Object.keys(answers)) {
+              if (!questionIds.has(questionId)) {
+                throw new Error(
+                  `回答 ${index + 1} に未定義の質問 ID「${questionId}」があります。`,
+                );
+              }
+            }
+            return {
+              id: typeof id === "string" ? id : undefined,
+              answers: questions.map((question) => {
+                const answer = Object.hasOwn(answers, question.id)
+                  ? answers[question.id]
+                  : null;
+                if (answer === null) return null;
+                if (question.type === "text" && typeof answer === "string") {
+                  return hasText(answer) ? answer : null;
+                }
+                if (
+                  question.type === "choice" &&
+                  typeof answer === "string" &&
+                  question.choices.includes(answer)
+                ) {
+                  return answer;
+                }
+                if (
+                  question.type === "scale" &&
+                  isVersion(answer) &&
+                  answer <= question.choices.length
+                ) {
+                  return answer;
+                }
+                throw new Error(
+                  `回答 ${index + 1} の質問「${question.id}」の値が無効です。`,
+                );
+              }),
+            };
+          },
+        );
+        return {
+          id: questionnaire.id,
+          version: questionnaire.version,
+          questions,
+          records,
+        };
+      }
+
+      /** @param {Map<string, Group>} groups @param {ReturnType<typeof parseExport>} file */
+      function addExport(groups, file) {
+        const { id, version, questions, records } = file;
+        const key = JSON.stringify([id, version]);
+        /** @type {Group} */
+        const group = groups.get(key) ?? {
+          id,
+          version,
+          questions,
+          rows: [],
+          recordsById: new Map(),
+        };
+        if (JSON.stringify(group.questions) !== JSON.stringify(questions)) {
+          throw new Error(
+            `質問票「${id}」のバージョン ${version} の質問定義が一致しません。`,
+          );
+        }
+
+        const newRecordsById = new Map();
+        const newRows = [];
+        for (const record of records) {
+          if (record.id !== undefined) {
+            const answers = JSON.stringify(record.answers);
+            const previous =
+              newRecordsById.get(record.id) ?? group.recordsById.get(record.id);
+            if (previous !== undefined) {
+              if (previous !== answers)
+                throw new Error(
+                  `回答 ID「${record.id}」の内容が一致しません。`,
+                );
+              continue;
+            }
+            newRecordsById.set(record.id, answers);
+          }
+          newRows.push(record.answers);
+        }
+        for (const [id, answers] of newRecordsById)
+          group.recordsById.set(id, answers);
+        for (const row of newRows) group.rows.push(row);
+        groups.set(key, group);
+      }
+
+      /**
+       * @template {keyof HTMLElementTagNameMap} Tag
+       * @param {Tag} tag
+       * @param {string} [text]
+       */
+      function element(tag, text) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      /** @param {Question} question @param {Answer[]} answers */
+      function questionPanel(question, answers) {
+        const panel = element("section");
+        panel.className = "panel";
+        const valid = answers.filter((answer) => answer !== null);
+        panel.append(
+          element("h3", question.text),
+          element(
+            "p",
+            `回答数 ${valid.length} 件 / 未回答 ${answers.length - valid.length} 件`,
+          ),
+        );
+        if (question.type === "text") {
+          if (valid.length === 0) {
+            panel.append(element("p", "自由記述はありません。"));
+          } else {
+            const list = element("ol");
+            list.className = "responses";
+            for (const answer of valid)
+              list.append(element("li", String(answer)));
+            panel.append(list);
+          }
+          return panel;
+        }
+
+        if (question.type === "scale") {
+          let sum = 0;
+          for (const answer of valid) sum += Number(answer);
+          panel.append(
+            element(
+              "p",
+              `平均 ${valid.length ? (sum / valid.length).toFixed(2) : "—"}（1〜${question.choices.length}）`,
+            ),
+          );
+        }
+        const table = element("table");
+        const header = table.createTHead().insertRow();
+        for (const name of [
+          question.type === "scale" ? "段階" : "選択肢",
+          "件数",
+          "割合",
+        ]) {
+          const cell = element("th", name);
+          cell.scope = "col";
+          header.append(cell);
+        }
+        const body = table.createTBody();
+        const counts = new Map();
+        for (const answer of valid)
+          counts.set(answer, (counts.get(answer) ?? 0) + 1);
+        question.choices.forEach((choice, index) => {
+          const scale = question.type === "scale";
+          const count = counts.get(scale ? index + 1 : choice) ?? 0;
+          const share = valid.length
+            ? `${((count / valid.length) * 100).toFixed(1)}%`
+            : "—";
+          const label = element(
+            "th",
+            scale ? `${index + 1}．${choice}` : choice,
+          );
+          label.scope = "row";
+          body
+            .insertRow()
+            .append(label, element("td", String(count)), element("td", share));
+        });
+        panel.append(table);
+        return panel;
+      }
+
+      /** @param {Group} group */
+      function renderGroup(group) {
+        const section = element("section");
+        section.append(
+          element("h2", `${group.id} / バージョン ${group.version}`),
+          element(
+            "p",
+            `回答記録 ${group.rows.length} 件。割合は各質問の回答数を分母とします。`,
+          ),
+        );
+        group.questions.forEach((question, index) => {
+          section.append(
+            questionPanel(
+              question,
+              group.rows.map((row) => row[index]),
+            ),
+          );
+        });
+        return section;
+      }
+
+      const input = document.querySelector("input");
+      const statusMessage = document.getElementById("status");
+      const errors = document.getElementById("errors");
+      const results = document.getElementById("results");
+
+      if (input && statusMessage && errors && results) {
+        let selection = 0;
+        input.addEventListener("change", async () => {
+          const current = ++selection;
+          const files = Array.from(input.files ?? []);
+          errors.replaceChildren();
+          results.replaceChildren();
+          statusMessage.textContent = files.length ? "読み込み中…" : "";
+          /** @type {Map<string, Group>} */
+          const groups = new Map();
+          let loaded = 0;
+          for (const file of files) {
+            try {
+              const content = await file.text();
+              if (current !== selection) return;
+              let data;
+              try {
+                data = JSON.parse(content);
+              } catch {
+                throw new Error("JSON として読み取れません。");
+              }
+              addExport(groups, parseExport(data));
+              loaded += 1;
+            } catch (error) {
+              if (current !== selection) return;
+              const message =
+                error instanceof Error
+                  ? error.message
+                  : "読み込みに失敗しました。";
+              errors.append(element("li", `${file.name} — ${message}`));
+            }
+          }
+          if (!files.length) return;
+          statusMessage.textContent = `読み込み ${loaded} / ${files.length} ファイル、質問票 ${groups.size} 種類`;
+          for (const group of groups.values())
+            results.append(renderGroup(group));
+        });
+      }
+    </script>
+  </body>
+</html>

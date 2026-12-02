@@ -1,0 +1,54 @@
+{
+  "sample": "架空データ（集計ページの動作確認用）",
+  "questionnaire": { "id": "zooketch-exhibition-example", "version": 1 },
+  "questions": [
+    {
+      "id": "favorite",
+      "text": "どの体験がいちばん印象に残りましたか？",
+      "type": "choice",
+      "choices": ["動物を見る", "スケッチする", "作品を見返す"]
+    },
+    {
+      "id": "ease",
+      "text": "スケッチを始めやすかったですか？",
+      "type": "scale",
+      "choices": [
+        "むずかしかった",
+        "ややむずかしかった",
+        "やや始めやすかった",
+        "始めやすかった"
+      ]
+    },
+    {
+      "id": "comment",
+      "text": "体験して気づいたことがあれば書いてください。",
+      "type": "text"
+    }
+  ],
+  "responses": [
+    {
+      "id": "sample-1",
+      "answers": {
+        "favorite": "スケッチする",
+        "ease": 4,
+        "comment": "耳の形をよく見るようになりました。"
+      }
+    },
+    {
+      "id": "sample-2",
+      "answers": { "favorite": "動物を見る", "ease": 1 }
+    },
+    {
+      "id": "sample-3",
+      "answers": {
+        "favorite": "スケッチする",
+        "ease": 2,
+        "comment": "しっぽの長さに気づきました。\n次は足も描きたいです。"
+      }
+    },
+    {
+      "id": "sample-4",
+      "answers": { "ease": null, "comment": " " }
+    }
+  ]
+}
