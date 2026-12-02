@@ -109,7 +109,11 @@ export function HomeScreen({
           <CardLettering
             className="design3-title-start-lettering"
             text="はじめから"
-            src={assetPath("illustrations/pdf-design/entry-title-start.svg")}
+            src={
+              legacy
+                ? assetPath("illustrations/pdf-design/entry-title-start.svg")
+                : undefined
+            }
           />
         </button>
         <button
@@ -132,7 +136,11 @@ export function HomeScreen({
           <CardLettering
             className="design3-title-resume-lettering"
             text="つづきから"
-            src={assetPath("illustrations/pdf-design/entry-title-resume.svg")}
+            src={
+              legacy
+                ? assetPath("illustrations/pdf-design/entry-title-resume.svg")
+                : undefined
+            }
           />
         </button>
         {dopaMode && <DopaBar />}

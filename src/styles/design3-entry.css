@@ -358,6 +358,15 @@
   height: auto;
 }
 
+/* Keep the lettering boxes sized to the Figma exports used by legacy editions. */
+.replica-app[data-variant="product"] .design3-title-start-lettering {
+  height: min(25.23px, calc(49cqw * 25.23 / 136.917));
+}
+
+.replica-app[data-variant="product"] .design3-title-resume-lettering {
+  height: min(20.315px, calc(34cqw * 20.315 / 105.473));
+}
+
 .design3-title-meta :is(button, a) {
   color: #55402c;
 }

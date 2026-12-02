@@ -101,6 +101,15 @@ test("最初はタイトルのモジュールだけを読み込み、撮影の�
     }
     await expect(start).toBeVisible();
     expect(requests.filter((request) => deferred.test(request))).toEqual([]);
+    for (const name of ["はじめから", "つづきから"]) {
+      const lettering = page.getByRole("button", { name, exact: true })
+        .locator(".card-lettering");
+      await expect(lettering.locator(".card-lettering-text")).toHaveText(name);
+      await expect(lettering.locator("img")).toHaveCount(0);
+      expect((await lettering.boundingBox())?.height).toBeGreaterThan(18);
+    }
+    expect(requests.some((url) => /entry-title-(start|resume)\.svg$/.test(url)))
+      .toBe(false);
 
     await start.click();
     await expect
