@@ -25,6 +25,7 @@ export function SettingsDialog({
   preferences,
   onPreferencesChange,
   onTutorial,
+  onSurvey,
 }: {
   returnFocus?: React.RefObject<HTMLElement | null>;
   open: boolean;
@@ -35,6 +36,7 @@ export function SettingsDialog({
   preferences?: ObservationPreferences;
   onPreferencesChange?: (next: ObservationPreferences) => void;
   onTutorial?: () => void;
+  onSurvey?: (trigger: HTMLButtonElement) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const wasOpen = useRef(false);
@@ -209,6 +211,15 @@ export function SettingsDialog({
             {open && <RecognitionPreparation />}
             <StudyControls />
           </>
+        )}
+        {onSurvey && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={(event) => onSurvey(event.currentTarget)}
+          >
+            アンケート
+          </button>
         )}
       </div>
       <button className="settings-done" type="button" onClick={onClose}>

@@ -1,0 +1,35 @@
+{
+  "id": "placeholder",
+  "version": 1,
+  "placeholderNote": "TODO（表示確認用の仮の質問）",
+  "questions": [
+    {
+      "id": "sample-single",
+      "type": "single",
+      "text": "仮の質問 1（ひとつえらぶ）",
+      "options": [
+        { "id": "a", "label": "サンプル A" },
+        { "id": "b", "label": "サンプル B" }
+      ]
+    },
+    {
+      "id": "sample-multiple",
+      "type": "multiple",
+      "text": "仮の質問 2（いくつでもえらぶ）",
+      "options": [
+        { "id": "a", "label": "サンプル A" },
+        { "id": "b", "label": "サンプル B" }
+      ]
+    },
+    {
+      "id": "sample-rating",
+      "type": "rating",
+      "text": "仮の質問 3（顔マークをえらぶ）",
+      "options": [
+        { "id": "1", "label": "いまいち", "face": "🙁" },
+        { "id": "2", "label": "ふつう", "face": "😐" },
+        { "id": "3", "label": "よかった", "face": "🙂" }
+      ]
+    }
+  ]
+}

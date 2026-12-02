@@ -92,6 +92,7 @@ const SettingsDialog = lazy(() =>
     default: SettingsDialog,
   })),
 );
+const SurveyDialog = lazy(() => import("../survey/SurveyDialog"));
 
 const StartPreferencesDialog = lazy(() =>
   import("../components/ObservationPreferences").then(
@@ -162,9 +163,17 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsTrigger = useRef<HTMLElement | null>(null);
+  const [surveyTrigger, setSurveyTrigger] = useState<HTMLButtonElement | null>(
+    null,
+  );
   const [preferences, setPreferences] = useState(loadObservationPreferences);
   const [startPreferencesOpen, setStartPreferencesOpen] = useState(false);
   const startTrigger = useRef<HTMLButtonElement>(null);
+
+  function closeSettings() {
+    setSettingsOpen(false);
+    setSurveyTrigger(null);
+  }
 
   function updatePreferences(next: ObservationPreferences) {
     setPreferences(next);
@@ -375,7 +384,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function beginTutorial() {
     resetCapture();
-    setSettingsOpen(false);
+    closeSettings();
     setStartPreferencesOpen(false);
     setIntroPage(0);
     setTutorial(true);
@@ -916,11 +925,22 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
             <SettingsDialog
               product
               open={settingsOpen}
-              onClose={() => setSettingsOpen(false)}
+              onClose={closeSettings}
               preferences={preferences}
               onPreferencesChange={updatePreferences}
               onTutorial={beginTutorial}
+              onSurvey={setSurveyTrigger}
               returnFocus={settingsTrigger}
+            />
+          </Suspense>
+        )}
+        {settingsOpen && surveyTrigger && (
+          <Suspense fallback={null}>
+            <SurveyDialog
+              onClose={() => {
+                setSurveyTrigger(null);
+                surveyTrigger.focus({ preventScroll: true });
+              }}
             />
           </Suspense>
         )}
