@@ -109,6 +109,16 @@ dialog.tutorial-model-download {
   line-height: 18px;
 }
 
+.tutorial-model-download .tutorial-model-speech {
+  margin-block-start: 8px;
+  font-size: clamp(13px, 4vw, 16px);
+  line-height: 1.65;
+}
+
+.tutorial-model-speech .card-lettering-text {
+  line-height: inherit;
+}
+
 .tutorial-model-retry .design3-pill {
   margin-block-start: 12px;
 }

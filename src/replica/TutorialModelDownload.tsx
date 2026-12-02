@@ -1,4 +1,16 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
+  CardLettering,
+  tutorialHighlights,
+  tutorialLines,
+} from "../components/CardLettering";
 import { assetPath } from "../content/artwork";
 import {
   downloadLiveModel,
@@ -38,8 +50,9 @@ export function TutorialModelDownload({ onReady }: { onReady: () => void }) {
   const [failed, setFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const speech = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
     if (modal && !modal.open) modal.showModal();
   }, []);
@@ -80,6 +93,7 @@ export function TutorialModelDownload({ onReady }: { onReady: () => void }) {
       ref={dialog}
       className="tutorial-model-download"
       aria-labelledby={title}
+      aria-describedby={speech}
       onCancel={(event) => event.preventDefault()}
     >
       <h1 id={title}>Now Loading…</h1>
@@ -95,6 +109,13 @@ export function TutorialModelDownload({ onReady }: { onReady: () => void }) {
             : undefined
         }
       />
+      <p className="tutorial-model-speech" id={speech}>
+        <CardLettering
+          text={tutorialLines.cameraLoading.join(" ")}
+          lines={tutorialLines.cameraLoading}
+          highlights={tutorialHighlights.camera}
+        />
+      </p>
     </dialog>
   );
 }

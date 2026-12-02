@@ -1,11 +1,51 @@
-.design3-intro[data-tutorial-step] {
-  --entry-mascot-end: min(
-    calc(547px + 0.43 * var(--entry-height-delta)),
-    calc(100dvh - 114px)
-  );
+.design3-intro[data-figma-art][data-tutorial-step] {
   isolation: isolate;
   overflow-x: clip;
+  grid-template-rows: minmax(0, 1fr) auto minmax(102px, 0.22fr);
+  padding-block: max(36px, calc(env(safe-area-inset-top) + 28px))
+    max(8px, env(safe-area-inset-bottom));
   background: #fffaf0;
+}
+
+.design3-intro[data-figma-art][data-tutorial-step] .design3-intro-original {
+  grid-row: 1;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+
+.design3-intro[data-figma-art][data-tutorial-step] .design3-intro-message {
+  grid-row: 2;
+  margin-block-start: 8px;
+  translate: none;
+}
+
+.design3-intro[data-figma-art][data-tutorial-step]
+  :is(.design3-intro-next, .design3-survey-actions) {
+  margin-block-start: 12px;
+}
+
+.design3-intro[data-figma-art][data-tutorial-step]
+  .design3-survey-actions
+  .design3-intro-next {
+  margin-block-start: 0;
+}
+
+.replica-app .design3-intro[data-tutorial-step="1"] .design3-intro-next {
+  margin-block-start: 35px;
+}
+
+.replica-app .design3-intro[data-tutorial-step="1"] .intro-action-icon {
+  inset-inline: 50% auto;
+  inset-block-end: calc(100% + 3px);
+  translate: -50%;
+  color: var(--d3-brown);
+}
+
+.replica-app
+  .design3-intro[data-tutorial-step="1"]
+  .design3-intro-next:has(.intro-action-icon)
+  .card-lettering-text {
+  translate: none;
 }
 
 .design3-intro[data-tutorial-step]::before {
@@ -39,6 +79,46 @@
 
 .design3-tutorial-progress > [data-reached] {
   background: #eda44f;
+}
+
+.replica-app[data-tutorial]
+  :is(
+    .camera-pitsune,
+    .mission-sketch[data-layout="portrait"] .mission-pitsune-row,
+    .result-pitsune
+  ) {
+  flex-direction: column;
+  gap: 4px;
+  margin-block-end: 8px;
+}
+
+.replica-app[data-tutorial] .design3-camera .camera-pitsune {
+  padding-block-end: 0;
+}
+
+.replica-app[data-tutorial]
+  :is(.camera-pitsune, .mission-pitsune-row, .result-pitsune)
+  > :is(.camera-pitsune-face, .mission-pitsune-face, .result-pitsune-face) {
+  flex: none;
+  align-self: center;
+  width: clamp(56px, 18vw, 72px);
+}
+
+.replica-app[data-tutorial]
+  :is(
+    .design3-camera .camera-pitsune,
+    .mission-sketch[data-layout="portrait"] .mission-pitsune-row,
+    .design3-result .result-pitsune
+  )
+  > .pitsune-bubble {
+  flex: none;
+  inline-size: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0;
+  translate: none;
+  background: none;
+  box-shadow: none;
 }
 
 .replica-app[data-variant="product"]

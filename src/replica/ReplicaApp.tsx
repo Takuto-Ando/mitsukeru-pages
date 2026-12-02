@@ -35,6 +35,7 @@ import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
 import { ReplicaIntro } from "./ReplicaScreens";
+import { TutorialModelDownload } from "./TutorialModelDownload";
 import {
   galleryPhotoLocation,
   identifyReplicaPhoto,
@@ -97,11 +98,6 @@ const StartPreferencesDialog = lazy(() =>
   import("../components/ObservationPreferences").then(
     ({ StartPreferencesDialog }) => ({ default: StartPreferencesDialog }),
   ),
-);
-const TutorialModelDownload = lazy(() =>
-  import("./TutorialModelDownload").then(({ TutorialModelDownload }) => ({
-    default: TutorialModelDownload,
-  })),
 );
 
 type Screen =
@@ -607,6 +603,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         data-screen={screen}
         data-figma-node={legacy ? undefined : figmaNodes[screen]}
         data-variant={legacy ? "replica" : "product"}
+        data-tutorial={(!legacy && tutorial) || undefined}
       >
         <main>
           {error && (
@@ -676,7 +673,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
               {(screen === "intro" || screen === "tutorial-models") && (
                 <ReplicaIntro
                   pose={introSteps[introPage].pose}
-                  modelDownload={screen === "tutorial-models"}
                   progress={legacy ? undefined : introPage + 1}
                   onSkip={
                     legacy
@@ -691,7 +687,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       ? setIntroPage(introPage + 1)
                       : legacy
                         ? restartCamera()
-                        : setScreen("tutorial-models")
+                        : updateScreen("tutorial-models")
                   }
                 />
               )}

@@ -30,6 +30,18 @@ async function expectLicensedTypeface(page: Page, selector: string) {
   expect(adobeFace).toBe(true);
 }
 
+async function expectSpeechBelowMascot(mascot: Locator, speech: Locator) {
+  await expect(mascot).toBeVisible();
+  await expect(speech).toBeVisible();
+  const mascotBounds = (await mascot.boundingBox())!;
+  const speechBounds = (await speech.boundingBox())!;
+  expect(speechBounds.y).toBeGreaterThanOrEqual(
+    mascotBounds.y + mascotBounds.height,
+  );
+  await expect(speech).toHaveCSS("background-image", "none");
+  await expect(speech).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+}
+
 async function expectPitsuneFace(
   button: Locator,
   addedGap: number,
@@ -110,12 +122,25 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
     await expect(
       loading.getByText("画像識別モデルをダウンロード中…"),
     ).toBeVisible();
+    const speech = loading.locator(".tutorial-model-speech");
+    const lines = speech.locator(".entry-caption-line");
+    await expect(lines).toHaveText([
+      "まずは､ 動物の写真 を撮って",
+      "ぼくに見せてね！",
+    ]);
+    for (const line of await lines.all()) {
+      await expect(line).toHaveCSS("animation-name", "none");
+    }
+    await expectSpeechBelowMascot(
+      loading.locator(".tutorial-model-meter-pitsune"),
+      speech,
+    );
     const panel = (await loading.boundingBox())!;
     const heading = (await loading.getByRole("heading").boundingBox())!;
-    const meter = (await loading.getByRole("progressbar").boundingBox())!;
+    const caption = (await speech.boundingBox())!;
     expect(panel.y + panel.height / 2).toBeCloseTo(358, 0);
     expect(heading.y - panel.y).toBeCloseTo(
-      panel.y + panel.height - meter.y - meter.height,
+      panel.y + panel.height - caption.y - caption.height,
       0,
     );
   } finally {
@@ -224,10 +249,28 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     });
     await expect(progress.locator("span")).toHaveCount(5);
     await expect(progress.locator("[data-reached]")).toHaveCount(index + 1);
-    await expect(button(choice).locator(".intro-action-icon")).toBeVisible();
+    const icon = button(choice).locator(".intro-action-icon");
+    await expect(icon).toBeVisible();
+    await expectSpeechBelowMascot(
+      node(id).locator(".design3-intro-original"),
+      node(id).locator(".design3-intro-message"),
+    );
+    if (index === 0) {
+      await expect(icon).toHaveClass(/lucide-chevron-down/);
+      const arrow = (await icon.boundingBox())!;
+      const action = (await button(choice).boundingBox())!;
+      expect(arrow.y + arrow.height).toBeLessThan(action.y);
+      expect(arrow.x + arrow.width / 2).toBeCloseTo(
+        action.x + action.width / 2,
+      );
+    }
     await button(choice).click();
   }
   await expect(node("43-1681")).toBeVisible();
+  await expectSpeechBelowMascot(
+    page.locator(".camera-pitsune-face"),
+    page.locator(".camera-pitsune .pitsune-bubble"),
+  );
   await expect(button("マイページ")).toBeDisabled();
   await button("シャッター").click();
   await expect(node("43-1745")).toBeVisible();
@@ -263,6 +306,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   ]);
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 568 });
+  await expectSpeechBelowMascot(
+    node("276-3499").locator(".design3-intro-original"),
+    node("276-3499").locator(".design3-intro-message"),
+  );
   await expect(tutorialLines.nth(1)).toBeVisible();
   const fitsOneLine = await tutorialLines.nth(1).evaluate(async (line) => {
     await document.fonts.ready;
@@ -307,6 +354,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   const canvas = page.getByTestId("canvas");
   await expect(node("43-1966")).toBeVisible();
   await expect(canvas).toBeVisible();
+  await expectSpeechBelowMascot(
+    page.locator(".mission-pitsune-face"),
+    page.locator(".mission-pitsune-row .pitsune-bubble"),
+  );
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
   await expect(
     page.getByRole("slider", { name: "ペンの太さ" }),
@@ -325,6 +376,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("スケッチの結果を見る").click();
   await expect(node("66-8363")).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expectSpeechBelowMascot(
+    page.locator(".result-pitsune-face"),
+    page.locator(".result-pitsune .pitsune-bubble"),
+  );
   await expect(button("描きなおす")).toBeEnabled();
   await button("描きなおす").click();
   await expect(node("43-1966")).toBeVisible();
@@ -342,6 +397,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expectPitsuneFace(button("つぎへ"), 0, [249, 168, 70, 255]);
   await button("つぎへ").click();
   await expect(node("43-1269")).toBeVisible();
+  await expectSpeechBelowMascot(
+    node("43-1269").locator(".design3-intro-original"),
+    node("43-1269").locator(".design3-intro-message"),
+  );
   await expect(node("43-1269").locator(".entry-caption-line")).toHaveText([
     "チュートリアルはこれでおしまい！",
     "さあ､動物たちを描きにいこう！",

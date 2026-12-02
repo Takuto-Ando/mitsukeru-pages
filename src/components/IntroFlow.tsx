@@ -88,17 +88,6 @@ function IntroPanel({
       data-tutorial-step={progress}
       role={loading ? "status" : undefined}
     >
-      <p key={lettering} className="design3-intro-message">
-        {lettering && typeof message === "string" ? (
-          <CardLettering
-            text={message}
-            src={entryLettering(lettering, "message")}
-            lines={tutorialLines[lettering]}
-          />
-        ) : (
-          message
-        )}
-      </p>
       {artwork === "loading" ? (
         <picture className="design3-intro-picture">
           <source
@@ -125,6 +114,17 @@ function IntroPanel({
       ) : (
         <Pitsune pose={pose} className="design3-intro-pitsune" />
       )}
+      <p key={lettering} className="design3-intro-message">
+        {lettering && typeof message === "string" ? (
+          <CardLettering
+            text={message}
+            src={entryLettering(lettering, "message")}
+            lines={tutorialLines[lettering]}
+          />
+        ) : (
+          message
+        )}
+      </p>
       {progress && <TutorialProgress step={progress} />}
       {children}
     </section>
