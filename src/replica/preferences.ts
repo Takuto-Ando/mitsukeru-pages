@@ -72,13 +72,18 @@ export function preferencesForAge(
   };
 }
 
+function availableTasks(groupId: string) {
+  return tasksForGroup(groupId).filter((task) => task.id !== "sheep");
+}
+
 export function observationTaskFor(
   groupId: string,
   difficulty?: Difficulty,
   identifiedTaskId?: string,
 ) {
-  const identified = identifiedTaskId && taskById[identifiedTaskId];
-  if (identified && identified.groupId === groupId) return identified;
+  const choices = availableTasks(groupId);
+  const identified = choices.find((task) => task.id === identifiedTaskId);
+  if (identified) return identified;
 
   if (groupId === "giraffe") {
     if (difficulty === 1) return taskById["giraffe-hoof"];
@@ -91,7 +96,6 @@ export function observationTaskFor(
   )
     return taskById[groupId];
 
-  const choices = tasksForGroup(groupId);
   if (!difficulty) return choices[0];
   const distance = (task: (typeof choices)[number]) =>
     Math.abs(
@@ -113,7 +117,7 @@ function progressionLevel(task: ObservationTask) {
 
 export function observationProgression(groupId: string) {
   const choices = new Map<number, ObservationTask>();
-  for (const task of tasksForGroup(groupId)) {
+  for (const task of availableTasks(groupId)) {
     const level = progressionLevel(task);
     if (!choices.has(level)) choices.set(level, task);
   }

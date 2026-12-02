@@ -155,3 +155,44 @@ node tests/recognition/bench-live-replay.mjs \
 固定写真セットのオオヤマネコ `commons-148284553` は記念硬貨の画像である。過去の集計と照合できるよう元の固定一覧を保持した。調整用に含まれていた実際の個体の写真 `commons-57002898` は、両ビルドで「ヤギ・ヒツジ」に誤確定した。結果は既知の不合格として扱う。
 
 写真から作った映像で確かめられるのは、撮影前のアプリの表示経路である。動く個体、遮蔽物、別の個体への切り替えは、既存の実映像で別に再生する。各映像の出典と取得方法は [実映像の一覧](live-replay-fixtures.json) を参照。
+
+## ヤギ単独への切り替えと再検証
+
+2026年12月2日、ヤギの名前ベクトルを BioCLIP の `a photo of a goat` で作り直し、ヤギの照合先からヒツジの参照写真2枚を外した。他の29グループの名前・写真ベクトルは同じ。Open Images のヤギ22枚とヒツジ24枚でヤギとの見分けに使う512次元の補正方向を学習した。ヒツジは採用種に含めない。従来のヒツジの観察記録はアルバムで開ける。
+
+同じ画像を変更前後の配信用Workerに入力した。下表の撮影後の値は Chromium の結果。「自動確定」は修正候補だけの表示を含まない。
+
+| 写真と指標 | 変更前 | 変更後 |
+| --- | ---: | ---: |
+| 採用種135枚で正しい名前が第一候補 | 115/135 | 116/135 |
+| 採用種135枚で正しい名前が上位3候補に入る | 121/135 | 123/135 |
+| 採用種135枚で正しく自動確定／誤って自動確定 | 98／4 | 98／5 |
+| ヤギ21枚で正しい名前が第一候補／上位3候補／自動確定 | 19／19／16 | 20／21／17 |
+| ヒツジ17枚をヤギと自動確定 | 13/17 | 7/17 |
+| 既存の他29グループ114枚で正しい名前が第一候補／上位3候補 | 96／102 | 96／102 |
+
+既存の固定写真122枚のうち118枚は採用種、4枚はヒツジ。追加の30枚はヤギ17枚とヒツジ13枚で、うち16枚は Open Images の学習から除外した評価用写真。既存写真ではロバ1枚が正しい自動確定から第一候補の提示に変わり、マンドリル1枚で誤ったシカの候補が自動確定に変わった。WebKitでは固定のヤギ4枚の正しい自動確定が3→4枚、ヒツジ4枚をヤギと自動確定したのは3→3枚だった。
+
+撮影前は同じ固定写真から作った8本の映像を Chromium のカメラへ再生した。ヤギ4本すべてで両版ともシャッター前に「ヤギがいるよ！」が出た。ヒツジ4本で「ヤギかも！」または「ヤギがいるよ！」が一度でも出たのは4→2本。そのうち「ヤギがいるよ！」まで出たのは両版とも2本。修正版では残り2本でレッサーパンダまたはゴリラを誤表示した。動物園の実機映像は未検証。
+
+2つの配信用バンクの合計は71,792 Bから71,164 Bに減少。画像エンコーダーは同じ87,384,964 BのONNXを使う。
+
+### 再現手順
+
+上記の評価環境と同じ BioCLIP のテキスト・画像エンコーダーを使う。[補正用写真一覧](goat-calibration-images.json) の `training` の各画像を `https://s3.amazonaws.com/open-images-dataset/validation/<id>.jpg` から取得し、同じディレクトリに `<id>.jpg` の名前で保存する。生成スクリプトがSHA-256を検査する。
+
+```sh
+git show ec73cf9:src/recognition/bioclip-labels-30.json > /tmp/goat-base.json
+python tests/recognition/refresh_goat_bank.py /path/text_encoder_fp16.onnx \
+  /path/tokenizer.json /path/bioclip-image-int8.onnx /path/openimages \
+  /tmp/goat-base.json /tmp/goat-bank.json
+cmp /tmp/goat-bank.json src/recognition/bioclip-labels-30.json
+```
+
+[追加評価写真一覧](goat-audit-photos.json) の画像を各 `downloadUrl` から取得して `file` の相対パスに置く。下記の `dataset.json` は、その親ディレクトリを写真の基準にするためのパス。ベンチマークは各写真のSHA-256を照合する。既存122枚も同じコマンドの一覧を `roster-fixtures.json` に替えて測定できる。
+
+```sh
+node tests/recognition/bench-roster-worker.mjs /path/previous-dist /path/current-dist \
+  /path/bioclip-image-int8.onnx /path/photoset/dataset.json \
+  tests/recognition/goat-audit-photos.json /tmp/goat-photos.json chromium --photo-audit
+```

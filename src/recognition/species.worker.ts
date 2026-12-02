@@ -10,6 +10,7 @@ import { createPhotoReferenceMatcher } from "./photoReferenceMatcher";
 import photoReferences from "./bioclip-photo-references-30.json";
 import type { SpeciesImageFit, SpeciesPhoto } from "./species";
 import { createRecentFrameResults } from "./recentFrameResults";
+import { createLabelScorer } from "./labelScorer";
 import promptBank from "./bioclip-labels-30.json";
 
 env.wasm.numThreads = 1;
@@ -18,7 +19,6 @@ env.wasm.wasmPaths = { wasm, mjs: runtime };
 
 const size = 224;
 const planeSize = size ** 2;
-const dimensions = 512;
 const mean = [0.48145466, 0.4578275, 0.40821073];
 const std = [0.26862954, 0.26130258, 0.27577711];
 let classifier: ReturnType<typeof createClassifier> | undefined;
@@ -33,17 +33,7 @@ async function createClassifier() {
   context.imageSmoothingQuality = "high";
 
   const channels = new Float32Array(planeSize * 3);
-  const quantized = Int8Array.from(atob(promptBank.vectors), (character) =>
-    character.charCodeAt(0),
-  );
-  if (quantized.length !== promptBank.labels.length * dimensions)
-    throw new Error("Invalid BioCLIP label vectors");
-  const bank = promptBank.labels.map((label, row) => {
-    const vector = quantized.subarray(row * dimensions, (row + 1) * dimensions);
-    let squareSum = 0;
-    for (const value of vector) squareSum += value ** 2;
-    return { label, vector, norm: Math.sqrt(squareSum) };
-  });
+  const scoreLabels = createLabelScorer(promptBank);
   const matchPhoto = createPhotoReferenceMatcher(photoReferences);
   const groupIds = [...adoptedAnimalById.keys()];
   const session = await InferenceSession.create(await readPhotoModel(), {
@@ -132,12 +122,7 @@ async function createClassifier() {
       const { embedding } = await session.run({ pixels: input });
       try {
         const features = embedding.data as Float32Array;
-        const output = bank.map(({ label, vector, norm }) => {
-          let dot = 0;
-          for (let index = 0; index < dimensions; index++)
-            dot += features[index] * vector[index];
-          return { label, cosine: dot / norm };
-        });
+        const output = scoreLabels(features);
         const result = classifyRosterBioClip(
           output,
           matchPhoto
@@ -150,8 +135,8 @@ async function createClassifier() {
         const recognition: SpeciesRecognition = result.recognition;
         if (pixels) {
           const [top, second] = output.sort((a, b) => b.cosine - a.cosine);
-          const lead = top.cosine - (second?.cosine ?? 0);
-          if (adoptedAnimalById.has(top.label) && top.cosine >= 0.26) {
+          if (top && adoptedAnimalById.has(top.label) && top.cosine >= 0.26) {
+            const lead = top.cosine - (second?.cosine ?? 0);
             const [match, runner] =
               matchPhoto && top.cosine >= 0.28 && lead >= 0.02
                 ? [

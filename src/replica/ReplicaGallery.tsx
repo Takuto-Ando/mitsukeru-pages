@@ -405,7 +405,8 @@ function entrySummary(entry: ReplicaRecord, tab: GalleryTab, legacy = false) {
     task?.groupId ??
     zooAnimalIdByName(entry.animalName) ??
     (entry.samplePhoto ? "giraffe" : undefined);
-  if (tab === "photo" && !legacy) return photoReviewSummary(groupId);
+  if (tab === "photo" && !legacy)
+    return photoReviewSummary(albumAnimalId(entry));
   return zooAnimalSummary(groupId, tab === "sketch" ? task?.id : undefined);
 }
 

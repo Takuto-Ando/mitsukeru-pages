@@ -59,7 +59,10 @@ describe("観察設定", () => {
   });
 
   it("指定済みの種を維持し、同じ難易度がなければ最も近い課題を選ぶ", () => {
-    expect(observationTaskFor("goat", 3, "sheep")?.id).toBe("sheep");
+    expect(observationProgression("goat").some(([, task]) => task.id === "sheep")).toBe(false);
+    for (const difficulty of [1, 2, 3] as const) {
+      expect(observationTaskFor("goat", difficulty, "sheep")?.id).toBe("goat");
+    }
     expect(observationTaskFor("gibbon", 3)?.id).toBe("gibbon");
     expect(observationTaskFor("gibbon", 1)?.id).toBe("gibbon-face");
     expect(observationTaskFor("giraffe", 3, "sheep")?.id).toBe("giraffe-horns");

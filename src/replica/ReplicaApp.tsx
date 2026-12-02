@@ -542,11 +542,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     nextChallenge.current = prepareNextChallenge(id);
     const details = {
       groupId: id,
-      taskId: observationTaskFor(
-        id,
-        legacy ? undefined : preferences.difficulty,
-        speciesId === "sheep" ? speciesId : undefined,
-      )?.id,
+      taskId:
+        legacy && speciesId === "sheep"
+          ? speciesId
+          : observationTaskFor(id, legacy ? undefined : preferences.difficulty)?.id,
       animalName: legacy
         ? (kyotoSpeciesById.get(speciesId ?? "")?.name ?? selected.name)
         : selected.name,

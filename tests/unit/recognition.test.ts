@@ -7,6 +7,7 @@ import {
 import oldBank from "../../src/recognition/bioclip-labels.json";
 import promptBank from "../../src/recognition/bioclip-labels-30.json";
 import referenceBank from "../../src/recognition/bioclip-photo-references-30.json";
+import { createLabelScorer } from "../../src/recognition/labelScorer";
 import { groupPhotoReferences } from "../../src/recognition/rosterPhotoReferences";
 import {
   classifyRosterBioClip,
@@ -15,7 +16,9 @@ import {
 import { speciesRecognizer } from "../../src/recognition/species";
 import { individualRecognizer } from "../../src/recognition/individual";
 test("以前からの認識ラベルのうち採用した動物だけを候補へ対応付ける", () => {
-  for (const [id, label] of animalLabels.filter(([id]) => id !== "zebra"))
+  for (const [id, label] of animalLabels.filter(
+    ([id, label]) => id !== "zebra" && label !== "a sheep",
+  ))
     expect(
       chooseCandidates([
         { label, score: 0.8 },
@@ -51,17 +54,16 @@ test("対象外と曖昧な写真を断定しない", () => {
   expect(chooseCandidates([{ label: "a goat", score: NaN }])).toEqual([]);
   expect(chooseCandidates([])).toEqual([]);
 });
-test("ヤギとヒツジは候補を区別して同じ保存グループを使う", () =>
+test("羊ラベルをヤギの候補として受け取らない", () => {
+  expect(chooseCandidates([{ label: "a sheep", score: 0.99 }])).toEqual([]);
   expect(
     chooseCandidates([
       { label: "a goat", score: 0.6 },
-      { label: "a sheep", score: 0.3 },
+      { label: "a sheep", score: 0.99 },
       { label: "a dog", score: 0.01 },
     ]),
-  ).toMatchObject([
-    { groupId: "goat", speciesId: "goat" },
-    { groupId: "goat", speciesId: "sheep" },
-  ]));
+  ).toMatchObject([{ groupId: "goat", speciesId: "goat" }]);
+});
 test("新旧バンクを維持し、新しいベクトルは30組と非動物ラベルだけを持つ", () => {
   expect(oldBank.labels).toHaveLength(115);
   expect(promptBank.labels).toEqual([
@@ -76,6 +78,58 @@ test("新旧バンクを維持し、新しいベクトルは30組と非動物ラ
       label,
     ).toBe(true);
 });
+test("ヤギの補正はヤギだけに働き、候補を追加しない", () => {
+  const calibration = promptBank.goatCalibration;
+  const direction = Int8Array.from(Buffer.from(calibration.vector, "base64"));
+  expect(direction).toHaveLength(512);
+  const norm = Math.sqrt(direction.reduce((sum, n) => sum + n * n, 0));
+  const uncalibrated = createLabelScorer({
+    labels: promptBank.labels,
+    vectors: promptBank.vectors,
+  });
+  const calibrated = createLabelScorer(promptBank);
+  for (const sign of [1, -1]) {
+    const features = Float32Array.from(direction, (n) => (sign * n) / norm);
+    const original = uncalibrated(features);
+    const adjusted = calibrated(features);
+    expect(adjusted.map(({ label }) => label)).toEqual(promptBank.labels);
+    for (const [index, before] of original.entries()) {
+      const delta = adjusted[index].cosine - before.cosine;
+      if (before.label === "goat") {
+        expect(delta).toBeCloseTo(
+          Math.min(calibration.maxBoost, sign - calibration.center),
+        );
+      } else {
+        expect(delta).toBe(0);
+      }
+    }
+  }
+});
+
+test("ヤギが首位から外れただけで他の動物を断定しない", () => {
+  const axis = new Int8Array(512);
+  axis[0] = 100;
+  const competitor = new Int8Array(axis);
+  competitor[1] = 100;
+  const feature = Float32Array.from(axis, (n) => n / 100);
+  const scorer = createLabelScorer({
+    labels: ["goat", "gorilla"],
+    vectors: Buffer.concat([
+      Buffer.from(axis),
+      Buffer.from(competitor),
+    ]).toString("base64"),
+    goatCalibration: {
+      vector: Buffer.from(axis.map((n) => -n)).toString("base64"),
+      center: 0,
+      maxBoost: 0.015,
+    },
+  });
+  expect(scorer(feature)).toEqual([]);
+  expect(
+    scorer(Float32Array.from(competitor, (n) => n / Math.sqrt(20000)))[1].label,
+  ).toBe("gorilla");
+});
+
 test("BioCLIPは図鑑の追加種も明瞭なら確定し、近い種は候補として並べる", () => {
   const redPanda = "kyoto-a-fulgens";
   const blackBear = "bear";
@@ -239,6 +293,8 @@ test("モデルが明確に識別した種は見本写真で変更しない", ()
 });
 
 test("写真参照バンクは採用グループの種に限り、別名の見本を同じグループに照合する", () => {
+  expect(referenceBank.speciesIds).not.toContain("sheep");
+  expect(adoptedAnimalById.has("sheep")).toBe(false);
   expect(new Set(referenceBank.speciesIds)).toEqual(
     new Set(adoptedAnimalById.keys()),
   );
@@ -260,10 +316,10 @@ test("写真参照バンクは採用グループの種に限り、別名の見�
     ["goat", "kyoto-p-chilensis", "zebra"],
   );
   expect(requested).toEqual([
-    ["goat", "sheep", "kyoto-p-chilensis", "kyoto-p-ruber", "kyoto-p-roseus"],
+    ["goat", "kyoto-p-chilensis", "kyoto-p-ruber", "kyoto-p-roseus"],
   ]);
   expect([...matched]).toEqual([
-    ["goat", 0.8],
+    ["goat", 0.4],
     ["kyoto-p-chilensis", 0.7],
   ]);
 });

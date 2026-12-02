@@ -79,6 +79,8 @@ const areaByAnimalId = new Map(
 );
 
 export function animalIdInAlbum(groupId?: string | null) {
+  // Older albums kept sheep observations in the shared goat slot.
+  if (groupId === "sheep") return "goat";
   return groupId ? adoptedAnimalById.get(groupId)?.id : undefined;
 }
 

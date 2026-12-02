@@ -29,12 +29,12 @@ test("登録された課題は動物別のペン色で始める", () => {
   }
   expect(penColorsFor("giraffe")[0]).toBe("#6b5c7a");
 });
-test("羊を種として区別し、対象外・曖昧な推定は確定しない", () => {
+test("過去の羊の課題は読め、新しい推定では羊と曖昧な結果を確定しない", () => {
   expect(challengeProvider.forSpecies("sheep")[0].id).toBe("sheep");
   expect(taskById.sheep.automatic).toBe(true);
   expect(
     recognitionFromOutput([{ label: "a sheep", score: 0.9 }]),
-  ).toMatchObject({ speciesId: "sheep", status: "identified" });
+  ).toMatchObject({ speciesId: null, status: "unknown" });
   expect(recognitionFromOutput([{ label: "a dog", score: 0.9 }])).toMatchObject(
     { speciesId: null, status: "unknown" },
   );

@@ -9,20 +9,29 @@ import { createServer as createViteServer } from "vite";
 const [before, after, model, data, audit, output, engine = "chromium", mode] =
   process.argv.slice(2);
 const coverage = mode === "--coverage";
+const photoReview = coverage || mode === "--photo-audit";
 if (!output || !["chromium", "webkit"].includes(engine))
   throw new Error(
-    "Usage: node tests/recognition/bench-roster-worker.mjs BASELINE_DIST ROSTER_DIST MODEL DATASET.json AUDIT.json REPORT.json [chromium|webkit] [--coverage]",
+    "Usage: node tests/recognition/bench-roster-worker.mjs BASELINE_DIST ROSTER_DIST MODEL DATASET.json AUDIT.json REPORT.json [chromium|webkit] [--coverage|--photo-audit]",
   );
 const modelSpec = JSON.parse(
   await readFile("src/recognition/bioclip-model.json"),
 );
 const { manifest, samples } = JSON.parse(await readFile(audit));
-const available = (manifest ?? samples).filter(({ split }) => split === "test");
-const files = coverage
+const available = (manifest ?? samples)
+  .filter(({ split }) => split === "test")
+  .map((row) => (row.speciesId === "sheep" ? { ...row, group: "sheep" } : row));
+const files = photoReview
   ? available
-  : [...new Map(available.map((row) => [row.group, row])).values()];
+  : [
+      ...new Map(
+        available
+          .filter((row) => row.group !== "sheep")
+          .map((row) => [row.group, row]),
+      ).values(),
+    ];
 const base = dirname(resolve(data));
-if (coverage) {
+if (photoReview) {
   for (const { file, downloadSha256 } of files) {
     const digest = createHash("sha256")
       .update(await readFile(join(base, file)))
@@ -31,7 +40,7 @@ if (coverage) {
       throw new Error(`Photo fixture differs: ${file}`);
   }
 }
-const directories = coverage && before === after ? [after] : [before, after];
+const directories = photoReview && before === after ? [after] : [before, after];
 const assets = await Promise.all(
   directories.map((directory) => readdir(join(directory, "assets"))),
 );
@@ -78,7 +87,7 @@ try {
   await page.goto("http://127.0.0.1:" + server.address().port);
   const paths = workers.map((worker, index) => `/${index}/assets/${worker}`);
   const { ready, records } = await page.evaluate(
-    async ({ paths, modelSpec, count, coverage }) => {
+    async ({ paths, modelSpec, count, photoReview }) => {
       const cache = await caches.open(modelSpec.cache);
       await cache.put(modelSpec.cachePath, await fetch("/model"));
       const workers = paths.map((path) => new Worker(path, { type: "module" }));
@@ -111,7 +120,7 @@ try {
         const timings = [];
         const order = workers.map((_, index) => index);
         if (i % 2) order.reverse();
-        if (coverage) {
+        if (photoReview) {
           const dataURL = await new Promise((accept, reject) => {
             const reader = new FileReader();
             reader.onload = () => accept(reader.result);
@@ -134,9 +143,9 @@ try {
       workers.forEach((worker) => worker.terminate());
       return { ready, records };
     },
-    { paths, modelSpec, count: files.length, coverage },
+    { paths, modelSpec, count: files.length, photoReview },
   );
-  if (coverage) {
+  if (photoReview) {
     const vite = await createViteServer({
       optimizeDeps: { noDiscovery: true, include: [] },
       server: { middlewareMode: true, ws: false },
@@ -203,7 +212,7 @@ try {
           photos: files.length,
           missing,
         });
-        if (missing.length) process.exitCode = 1;
+        if (coverage && missing.length) process.exitCode = 1;
       }
     } finally {
       await vite.close();

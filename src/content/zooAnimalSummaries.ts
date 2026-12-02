@@ -34,9 +34,9 @@ export function zooAnimalSummary(id?: string, taskId?: string) {
     if (task.groupId === id)
       return [task.explanation.form, task.explanation.ecology].join("\n");
   }
-  const adopted = id ? adoptedAnimalById.get(id) : undefined;
-  if (adopted) return adopted.description;
   const speciesId = summarySpeciesId(id, taskId);
+  const adopted = speciesId ? adoptedAnimalById.get(speciesId) : undefined;
+  if (adopted) return adopted.description;
   if (!speciesId || !Object.hasOwn(linesBySpecies, speciesId)) return undefined;
   return linesBySpecies[speciesId].join("\n");
 }

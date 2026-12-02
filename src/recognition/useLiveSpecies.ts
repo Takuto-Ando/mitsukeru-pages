@@ -19,7 +19,7 @@ import {
 import { liveBoxOverlap, type TrackedLiveBox } from "./liveBoxes";
 import type { Candidate } from "./labels";
 
-type LiveSpecies = { groupId: string; name: string; taskId?: string };
+type LiveSpecies = { groupId: string; name: string };
 type CameraView = { zoom: number; box?: TrackedLiveBox };
 const LIVE_INFERENCE_TIMEOUT_MS = 15_000;
 const FIRST_TRACK_WAIT_MS = 260;
@@ -27,13 +27,7 @@ const FIRST_TRACK_WAIT_MS = 260;
 function animalFromCandidate(candidate?: Candidate): LiveSpecies | undefined {
   const id = candidate?.speciesId ?? candidate?.groupId;
   const animal = id && adoptedAnimalById.get(id);
-  return animal
-    ? {
-        groupId: animal.id,
-        name: animal.name,
-        taskId: id === "sheep" ? "sheep" : undefined,
-      }
-    : undefined;
+  return animal ? { groupId: animal.id, name: animal.name } : undefined;
 }
 
 export function liveDetectorHint(box?: TrackedLiveBox) {

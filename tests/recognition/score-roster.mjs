@@ -10,7 +10,6 @@ if (!featuresFile || !reportFile)
   );
 
 const read = (path) => readFile(path, "utf8");
-const dimensions = 512;
 const photos = (await read(featuresFile)).trim().split("\n").map(JSON.parse);
 const baselineFile = "src/recognition/bioclip-labels.json";
 const referenceBank = JSON.parse(
@@ -31,30 +30,12 @@ const baselineVite = archive
     })
   : undefined;
 
+const { createLabelScorer } = await vite.ssrLoadModule("/src/recognition/labelScorer.ts");
 function loadBank(raw) {
   const start = performance.now();
-  const { labels, vectors } = JSON.parse(raw);
-  const quantized = Int8Array.from(atob(vectors), (character) =>
-    character.charCodeAt(0),
-  );
-  const bank = labels.map((label, index) => {
-    const vector = quantized.subarray(
-      index * dimensions,
-      (index + 1) * dimensions,
-    );
-    let squareSum = 0;
-    for (const value of vector) squareSum += value ** 2;
-    return { label, vector, norm: Math.sqrt(squareSum) };
-  });
-  return { bank, ms: performance.now() - start };
-}
-
-function rescore(bank, feature) {
-  return bank.map(({ label, vector, norm }) => {
-    let dot = 0;
-    for (let i = 0; i < dimensions; i++) dot += feature[i] * vector[i];
-    return { label, cosine: dot / norm };
-  });
+  const bank = JSON.parse(raw);
+  const score = createLabelScorer(bank);
+  return { score, count: bank.labels.length, ms: performance.now() - start };
 }
 
 const distribution = (values) => {
@@ -152,7 +133,7 @@ try {
 
   for (const path of [...(archive ? [baselineFile] : []), ...bankFiles]) {
     const raw = await read(path);
-    const { bank } = loadBank(raw);
+    const { score, count } = loadBank(raw);
     for (let i = 0; i < 20; i++) loadBank(raw);
     const parseMs = distribution(
       Array.from({ length: 100 }, () => loadBank(raw).ms),
@@ -169,7 +150,7 @@ try {
         Object.entries(photo.views).map(([key, view]) => {
           const feature = Float32Array.from(view.embedding);
           const start = performance.now();
-          const output = rescore(bank, feature);
+          const output = score(feature);
           const ms = performance.now() - start;
           const match = usesBaseline
             ? (ids) => matcher(feature, ids)
@@ -252,7 +233,7 @@ try {
     }
     variants[path] = {
       bytes: Buffer.byteLength(raw),
-      vectors: bank.length,
+      vectors: count,
       parseMs,
       results,
       dotProductMs: distribution(

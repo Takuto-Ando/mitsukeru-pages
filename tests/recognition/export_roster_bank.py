@@ -34,7 +34,7 @@ SCIENTIFIC = {
     "kyoto-a-fulgens": "Ailurus fulgens",
 }
 GROUP_CAPTIONS = {
-    "goat": "a photo of a domestic goat or sheep",
+    "goat": "a photo of a goat",
     "kyoto-p-chilensis": "a photo of a flamingo",
 }
 DISTINCT = {

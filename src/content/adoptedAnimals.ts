@@ -144,7 +144,6 @@ export const adoptedAnimals: readonly AdoptedAnimal[] = [
   {
     id: "goat",
     name: "ヤギ",
-    aliases: ["sheep"],
     description:
       "ヤギは山でくらすのに向いている動物だよ。\n横長のひとみで、まわりを見わたせるよ。",
   },
