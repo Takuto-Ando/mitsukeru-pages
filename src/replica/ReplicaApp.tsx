@@ -128,7 +128,9 @@ const introSteps = [
 ] as const;
 const minimumDrawingActions = 3;
 const choiceIds = ["giraffe", "hippo", "meerkat", "fennec", "elephant"];
-const choices = choiceIds.map((id) => groups.find((group) => group.id === id)!);
+const choices = adoptedGroups
+  .filter(({ id }) => choiceIds.includes(id))
+  .map(({ id }) => groups.find((group) => group.id === id)!);
 
 function recordId() {
   return (

@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { groups } from "../content/groups";
+import {
+  adoptedAnimalNumber,
+  compareAnimalNumbers,
+} from "../content/adoptedAnimals";
+import { AnimalNumber } from "./AnimalNumber";
 import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import type { Candidate } from "../recognition/labels";
 import { assetPath } from "../content/artwork";
@@ -19,7 +24,12 @@ const pickerChoices = [
     speciesId: undefined as string | undefined,
   })),
   { groupId: "goat", speciesId: "sheep", name: "ヒツジ" },
-];
+].sort((a, b) =>
+  compareAnimalNumbers(
+    adoptedAnimalNumber(a.groupId),
+    adoptedAnimalNumber(b.groupId),
+  ),
+);
 export function PhotoReview({
   dopa = false,
   photo,
@@ -143,6 +153,7 @@ export function PhotoReview({
                         }
                         onClick={() => select({ groupId, speciesId })}
                       >
+                        <AnimalNumber number={adoptedAnimalNumber(groupId)} />
                         {name}
                       </button>
                     </li>

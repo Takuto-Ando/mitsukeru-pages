@@ -1,9 +1,12 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
-import { photoReviewSummary } from "../content/photoReviewSummaries";
+import { AnimalNumber } from "../components/AnimalNumber";
+import { adoptedAnimalNumber } from "../content/adoptedAnimals";
 import {
-  zooAnimalIdByName,
-  zooAnimalSummary,
-} from "../content/zooAnimalSummaries";
+  compareObservationAnimals,
+  observationAnimalId,
+} from "../content/observationAnimalOrder";
+import { photoReviewSummary } from "../content/photoReviewSummaries";
+import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import type { Stroke, StrokeStyle } from "../types";
 import { Furi } from "../furigana/Furigana";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -192,14 +195,9 @@ function Sketch({
 }
 
 function entrySummary(entry: ReplicaRecord, tab: GalleryTab, legacy = false) {
-  const task = entry.taskId ? taskById[entry.taskId] : undefined;
-  const groupId =
-    entry.groupId ??
-    task?.groupId ??
-    zooAnimalIdByName(entry.animalName) ??
-    (entry.samplePhoto ? "giraffe" : undefined);
+  const groupId = observationAnimalId(entry);
   if (tab === "photo" && !legacy) return photoReviewSummary(groupId);
-  return zooAnimalSummary(groupId, tab === "sketch" ? task?.id : undefined);
+  return zooAnimalSummary(groupId, tab === "sketch" ? entry.taskId : undefined);
 }
 
 function SketchReplay({
@@ -403,7 +401,7 @@ export function ReplicaGallery({
     () =>
       records
         .filter((entry) => !!entry[filterKey])
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        .sort(compareObservationAnimals),
     [filterKey, records],
   );
   const activeEntry = entries.find(
@@ -638,6 +636,9 @@ export function ReplicaGallery({
                         decoding="async"
                       />
                     )}
+                    <AnimalNumber
+                      number={adoptedAnimalNumber(observationAnimalId(entry))}
+                    />
                   </button>
                 </article>
               ) : (

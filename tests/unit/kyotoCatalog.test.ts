@@ -35,8 +35,8 @@ test("過去の保存記録は引き続き公式図鑑98種の観察課題を参
 test("新規観察は指定の30組のみ選択でき、全組の課題と識別候補がある", () => {
   expect(adoptedAnimals).toHaveLength(30);
   expect(new Set(adoptedAnimals.map(({ name }) => name)).size).toBe(30);
-  expect(adoptedGroups.map(({ id, name }) => ({ id, name }))).toEqual(
-    adoptedAnimals.map(({ id, name }) => ({ id, name })),
+  expect(new Map(adoptedGroups.map(({ id, name }) => [id, name]))).toEqual(
+    new Map(adoptedAnimals.map(({ id, name }) => [id, name])),
   );
   const legacyCandidates = speciesPrompts.flatMap((label) =>
     chooseCandidates([{ label, score: 0.75 }]),

@@ -6,6 +6,9 @@ import { Furi } from "../furigana/Furigana";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { groups } from "../content/groups";
+import { adoptedAnimalNumber } from "../content/adoptedAnimals";
+import { compareObservationAnimals } from "../content/observationAnimalOrder";
+import { AnimalNumber } from "./AnimalNumber";
 import { assetPath } from "../content/artwork";
 import { drawingScene } from "../collection/drawingScene";
 import { taskById } from "../content/tasks";
@@ -123,13 +126,7 @@ export function DrawingCollection({
   const photoTab = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<"sketch" | "photo">("sketch");
   const [selected, setSelected] = useState<string>();
-  const [sortMode, setSortMode] = useState<"new" | "animal">("new");
-  const sortedDrawings = [...drawings].sort((a, b) =>
-    sortMode === "new"
-      ? b.createdAt.localeCompare(a.createdAt)
-      : a.animalName.localeCompare(b.animalName, "ja") ||
-        b.createdAt.localeCompare(a.createdAt),
-  );
+  const sortedDrawings = [...drawings].sort(compareObservationAnimals);
   const [visibleCount, setVisibleCount] = useState(12);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -356,6 +353,7 @@ export function DrawingCollection({
                   aria-label={d.animalName + "の絵を見返す"}
                 >
                   <Thumbnail drawing={d} />
+                  <AnimalNumber number={adoptedAnimalNumber(d.groupId)} />
                   <span className="gallery-card-meta">
                     <strong>{d.animalName}</strong>
                     <span className="collection-part">{d.taskName}</span>
@@ -389,22 +387,6 @@ export function DrawingCollection({
           <div className="collection-progress" aria-live="polite">
             <p>{drawings.length}枚の観察カードを保存しています。</p>
           </div>
-          {drawings.length > 1 && (
-            <div className="collection-sort" role="group" aria-label="並び替え">
-              <button
-                aria-pressed={sortMode === "new"}
-                onClick={() => setSortMode("new")}
-              >
-                新しい順
-              </button>
-              <button
-                aria-pressed={sortMode === "animal"}
-                onClick={() => setSortMode("animal")}
-              >
-                動物の名前順
-              </button>
-            </div>
-          )}
           <NotebookTools drawings={drawings} onRestored={onUpdate} />
           <p className="quiet-note">
             スケッチはこのブラウザ・アプリの中に保存します。SafariとiPhoneアプリの保存は別々です。

@@ -143,7 +143,10 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
   });
   await expect(searchArea.locator("svg")).toBeVisible();
   const animals = picker.getByRole("list", { name: "動物の一覧" });
-  await expect(animals.getByRole("button")).toHaveCount(30);
+  await expect(animals.locator(".animal-number")).toHaveText([
+    ...Array.from({ length: 11 }, (_, index) => String(index + 1)),
+    ...Array.from({ length: 19 }, (_, index) => String(index + 13)),
+  ]);
   await expect(
     animals.getByRole("button", { name: "フラミンゴ", exact: true }),
   ).toHaveCount(1);
@@ -357,7 +360,8 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
     );
   const giraffeSketch = button(page, "キリンのスケッチを見る");
   await expect(giraffeSketch).toBeVisible();
-  expect(await slotIds()).toEqual(["sketch-only", completed.id]);
+  expect(await slotIds()).toEqual([completed.id, "sketch-only"]);
+  await expect(slots.locator(".animal-number")).toHaveText(["2", "30"]);
   const tile = giraffeSketch.locator(".replica-sketch-image");
   const crop = await tile.evaluate((svg: SVGSVGElement) => {
     const { x, y, width, height } = svg.viewBox.baseVal;
@@ -387,8 +391,9 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await closeSketch.press("Enter");
   await expect(sketchDetail).toHaveCount(0);
   await photos.click();
-  await expect(slots.first()).toHaveClass("gallery-slot");
-  expect(await slotIds()).toEqual(["sketch-only", completed.id]);
+  await expect(slots.last()).toHaveClass("gallery-slot");
+  expect(await slotIds()).toEqual([completed.id, "sketch-only"]);
+  await expect(slots.locator(".animal-number")).toHaveText(["2"]);
   await expect(button(page, "カバの写真を見る")).toHaveCount(0);
   await button(page, "キリンの写真を見る").click();
   const detail = page.getByRole("dialog", {

@@ -165,24 +165,6 @@
   font-size: 0.75rem;
 }
 
-.gallery-screen .collection-sort {
-  justify-content: flex-end;
-  gap: 6px;
-  margin: 0;
-}
-
-.gallery-screen .collection-sort button {
-  min-height: 38px;
-  padding: 4px 11px;
-  border: 1px solid #e7dac7;
-  font-size: 0.78rem;
-}
-
-.gallery-screen .collection-sort button[aria-pressed="true"] {
-  border-color: #efc383;
-  background: #ffebcc;
-}
-
 .gallery-screen .collection-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px 16px;
@@ -228,6 +210,20 @@
   padding: 0;
   border-radius: inherit;
   text-align: left;
+}
+
+.gallery-screen .collection-open > .animal-number {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  min-inline-size: 2em;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: #fff;
+  color: #402b1b;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .gallery-screen .collection-open > svg {

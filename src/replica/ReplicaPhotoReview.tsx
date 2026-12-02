@@ -1,4 +1,6 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
+import { AnimalNumber } from "../components/AnimalNumber";
+import { adoptedAnimalNumber } from "../content/adoptedAnimals";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { Check, CornerDownLeft, Pencil, Search } from "lucide-react";
@@ -205,6 +207,7 @@ export function ReplicaPhotoReview({
                         }
                         onClick={() => select(groupId, speciesId)}
                       >
+                        <AnimalNumber number={adoptedAnimalNumber(groupId)} />
                         <span>{name}</span>
                         <span className="photo-picker-candidate-tag">候補</span>
                       </button>
@@ -220,6 +223,7 @@ export function ReplicaPhotoReview({
                       aria-pressed={group?.id === id}
                       onClick={() => select(id)}
                     >
+                      <AnimalNumber number={adoptedAnimalNumber(id)} />
                       {name}
                     </button>
                   </li>

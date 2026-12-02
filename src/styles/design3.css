@@ -777,6 +777,14 @@ body:has(.design3-shell) {
   list-style: none;
 }
 
+.photo-picker .animal-number {
+  display: inline-block;
+  min-inline-size: 2em;
+  margin-inline-end: 0.25em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .photo-ai-candidates {
   display: flex;
   flex-wrap: wrap;
