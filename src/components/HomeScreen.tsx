@@ -145,6 +145,12 @@ export function HomeScreen({
         </button>
         {dopaMode && <DopaBar />}
       </div>
+      {!legacy && (
+        <span className="design3-title-language" lang="en">
+          <img alt="" src={assetPath("figma/entry/language-globe.svg")} />
+          Language
+        </span>
+      )}
       <div className="design3-title-meta">
         {studyTutorial && (
           <p className="design3-title-survey-notice">

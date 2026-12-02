@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 test.use({ reducedMotion: "no-preference" });
 
-test("トップの尻尾は画像の読み込み中や画面の回転でも元の比率を保って画面に収まる", async ({
+test("トップの尻尾は読み込みと画面回転で比率を保ち、原稿の位置で揺れる", async ({
   page,
 }) => {
   let releaseImage!: () => void;
@@ -22,20 +22,11 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
       const style = getComputedStyle(image);
       const width = parseFloat(style.width);
       const height = parseFloat(style.height);
-      const title = image.closest(".design3-title")!;
-      const titleStyle = getComputedStyle(title);
-      const titleContentWidth =
-        title.clientWidth -
-        parseFloat(titleStyle.paddingLeft) -
-        parseFloat(titleStyle.paddingRight);
       return {
         width,
         height,
-        expectedWidth: Math.min(
-          titleContentWidth * 0.88,
-          330,
-          (parseFloat(titleStyle.paddingTop) - 20) / 1.3,
-        ),
+        overflowsPage: document.documentElement.scrollWidth > innerWidth ||
+          document.documentElement.scrollHeight > innerHeight,
       };
     });
 
@@ -47,16 +38,20 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
   expect(beforeLoad.height).toBeCloseTo(afterLoad.height, 1);
 
   for (const viewport of [
+    { width: 320, height: 568 },
     { width: 390, height: 844 },
+    { width: 568, height: 320 },
     { width: 844, height: 390 },
     { width: 1440, height: 920 },
   ]) {
     await page.setViewportSize(viewport);
-    const { width, height, expectedWidth } = await size();
+    const { width, height, overflowsPage } = await size();
+    // The SVG includes the shadow around Figma's 329.98 × 332.85 vector.
+    const expectedWidth =
+      362.806 * Math.min(viewport.width / 402, viewport.height / 730, 1);
     expect(Math.abs(width - expectedWidth)).toBeLessThan(1);
     expect(height / width).toBeCloseTo(365.978 / 362.806, 2);
-    expect(width).toBeLessThanOrEqual(330);
-    expect(height).toBeLessThanOrEqual(333);
+    expect(overflowsPage).toBe(false);
   }
 
   const motionSamples = await tail.evaluate((image) => {
@@ -71,20 +66,53 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
       sway.currentTime = time;
       const transform = new DOMMatrix(getComputedStyle(image).transform);
       const bounds = image.getBoundingClientRect();
-      const title = image.closest(".design3-title")!.getBoundingClientRect();
+      const copy = document.querySelector(".design3-title-heading")!.getBoundingClientRect();
       return {
-        staysInFrame:
-          bounds.top >= title.top - 1 && bounds.left >= title.left - 1 &&
-          bounds.right <= title.right + 1 && bounds.bottom < title.bottom,
+        reachesUpperEdge: bounds.top < 0 && bounds.bottom > 0,
+        clearsCopy: bounds.bottom < copy.top,
         scale: Math.hypot(transform.a, transform.b),
         angle: Math.atan2(transform.b, transform.a),
       };
     });
   });
-  for (const { scale, staysInFrame } of motionSamples) {
+  for (const { scale, reachesUpperEdge, clearsCopy } of motionSamples) {
     expect(scale).toBeCloseTo(1, 4);
-    expect(staysInFrame).toBe(true);
+    expect(reachesUpperEdge).toBe(true);
+    expect(clearsCopy).toBe(true);
   }
   expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[1].angle, 2);
   expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[2].angle, 2);
+});
+
+test("初期画面の原稿と同じ位置にロゴ・入口・Language・線を表示する", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto("./");
+  const language = page.getByText("Language", { exact: true });
+  await expect(language).toBeVisible();
+  await expect(page.getByRole("button", { name: "Language" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Language" })).toHaveCount(0);
+  for (const height of [874, 730]) {
+    await page.setViewportSize({ width: 402, height });
+    const topInset = height === 874 ? 0 : -62;
+    for (const [locator, x, y, width, h] of [
+      [page.locator(".design3-title h1 img"), 58, 389.52, 285.47, 66.48],
+      [page.getByRole("button", { name: "はじめから", exact: true }), 55, 512, 292, 69],
+      [page.getByRole("button", { name: "つづきから", exact: true }), 112.18, 608, 177.65, 56],
+      [language, 154, 713, 93.11, 29],
+      [page.locator(".design3-title-trail"), 222.49, 623.6, 221.795, 246.818],
+    ] as const) {
+      const box = (await locator.boundingBox())!;
+      for (const [rendered, reference] of [
+        [box.x, x], [box.y, y + topInset], [box.width, width], [box.height, h],
+      ]) {
+        expect(Math.abs(rendered - reference)).toBeLessThan(1);
+      }
+    }
+    const tail = (await page.locator(".design3-title-tail").boundingBox())!;
+    expect(Math.abs(tail.x - 57.7)).toBeLessThan(1);
+    expect(Math.abs(tail.y - (-133.43 + topInset))).toBeLessThan(1);
+  }
 });

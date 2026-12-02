@@ -358,15 +358,6 @@
   height: auto;
 }
 
-/* Keep the lettering boxes sized to the Figma exports used by legacy editions. */
-.replica-app[data-variant="product"] .design3-title-start-lettering {
-  height: min(25.23px, calc(49cqw * 25.23 / 136.917));
-}
-
-.replica-app[data-variant="product"] .design3-title-resume-lettering {
-  height: min(20.315px, calc(34cqw * 20.315 / 105.473));
-}
-
 .design3-title-meta :is(button, a) {
   color: #55402c;
 }
@@ -565,4 +556,135 @@
 
 .design3-title-resume-lettering .card-lettering-text {
   font-size: clamp(16px, 5.37cqw, 21.58px);
+}
+
+/* Initial screen 28:100. The reference includes 62px of status bar and
+   82px of Safari controls; the live browser supplies its own chrome. */
+.replica-app[data-variant="product"][data-screen="title"] {
+  max-width: none;
+}
+
+.replica-app[data-variant="product"] .design3-title {
+  --title-unit: min(calc(100vw / 402), calc(100dvh / 730), 1px);
+  --title-frame-top: clamp(
+    calc(-62 * var(--title-unit)),
+    calc((100dvh - 874 * var(--title-unit)) * 0.43),
+    0px
+  );
+  --title-copy-top: calc(var(--title-frame-top) + 335 * var(--title-unit));
+  min-height: 100dvh;
+  padding: var(--title-copy-top) 0 max(8px, env(safe-area-inset-bottom));
+}
+
+/* Place the SVGs by their painted bounds. Their viewBoxes include padding
+   for the original shadow and the round ends of the lines. */
+.replica-app[data-variant="product"] .design3-title-tail {
+  top: calc(var(--title-frame-top) - 133.46 * var(--title-unit));
+  left: calc(50% - 92.26 * var(--title-unit));
+  right: auto;
+  width: calc(362.806 * var(--title-unit));
+  transform-origin: 57% 62%;
+  filter: none;
+}
+
+.replica-app[data-variant="product"] .design3-title-curve {
+  top: calc(var(--title-frame-top) + 246.44 * var(--title-unit));
+  left: calc(50% - 80.89 * var(--title-unit));
+  width: calc(210.37 * var(--title-unit));
+  translate: none;
+  transform-origin: 0 0;
+}
+
+.replica-app[data-variant="product"] .design3-title-trail {
+  inset: calc(var(--title-frame-top) + 623.6 * var(--title-unit)) auto auto
+    calc(50% + 21.49 * var(--title-unit));
+  width: calc(221.795 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-heading p {
+  display: grid;
+  place-items: center;
+  height: calc(42.42 * var(--title-unit));
+  margin: 0 0 calc(12.10 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-heading h1 img {
+  width: calc(285.47 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-actions {
+  width: calc(292 * var(--title-unit));
+  margin: calc(56 * var(--title-unit)) 0 0;
+  gap: calc(27 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-actions .design3-start {
+  min-height: max(44px, calc(69 * var(--title-unit)));
+  padding: 0;
+  gap: calc(10 * var(--title-unit));
+  box-shadow: 1.17px 3.5px 5.83px #0000001f;
+}
+
+.replica-app[data-variant="product"] .design3-start > img {
+  width: calc(38.12 * var(--title-unit));
+  height: calc(35 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-actions .design3-continue {
+  width: calc(177.65 * var(--title-unit));
+  min-height: max(44px, calc(56 * var(--title-unit)));
+  padding: 0;
+  box-shadow: 0.9px 2.69px 4.48px #0000001f;
+}
+
+.replica-app[data-variant="product"] .design3-title-start-lettering {
+  width: calc(141 * var(--title-unit));
+  height: calc(25.23 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-resume-lettering {
+  width: calc(108 * var(--title-unit));
+  height: calc(20.32 * var(--title-unit));
+}
+
+.replica-app[data-variant="product"] .design3-title-start-lettering .card-lettering-text {
+  font-size: calc(28.08 * var(--title-unit));
+  letter-spacing: 0;
+}
+
+.replica-app[data-variant="product"] .design3-title-resume-lettering .card-lettering-text {
+  font-size: calc(21.58 * var(--title-unit));
+  letter-spacing: 0;
+}
+
+.design3-title-language {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4.58 * var(--title-unit));
+  width: calc(93.11 * var(--title-unit));
+  height: calc(29 * var(--title-unit));
+  margin-top: calc(49 * var(--title-unit));
+  border-radius: 999px;
+  background: rgb(249 168 70 / 10%);
+  color: #f9a846;
+  font-size: calc(10.68 * var(--title-unit));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.design3-title-language img {
+  width: calc(16.79 * var(--title-unit));
+  height: auto;
+}
+
+@media (max-height: 500px) {
+  /* On a rotated phone the entry buttons keep their 44px touch targets. */
+  .replica-app[data-variant="product"] .design3-title {
+    --title-unit: min(calc(100vw / 402), calc((100dvh - env(safe-area-inset-bottom)) / 730), 1px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .design3-title-language {
+    margin-top: 4px;
+  }
 }

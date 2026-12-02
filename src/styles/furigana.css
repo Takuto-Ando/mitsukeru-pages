@@ -174,10 +174,9 @@ button .card-lettering-text {
   .design3-title-tagline
   .card-lettering-text {
   color: #835c3b;
-  font-size: min(5.022vw, 20.186px);
+  font-size: calc(20.186 * var(--title-unit));
   line-height: 1;
   letter-spacing: 0.05em;
-  translate: 0 2px;
   white-space: nowrap;
 }
 
