@@ -1,0 +1,135 @@
+.replica-app[data-variant="product"] .design3-challenge {
+  background: transparent;
+  isolation: isolate;
+}
+
+.replica-app[data-variant="product"] {
+  --challenge-fade-in: 340ms;
+  --praise-fade-in: 300ms;
+}
+
+.replica-app[data-variant="product"] .design3-challenge[data-leaving] {
+  position: absolute;
+  z-index: 60;
+  inset: 0;
+  pointer-events: none;
+}
+
+.replica-app[data-variant="product"] .design3-photo-celebration[data-purpose="sketch"] {
+  inset-inline: calc((100% - 100vw) / 2);
+}
+
+.design3-photo-celebration[data-purpose="sketch"][data-leaving] {
+  pointer-events: none;
+}
+
+.challenge-background {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 50%;
+  width: 100vw;
+  translate: -50% 0;
+  background: #f9a846;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.challenge-background::before {
+  position: absolute;
+  inset: -64px;
+  content: "";
+  pointer-events: none;
+  opacity: 0.11;
+  --challenge-dot: radial-gradient(circle, #fff 8px, transparent 8.7px);
+  background-image: var(--challenge-dot), var(--challenge-dot);
+  background-position:
+    0 0,
+    40px 40px;
+  background-size: 80px 80px;
+}
+
+.replica-app:has(.design3-challenge) > .replica-viewport-edge {
+  --scene-edge-color: var(--d3-orange);
+}
+
+.replica-app:has(.design3-photo-celebration[data-purpose="sketch"])
+  > .replica-viewport-edge {
+  --scene-edge-color: color-mix(in srgb, #be8532 82%, var(--d3-cream));
+}
+
+.replica-app:has(.design3-challenge:not([data-leaving]),
+  .design3-photo-celebration[data-purpose="sketch"]:not([data-leaving]))
+  > .replica-viewport-edge {
+  background-color: var(--scene-edge-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replica-app[data-variant="product"] .design3-challenge h1 {
+    animation: none;
+  }
+
+  .replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot {
+    animation: none;
+  }
+
+  .replica-app[data-variant="product"] .design3-challenge {
+    animation: scene-fade-in var(--challenge-fade-in) ease-out both;
+  }
+
+  .replica-app[data-variant="product"] .design3-challenge[data-leaving] {
+    animation: scene-fade-out var(--scene-exit) ease-in both;
+  }
+
+  .replica-app[data-variant="product"] .design3-photo-celebration[data-purpose="sketch"] {
+    animation: scene-fade-in var(--praise-fade-in) ease-out both;
+  }
+
+  .replica-app[data-variant="product"] .design3-photo-celebration[data-purpose="sketch"][data-leaving] {
+    animation: scene-fade-out var(--scene-exit) ease-in both;
+  }
+
+  .replica-app:has(.design3-challenge:not([data-leaving])) > .replica-viewport-edge {
+    animation: scene-edge-in var(--challenge-fade-in) ease-out both;
+  }
+
+  .replica-app:has(.design3-photo-celebration[data-purpose="sketch"]:not([data-leaving]))
+    > .replica-viewport-edge {
+    animation: scene-edge-in var(--praise-fade-in) ease-out both;
+  }
+
+  .replica-app:has(.design3-challenge[data-leaving],
+    .design3-photo-celebration[data-purpose="sketch"][data-leaving])
+    > .replica-viewport-edge {
+    animation: scene-edge-out var(--scene-exit) ease-in both;
+  }
+
+  .challenge-background::before {
+    animation: sketch-pattern-drift 5.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes scene-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes scene-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes scene-edge-in {
+  from { background-color: var(--d3-cream); }
+  to { background-color: var(--scene-edge-color); }
+}
+
+@keyframes scene-edge-out {
+  from { background-color: var(--scene-edge-color); }
+}
+
+@keyframes sketch-pattern-drift {
+  from {
+    transform: translate3d(-4px, 3px, 0);
+  }
+  to {
+    transform: translate3d(17px, -16px, 0);
+  }
+}

@@ -8,6 +8,7 @@ import { challengeTitle } from "../content/challengeTitle";
 import type { Difficulty } from "../content/taskDifficulty";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import { useSceneAdvance, useSceneExit } from "./useExitMotion";
+import "./sketch-scene.css";
 
 export function PhotoCelebration({
   onContinue,

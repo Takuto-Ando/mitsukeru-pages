@@ -267,3 +267,26 @@
   gap: 10px;
   margin-block: 14px;
 }
+
+.settings-dialog[data-product] {
+  width: min(90%, 364px);
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-dialog[data-product] .settings-content {
+  max-height: calc(
+    100dvh - 2 * max(58px, env(safe-area-inset-top), env(safe-area-inset-bottom))
+  );
+  padding-block: 20px;
+  border-radius: 28px;
+  background: var(--observation-dialog-paper);
+}
+
+.settings-dialog[data-product]::backdrop {
+  background: var(--observation-dialog-dim);
+}

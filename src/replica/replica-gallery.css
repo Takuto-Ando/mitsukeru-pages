@@ -775,3 +775,12 @@
     transform: translateX(0);
   }
 }
+
+:root:has(.replica-app[data-variant="product"] [data-album-view]) {
+  --edge-top: #f9a846;
+}
+
+:root:has(.replica-app[data-variant="product"] [data-album-view="collection"]) {
+  --edge-bottom: #fffaf0;
+  --edge-split: calc(76px + env(safe-area-inset-top));
+}

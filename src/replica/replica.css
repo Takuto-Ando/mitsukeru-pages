@@ -39,25 +39,6 @@
   }
 }
 
-.settings-dialog[data-product] {
-  width: min(90%, 364px);
-  max-height: none;
-  margin: auto;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.settings-dialog[data-product] .settings-content {
-  max-height: calc(
-    100dvh - 2 * max(58px, env(safe-area-inset-top), env(safe-area-inset-bottom))
-  );
-  padding-block: 20px;
-  border-radius: 28px;
-  background: var(--observation-dialog-paper);
-}
-
 .replica-app[data-variant="product"] :is(button, a, summary) {
   -webkit-tap-highlight-color: transparent;
 }
@@ -74,10 +55,6 @@
 
 .replica-app[data-variant="product"] :is(.collection-open, .sketch-replay-trigger):active {
   background-color: transparent;
-}
-
-.settings-dialog[data-product]::backdrop {
-  background: var(--observation-dialog-dim);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -97,10 +74,6 @@
     animation: tutorial-page-in 410ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
   }
 
-  .replica-app[data-variant="product"] .replica-screen[data-resume-entry] {
-    animation: resume-camera-in 370ms cubic-bezier(0.22, 0.73, 0.29, 1) backwards;
-  }
-
   .replica-app[data-variant="product"] :is(
     .observation-start-dialog[open] .observation-start-panel,
     .settings-dialog[open],
@@ -111,11 +84,6 @@
   ) {
     animation: observation-dialog-pop 320ms cubic-bezier(0.23, 0.73, 0.3, 1) both;
   }
-}
-
-@keyframes resume-camera-in {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
 }
 
 @keyframes tutorial-page-in {
@@ -157,87 +125,6 @@
 
 .replica-app .camera-frame {
   overflow: hidden;
-}
-
-.replica-camera-sample {
-  position: absolute;
-  inset: -135.86% auto auto 0;
-  width: 224.07%;
-  max-width: none;
-  height: 239.24%;
-  object-fit: fill;
-}
-
-.replica-camera-sample[data-framed="true"] {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.replica-sample-label {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  padding: 2px 7px;
-  border-radius: 7px;
-  color: #fffaf0;
-  background: #2a231ccc;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.replica-camera .live-camera-control {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 53px;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  margin: 0;
-  pointer-events: none;
-}
-
-.replica-camera .live-camera-control > :is(button, p) {
-  max-width: calc(100% - 16px);
-  padding-inline: 10px;
-  border-radius: 999px;
-  background: rgb(45 44 42 / 80%);
-  color: #fffaf0;
-}
-
-.replica-camera .live-camera-control button {
-  min-height: 44px;
-  pointer-events: auto;
-}
-
-.replica-camera .live-camera-control p {
-  padding-block: 4px;
-}
-
-.replica-camera-model-status {
-  position: absolute;
-  z-index: 2;
-  inset: 8px auto auto 50%;
-  width: max-content;
-  max-width: calc(100% - 16px);
-  margin: 0;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgb(45 44 42 / 80%);
-  color: #fffaf0;
-  font-size: 0.75rem;
-  text-align: center;
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-.replica-camera-alternatives {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 10px;
-  padding: 0 12px 18px;
 }
 
 .replica-menu {
@@ -418,25 +305,6 @@
   background-color: #d9d9d9;
 }
 
-.replica-app[data-variant="product"] .replica-camera .camera-frame,
-.replica-app[data-variant="product"] .replica-camera .camera-fallback {
-  background: var(--d3-cream);
-}
-
-.replica-app[data-variant="product"] .camera-frame > video {
-  opacity: 0;
-}
-
-.replica-app[data-variant="product"] .camera-frame[data-camera-live] > video {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .replica-app[data-variant="product"] .camera-frame[data-camera-live] > video {
-    transition: opacity 180ms ease-out;
-  }
-}
-
 .replica-app[data-variant="product"] .design3-photo-celebration {
   background-color: rgb(131 109 70 / 81%);
 }
@@ -549,15 +417,6 @@ body:has(.replica-app[data-variant="product"]) {
   min-height: max(100dvh, 100svh);
 }
 
-:root:has(.replica-app[data-variant="product"] [data-album-view]) {
-  --edge-top: #f9a846;
-}
-
-:root:has(.replica-app[data-variant="product"] [data-album-view="collection"]) {
-  --edge-bottom: #fffaf0;
-  --edge-split: calc(76px + env(safe-area-inset-top));
-}
-
 :root:has(.replica-app[data-variant="product"][data-screen="result"]) {
   --edge-top: #fff9ef;
 }
@@ -587,19 +446,4 @@ body:has(.replica-app[data-variant="product"]) {
   inset-block-end: 0;
   block-size: var(--viewport-edge-bottom);
   background-color: var(--edge-bottom);
-}
-
-.replica-app:has(.design3-challenge) > .replica-viewport-edge {
-  --scene-edge-color: var(--d3-orange);
-}
-
-.replica-app:has(.design3-photo-celebration[data-purpose="sketch"])
-  > .replica-viewport-edge {
-  --scene-edge-color: color-mix(in srgb, #be8532 82%, var(--d3-cream));
-}
-
-.replica-app:has(.design3-challenge:not([data-leaving]),
-  .design3-photo-celebration[data-purpose="sketch"]:not([data-leaving]))
-  > .replica-viewport-edge {
-  background-color: var(--scene-edge-color);
 }
