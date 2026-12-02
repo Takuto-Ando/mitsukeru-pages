@@ -905,7 +905,8 @@ body:has(.replica-app[data-variant="product"][data-screen="result"]),
 }
 
 .replica-app[data-variant="product"] [data-sketch-stage] {
-  --sketch-footer-inset: calc(20px + env(safe-area-inset-bottom));
+  /* The Figma artwork leaves 33px below the buttons in its 730px content area. */
+  --sketch-footer-inset: calc(clamp(20px, 4.52dvh, 33px) + env(safe-area-inset-bottom));
   --sketch-footer-gap: clamp(12px, 3.7dvh, 27px);
 }
 
@@ -938,13 +939,13 @@ body:has(.replica-app[data-variant="product"][data-screen="result"]),
   .design3-draw .mission-sketch
   .drawing-tools-stack {
   flex: none;
-  margin-block-start: clamp(6px, 1.8dvh, 14px);
+  margin-block-start: clamp(6px, 1.35dvh, 10px);
 }
 
 .replica-app[data-variant="product"]
   .design3-draw .mission-sketch
   .drawing-actions {
-  margin-block: var(--sketch-footer-gap) 0;
+  margin-block: clamp(10px, 3.15dvh, 23px) 0;
 }
 
 .replica-app[data-variant="product"] .design3-result > .sketch-comparison {

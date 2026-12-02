@@ -529,6 +529,11 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   await expect(node("66-8070")).toBeVisible();
   const drawingButton = (await button("できた！").boundingBox())!;
   expect(drawingButton.y + drawingButton.height).toBeLessThanOrEqual(568 - 20);
+  // The 402 × 874 design includes a 62 px status bar and 82 px of Safari chrome.
+  await page.setViewportSize({ width: 402, height: 730 });
+  expect((await button("できた！").boundingBox())!.y).toBeCloseTo(647, 0);
+  expect((await page.locator(".drawing-tools").boundingBox())!.y).toBeCloseTo(544, 0);
+  await page.setViewportSize({ width: 320, height: 568 });
   const slider = page.getByRole("slider", { name: "ペンの太さ" });
   await slider.press("ArrowRight");
   const preview = page.locator(".brush-width-preview");
@@ -553,6 +558,8 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   await expect(node("66-10524")).toBeVisible();
   const resultButton = (await button("写真を撮る").boundingBox())!;
   expect(resultButton.y).toBeCloseTo(drawingButton.y, 1);
+  await page.setViewportSize({ width: 402, height: 730 });
+  expect((await button("写真を撮る").boundingBox())!.y).toBeCloseTo(647, 0);
   await expect(
     page.getByRole("heading", { name: "なんでこんな形なのかな？" }),
   ).toBeVisible();

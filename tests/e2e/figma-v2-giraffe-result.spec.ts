@@ -530,8 +530,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   expect(face.y + face.height - cardBounds.y).toBeCloseTo(13, 0);
   const actions = (await result.locator(".result-actions").boundingBox())!;
   const bottomInset = page.viewportSize()!.height - actions.y - actions.height;
-  expect(bottomInset).toBeGreaterThanOrEqual(16);
-  expect(bottomInset).toBeLessThanOrEqual(24);
+  expect(bottomInset).toBeCloseTo(33, 0);
   await expect(result).toHaveCSS("background-color", "rgb(255, 249, 239)");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 249, 239)");
   await page.screenshot({ path: testInfo.outputPath("result-screen.png") });
