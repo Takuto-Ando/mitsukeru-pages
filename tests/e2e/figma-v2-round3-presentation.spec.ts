@@ -1,9 +1,16 @@
-import { expect, test } from "./fixtures";
+import { expect, expectViewportEdges, test, viewportEdge } from "./fixtures";
 
 test("課題はフェードで出入りし、背景と吹き出しの位置が安定する", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const drawingModule = /\/(?:assets\/ReplicaDrawingScreens-[^/]+\.js|src\/replica\/ReplicaDrawingScreens\.tsx)(?:\?|$)/;
+  let releaseDrawing!: () => void;
+  const drawingReady = new Promise<void>((resolve) => { releaseDrawing = resolve; });
+  await page.route(drawingModule, async (route) => {
+    await drawingReady;
+    await route.continue();
+  });
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     Object.defineProperty(navigator, "mediaDevices", {
@@ -61,8 +68,8 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   expect(fade.middleOpacity).toBeLessThan(1);
   expect(fade.finalOpacity).toBe(1);
   expect(fade.fullWidth).toBe(true);
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(249, 168, 70)");
+  await expect(viewportEdge(page, "top")).toHaveCSS("animation-name", "scene-edge-in");
   const background = challenge.locator(".challenge-background");
   await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const pattern = () =>
@@ -85,9 +92,28 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
     size: ["80px 80px"],
     offset: "0px 0px, 40px 40px",
   });
-  await button("課題を確認してつぎへ").click();
-  await expect(challenge).toHaveCSS("animation-name", "scene-fade-out");
+  await page.evaluate(() => {
+    document.addEventListener("animationstart", (event) => {
+      if (event.animationName !== "scene-edge-out") return;
+      const canvas = document.querySelector('[data-testid="canvas"]');
+      document.documentElement.dataset.canvasBelowFade = String(
+        Boolean(canvas && canvas.getBoundingClientRect().height > 0),
+      );
+    });
+  });
+  try {
+    const requestingDrawing = page.waitForRequest(drawingModule);
+    await button("課題を確認してつぎへ").click();
+    await requestingDrawing;
+    await expect(challenge).toHaveCSS("opacity", "1");
+    await expect(challenge).not.toHaveAttribute("data-leaving");
+    await expect(page.getByTestId("canvas")).toHaveCount(0);
+  } finally {
+    releaseDrawing();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-canvas-below-fade", "true");
   await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
+  await expect(challenge).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const ruby = page.locator(".mission-pitsune-row ruby[data-reading]");
   expect(await ruby.count()).toBeGreaterThan(1);

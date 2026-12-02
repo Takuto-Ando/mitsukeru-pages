@@ -13,6 +13,8 @@
     calc(100vw - 2 * var(--observation-card-gutter)),
     346px
   );
+  --viewport-edge-top: max(12px, env(safe-area-inset-top));
+  --viewport-edge-bottom: max(12px, env(safe-area-inset-bottom));
   max-width: 402px;
   margin-inline: auto;
 }
@@ -39,13 +41,18 @@
 
 .settings-dialog[data-product] {
   width: min(90%, 364px);
-  gap: 14px;
+  max-height: none;
+  margin: auto;
+  overflow: visible;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
 .settings-dialog[data-product] .settings-content {
+  max-height: calc(
+    100dvh - 2 * max(58px, env(safe-area-inset-top), env(safe-area-inset-bottom))
+  );
   padding-block: 20px;
   border-radius: 28px;
   background: var(--observation-dialog-paper);
@@ -73,20 +80,16 @@
   background: var(--observation-dialog-dim);
 }
 
-.settings-dialog[data-product] .settings-done {
-  margin: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--observation-dialog-orange);
-  color: var(--observation-dialog-paper);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .replica-app[data-variant="product"]:is(
     [data-screen="title"],
     [data-screen="tutorial-models"],
     [data-screen="challenge"]
   ) > main > .replica-screen {
+    animation: none;
+  }
+
+  .replica-app[data-variant="product"] .replica-screen[data-sketch-stage] {
     animation: none;
   }
 
@@ -411,9 +414,27 @@
   translate: 17px;
 }
 
-.replica-app[data-variant="product"] .camera-frame,
 .replica-app[data-variant="product"] .design3-photo-placeholder {
   background-color: #d9d9d9;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-frame,
+.replica-app[data-variant="product"] .replica-camera .camera-fallback {
+  background: var(--d3-cream);
+}
+
+.replica-app[data-variant="product"] .camera-frame > video {
+  opacity: 0;
+}
+
+.replica-app[data-variant="product"] .camera-frame[data-camera-live] > video {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replica-app[data-variant="product"] .camera-frame[data-camera-live] > video {
+    transition: opacity 180ms ease-out;
+  }
 }
 
 .replica-app[data-variant="product"] .design3-photo-celebration {
@@ -502,20 +523,20 @@
   translate: -2px -1px;
 }
 
-/* Match browser overscroll and the outer gutters to each screen's edges. */
+/* Body paints the side gutters. Safari can sample each fixed viewport edge
+   independently, including while a toast passes behind the top strip. */
 :root:has(.replica-app[data-variant="product"]) {
   --edge-top: #fffaf0;
   --edge-bottom: var(--edge-top);
   --edge-split: 0px;
-  --edge-color: linear-gradient(
-    var(--edge-top) 0 var(--edge-split),
-    var(--edge-bottom) var(--edge-split)
-  );
-  background: var(--edge-color) var(--edge-top);
+  background: var(--edge-top);
 }
 
 body:has(.replica-app[data-variant="product"]) {
-  background: var(--edge-color) var(--edge-bottom);
+  background: linear-gradient(
+    var(--edge-top) 0 var(--edge-split),
+    var(--edge-bottom) var(--edge-split)
+  ) var(--edge-bottom);
 }
 
 :root:has(.replica-app[data-variant="product"] .design3-intro) {
@@ -528,8 +549,7 @@ body:has(.replica-app[data-variant="product"]) {
   min-height: max(100dvh, 100svh);
 }
 
-:root:has(.replica-app[data-variant="product"] [data-album-view]),
-:root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+:root:has(.replica-app[data-variant="product"] [data-album-view]) {
   --edge-top: #f9a846;
 }
 
@@ -540,4 +560,46 @@ body:has(.replica-app[data-variant="product"]) {
 
 :root:has(.replica-app[data-variant="product"][data-screen="result"]) {
   --edge-top: #fff9ef;
+}
+
+.replica-viewport-edge {
+  display: none;
+  position: fixed;
+  z-index: 65;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+.replica-app:is([data-screen="camera"], [data-screen="draw"], [data-screen="result"])
+  > .replica-viewport-edge,
+.replica-app:has(.design3-intro, [data-album-view], .design3-challenge)
+  > .replica-viewport-edge {
+  display: block;
+}
+
+.replica-viewport-edge[data-edge="top"] {
+  inset-block-start: 0;
+  block-size: var(--viewport-edge-top);
+  background-color: var(--edge-top);
+}
+
+.replica-viewport-edge[data-edge="bottom"] {
+  inset-block-end: 0;
+  block-size: var(--viewport-edge-bottom);
+  background-color: var(--edge-bottom);
+}
+
+.replica-app:has(.design3-challenge) > .replica-viewport-edge {
+  --scene-edge-color: var(--d3-orange);
+}
+
+.replica-app:has(.design3-photo-celebration[data-purpose="sketch"])
+  > .replica-viewport-edge {
+  --scene-edge-color: color-mix(in srgb, #be8532 82%, var(--d3-cream));
+}
+
+.replica-app:has(.design3-challenge:not([data-leaving]),
+  .design3-photo-celebration[data-purpose="sketch"]:not([data-leaving]))
+  > .replica-viewport-edge {
+  background-color: var(--scene-edge-color);
 }

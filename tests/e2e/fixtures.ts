@@ -2,6 +2,25 @@ import { test as base, type Page } from "@playwright/test";
 import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
 import { taskById } from "../../src/content/tasks";
 export { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+export const viewportEdge = (page: Page, side: "top" | "bottom") =>
+  page.locator(`.replica-viewport-edge[data-edge="${side}"]`);
+
+export async function expectViewportEdges(page: Page, top: string, bottom: string) {
+  for (const [side, color] of [["top", top], ["bottom", bottom]] as const) {
+    const edge = viewportEdge(page, side);
+    await expect(edge).toHaveCSS("position", "fixed");
+    await expect(edge).toHaveCSS("background-color", color);
+    const bounds = (await edge.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(bounds.width).toBe(viewport.width);
+    expect(bounds.height).toBeGreaterThan(10);
+    expect(side === "top" ? bounds.y : bounds.y + bounds.height).toBe(
+      side === "top" ? 0 : viewport.height,
+    );
+  }
+}
 
 export function giraffeTongueStrokes() {
   const region = taskById.giraffe.scene.regions[0];

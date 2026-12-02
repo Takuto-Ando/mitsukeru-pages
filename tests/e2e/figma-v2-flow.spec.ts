@@ -2,8 +2,10 @@ import type { Locator } from "@playwright/test";
 import {
   drawGiraffeTongue,
   expect,
+  expectViewportEdges,
   mockTutorialModels,
   test,
+  viewportEdge,
   type Page,
 } from "./fixtures";
 
@@ -52,6 +54,7 @@ async function expectTutorialCaption(page: Page) {
   expect(layout.chrome).toBe("#fffaf0");
   expect(layout.outsideTop).toBe("rgb(255, 250, 240)");
   expect(layout.outsideBottom).toBe("rgb(223, 230, 195)");
+  await expectViewportEdges(page, "rgb(255, 250, 240)", "rgb(223, 230, 195)");
 }
 
 async function expectPitsuneFace(
@@ -369,6 +372,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   const celebration = page.locator('[data-purpose="sketch"]');
   await expect(celebration).toBeVisible();
   await expect(celebration).toHaveCSS("animation-name", "scene-fade-in");
+  for (const side of ["top", "bottom"] as const) {
+    await expect(viewportEdge(page, side)).toHaveCSS("animation-name", "scene-edge-in");
+    await expect(viewportEdge(page, side)).toHaveCSS("animation-duration", "0.3s");
+  }
   await expect(canvas).toBeVisible();
   const starGroups = celebration.locator(".photo-celebration-stars");
   await expect(starGroups).toHaveCount(2);
@@ -539,18 +546,18 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   const profile = page.getByRole("button", { name: "せってい", exact: true });
   await profile.click();
   const settings = page.getByRole("dialog", { name: "せってい" });
-  const settingsAction = settings.getByRole("button", { name: "体験に戻る" });
-  await expectLicensedTypeface(page, ".settings-done");
+  const settingsAction = settings.getByRole("button", { name: "設定を閉じる" });
+  await expectLicensedTypeface(page, ".observation-difficulty-button");
   const layoutBefore = await settingsAction.boundingBox();
   expect(layoutBefore).not.toBeNull();
-  await expect(settingsAction.locator("ruby").first()).toBeVisible();
+  await expect(settings.locator(".observation-preference-row ruby").first()).toBeVisible();
   await settings
     .getByRole("button", { name: "ふりがな ON", exact: true })
     .click();
   await expect(
     settings.getByRole("button", { name: "ふりがな OFF", exact: true }),
   ).toBeVisible();
-  await expect(settingsAction.locator("ruby")).toHaveCount(0);
+  await expect(settings.locator(".observation-preference-row ruby")).toHaveCount(0);
   expect(await settingsAction.boundingBox()).toEqual(layoutBefore);
   await settings.getByText("絵の自動送信（研究用）", { exact: true }).click();
   const consent = settings.getByRole("checkbox");

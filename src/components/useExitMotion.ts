@@ -1,26 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
-export function useExitMotion(onDone: () => void, duration: number) {
-  const [leaving, setLeaving] = useState(false);
+export const sceneExitMs = 235;
+
+export function useSceneAdvance(onAdvance: () => void) {
   const triggered = useRef(false);
-  const timeout = useRef<number>(0);
-  const action = useRef(onDone);
-  action.current = onDone;
-  useEffect(() => () => window.clearTimeout(timeout.current), []);
+  const action = useRef(onAdvance);
+  action.current = onAdvance;
 
-  const leave = useCallback(() => {
+  return useCallback(() => {
     if (triggered.current) return;
     triggered.current = true;
-    if (
-      !duration ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      action.current();
-      return;
-    }
-    setLeaving(true);
-    timeout.current = window.setTimeout(() => action.current(), duration);
-  }, [duration]);
+    action.current();
+  }, []);
+}
 
-  return { leaving, leave };
+export function useSceneExit(leaving: boolean, onExit: () => void) {
+  const action = useRef(onExit);
+  action.current = onExit;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(
+      () => action.current(),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : sceneExitMs,
+    );
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
 }

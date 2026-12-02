@@ -3,7 +3,7 @@
   z-index: 10;
   inset-block-start: max(
     clamp(12px, 4.98vw, 20px),
-    calc(env(safe-area-inset-top) + 2px)
+    calc(var(--viewport-edge-top, env(safe-area-inset-top)) + 2px)
   );
   inset-inline-start: 50%;
   translate: -50% 0;

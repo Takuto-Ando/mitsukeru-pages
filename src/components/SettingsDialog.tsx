@@ -80,6 +80,16 @@ export function SettingsDialog({
         if (dismiss) onClose();
       }}
     >
+      {product && (
+        <button
+          type="button"
+          className="observation-start-close"
+          aria-label="設定を閉じる"
+          onClick={onClose}
+        >
+          <X aria-hidden="true" size={30} />
+        </button>
+      )}
       {!product && (
         <div className="settings-heading">
           <h2 id="settings-title">設定</h2>
@@ -227,9 +237,11 @@ export function SettingsDialog({
           </>
         )}
       </div>
-      <button className="settings-done" type="button" onClick={onClose}>
-        体験に戻る
-      </button>
+      {!product && (
+        <button className="settings-done" type="button" onClick={onClose}>
+          体験に戻る
+        </button>
+      )}
     </dialog>
   );
 }

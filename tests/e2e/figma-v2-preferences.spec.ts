@@ -106,18 +106,17 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   const settingsPanel = profile.locator(".settings-content");
   await expect(settingsPanel).toHaveCSS("border-radius", "28px");
   await expect(profile.getByRole("heading")).toHaveCount(0);
-  await expect(profile.getByRole("button", { name: "設定を閉じる" })).toHaveCount(0);
+  await expect(profile.getByRole("button", { name: "体験に戻る" })).toHaveCount(0);
   const focused = profile.locator(":focus");
   await expect(focused).toHaveCSS("outline-style", "none");
   await focused.press("Shift");
   await expect(focused).toHaveCSS("outline-style", "solid");
-  const back = profile.getByRole("button", { name: "体験に戻る" });
+  const back = profile.getByRole("button", { name: "設定を閉じる" });
   const [panelBox, backBox] = await Promise.all([settingsPanel.boundingBox(), back.boundingBox()]);
-  expect(backBox!.y - panelBox!.y - panelBox!.height).toBeCloseTo(14, 0);
-  await page.mouse.click(
-    backBox!.x + backBox!.width / 2,
-    backBox!.y - 5,
-  );
+  expect(panelBox!.y + panelBox!.height / 2).toBeCloseTo(568 / 2, 0);
+  expect(backBox!.x).toBeCloseTo(panelBox!.x + 1, 0);
+  expect(backBox!.y + backBox!.height).toBeLessThan(panelBox!.y);
+  await back.click();
   await expect(profile).toBeHidden();
   const settings = button("せってい");
   await expect(settings).toBeFocused();

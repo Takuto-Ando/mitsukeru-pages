@@ -1,6 +1,6 @@
-import { allAreaAnimalIds } from "../../src/content/zooAreas";
+import { allAreaAnimalIds, zooAreas } from "../../src/content/zooAreas";
 import { taskById } from "../../src/content/tasks";
-import { expect, test, type Page } from "./fixtures";
+import { expect, expectViewportEdges, test, type Page } from "./fixtures";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -165,7 +165,7 @@ test("アルバムのタブを固定し、写真とスケッチの枠を揃え�
     "aria-pressed",
     "false",
   );
-  await settings.getByRole("button", { name: "体験に戻る", exact: true }).click();
+  await settings.getByRole("button", { name: "設定を閉じる", exact: true }).click();
   await expect(button(page, "せってい")).toBeFocused();
   await button(page, "アフリカの草原").click();
   await page.getByRole("tab", { name: "写真", exact: true }).click();
@@ -523,7 +523,7 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 250, 240)");
-  await expect(page.locator("html")).toHaveCSS(
+  await expect(page.locator("body")).toHaveCSS(
     "background-image",
     /linear-gradient\(rgb\(249, 168, 70\).*rgb\(255, 250, 240\)/,
   );
@@ -536,6 +536,29 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await collection.evaluate((section) =>
     Promise.all(section.getAnimations().map((animation) => animation.finished)),
   );
+  await collection.evaluate((section) => {
+    const observer = new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        if (!(target instanceof HTMLDialogElement) ||
+            !target.hasAttribute("data-album-entering")) continue;
+        const metadata = target.querySelector(
+          ".sketch-result-card-footer, .replica-gallery-photo-metadata",
+        );
+        const kind = target.classList.contains("replica-gallery-detail--photo")
+          ? "photo"
+          : "sketch";
+        section.setAttribute(
+          `data-entering-${kind}-text`,
+          metadata ? getComputedStyle(metadata).opacity : "missing",
+        );
+      }
+    });
+    observer.observe(section, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-album-entering"],
+    });
+  });
   const tile = button(page, "アミメキリンのスケッチを見る");
   const tileBounds = (await tile.boundingBox())!;
   await page.mouse.move(tileBounds.x + tileBounds.width / 2, tileBounds.y + tileBounds.height / 2);
@@ -544,8 +567,7 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await expect(tile).toHaveCSS("scale", "none");
   await page.mouse.up();
   const openedSketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
-  await expect(openedSketch).toHaveAttribute("data-album-entering", "");
-  await expect(openedSketch.locator(".sketch-result-card-footer")).toHaveCSS("opacity", "1");
+  await expect(collection).toHaveAttribute("data-entering-sketch-text", "1");
   await openedSketch.getByRole("button", { name: "一覧に戻る" }).click();
   await page.getByRole("tab", { name: "写真", exact: true }).click();
   await expect(
@@ -553,8 +575,7 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   ).toHaveCSS("animation-name", "gallery-card-turn");
   await button(page, "アミメキリンの写真を見る").click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
-  await expect(photo).toHaveAttribute("data-album-entering", "");
-  await expect(photo.locator(".replica-gallery-photo-metadata")).toHaveCSS("opacity", "1");
+  await expect(collection).toHaveAttribute("data-entering-photo-text", "1");
   await expect(photo).not.toHaveAttribute("data-album-entering");
   const tilt = photo.locator(".album-card-tilt");
   const bounds = (await tilt.boundingBox())!;
@@ -624,5 +645,15 @@ test("サルワールドとおとぎの国の空き枠にシルエットを表�
     await expect.poll(() => images.evaluateAll(
       (nodes) => nodes.every((node) => (node as HTMLImageElement).naturalWidth > 0),
     )).toBe(true);
+  }
+});
+
+test("すべてのエリア別アルバムで画面の上はオレンジ、下はクリームのまま", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 730 });
+  await savedGallery(page);
+  for (const area of ["すべての動物", ...zooAreas.map(({ name }) => name)]) {
+    await button(page, "マイアルバムに戻る").click();
+    await button(page, area).click();
+    await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(255, 250, 240)");
   }
 });

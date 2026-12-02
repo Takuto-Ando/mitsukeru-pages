@@ -4,6 +4,7 @@ import { designCardViewport } from "../../src/drawing/viewport";
 import {
   drawGiraffeTongue,
   expect,
+  expectViewportEdges,
   mockTutorialModels,
   test,
   type Page,
@@ -720,6 +721,8 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
   expect(motion[3]).toBeLessThan(motion[2] - 40);
   await button(page, "描いてみる！").click();
   await expect(page.locator("[data-screen=challenge]")).toBeVisible();
+  await expect(toast).toBeVisible();
+  await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(249, 168, 70)");
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCount(0);
 });

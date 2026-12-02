@@ -403,7 +403,7 @@ export function ReplicaCamera({
         await element.play();
         if (active && streamRef.current === stream) {
           lastFailure.current = undefined;
-          setStreamReady(Boolean(element.videoWidth));
+          setStreamReady(Boolean(element.videoWidth && element.videoHeight));
           setMessage("");
         }
       } catch (error) {
@@ -621,7 +621,7 @@ export function ReplicaCamera({
           )}
         </p>
       </div>
-      <div className="camera-frame">
+      <div className="camera-frame" data-camera-live={streamReady || undefined}>
         {sample ? (
           <>
             <img
@@ -658,9 +658,10 @@ export function ReplicaCamera({
               muted
               aria-label="動物を映すカメラ"
               style={{ transform: `scale(${cameraZoom.digital})` }}
-              onLoadedData={() =>
-                setStreamReady(Boolean(video.current?.videoWidth))
-              }
+              onLoadedData={({ currentTarget }) => {
+                if (streamRef.current && currentTarget.srcObject === streamRef.current)
+                  setStreamReady(Boolean(currentTarget.videoWidth && currentTarget.videoHeight));
+              }}
             />
             {!streamReady && (legacy || cameraUnavailable) && (
               <div className="camera-fallback">

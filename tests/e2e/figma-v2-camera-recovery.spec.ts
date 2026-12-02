@@ -120,6 +120,40 @@ test("iPhone Safariで許可を拒否するとサイトのカメラ設定を案�
   await expect(button(page, "カメラをもう一度開く")).toBeEnabled();
 });
 
+test("カメラのサイズを確保し、最初のフレームが来てから映像を表示する", async ({ page }) => {
+  await mockCamera(page, "");
+  await page.addInitScript(() => {
+    let hasFrame = false;
+    Object.defineProperties(HTMLVideoElement.prototype, {
+      videoWidth: { configurable: true, get: () => hasFrame ? 640 : 0 },
+      videoHeight: { configurable: true, get: () => hasFrame ? 480 : 0 },
+      play: {
+        configurable: true,
+        value: () => new Promise<void>((resolve) => {
+          window.addEventListener("test:camera-frame", () => {
+            hasFrame = true;
+            resolve();
+          }, { once: true });
+        }),
+      },
+    });
+  });
+  await openCamera(page);
+  const frame = page.locator(".camera-frame");
+  const video = frame.locator("video");
+  await expect(frame).toHaveCSS("background-color", "rgb(255, 250, 240)");
+  await expect(video).toHaveCSS("opacity", "0");
+  const initial = await frame.boundingBox();
+  await page.waitForFunction(() =>
+    (window as unknown as { testCamera: { requests: object[] } }).testCamera.requests.length > 0,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("test:camera-frame")));
+  await expect(frame).toHaveAttribute("data-camera-live", "true");
+  await expect(video).toHaveCSS("opacity", "1");
+  expect(await frame.boundingBox()).toEqual(initial);
+  expect(await video.boundingBox()).toEqual(initial);
+});
+
 test("iPhoneアプリは端末設定を開き、戻ると改めてカメラを開く", async ({
   page,
 }) => {

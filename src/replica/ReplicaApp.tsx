@@ -12,9 +12,11 @@ import {
   useReducer,
   useRef,
   useState,
+  type CSSProperties,
   type SetStateAction,
 } from "react";
 import { HomeScreen } from "../components/HomeScreen";
+import { sceneExitMs } from "../components/useExitMotion";
 import {
   IntroLoadingScreen,
   SplashScreen,
@@ -235,6 +237,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
   const [feedback, setFeedback] = useState<Evaluation>();
   const [sketchCelebration, setSketchCelebration] = useState<string>();
+  const [challengeLeaving, setChallengeLeaving] = useState(false);
   const [surveyUrl] = useState(() =>
     tutorialSurveyUrl(
       window.location.search,
@@ -431,7 +434,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }, [advanceScreen, legacy, screen, tutorial]);
 
   const showResult = useCallback(() => {
-    setSketchCelebration(undefined);
     setScreen("result");
   }, [setScreen]);
 
@@ -682,12 +684,15 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
 
   function startDrawing() {
-    dispatchDrawing({ type: "reset" });
-    setDrawingActions(0);
-    setFeedback(undefined);
-    setSketchCelebration(undefined);
-    setShowHint(false);
-    setScreen("draw");
+    startTransition(() => {
+      dispatchDrawing({ type: "reset" });
+      setDrawingActions(0);
+      setFeedback(undefined);
+      setSketchCelebration(undefined);
+      setChallengeLeaving(!legacy && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setShowHint(false);
+      updateScreen("draw");
+    });
   }
 
   function nextAfterResult() {
@@ -774,6 +779,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   const camera = screen === "camera";
   const review = screen === "review" || screen === "cheer";
+  const sketchStage =
+    !legacy && (screen === "challenge" || screen === "draw" || screen === "result");
+  const showChallenge = screen === "challenge" || (screen === "draw" && challengeLeaving);
+  const showPraise = (screen === "draw" || screen === "result") && sketchCelebration;
   const figmaNodes: Partial<Record<Screen, string>> = {
     title: "28-100",
     intro: introSteps[introPage].node,
@@ -798,7 +807,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         data-screen={screen}
         data-figma-node={legacy ? undefined : figmaNodes[screen]}
         data-variant={legacy ? "replica" : "product"}
+        style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
       >
+        {!legacy && (
+          <>
+            <div className="replica-viewport-edge" data-edge="top" aria-hidden="true" />
+            <div className="replica-viewport-edge" data-edge="bottom" aria-hidden="true" />
+          </>
+        )}
         <main>
           {error && (
             <div className="design3-alert replica-storage-error">
@@ -827,11 +843,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
           <Suspense fallback={null}>
             <div
               key={
-                screen === "intro" || screen === "tutorial-models"
+                sketchStage
+                  ? "sketch-stage"
+                  : screen === "intro" || screen === "tutorial-models"
                   ? `intro-${introPage}`
                   : screen
               }
               className="replica-screen"
+              data-sketch-stage={sketchStage || undefined}
               data-first-intro={
                 (screen === "intro" && introPage === 0) || undefined
               }
@@ -960,7 +979,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   />
                 ))}
               {screen === "loading" && <IntroLoadingScreen />}
-              {screen === "challenge" && (
+              {showChallenge && (
                 <ChallengeIntro
                   taskId={task.id}
                   animal={group.name}
@@ -972,11 +991,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   tapLabel={legacy ? undefined : "課題を確認してつぎへ"}
                   autoAdvance={!legacy || (tutorial && task.id === "giraffe")}
                   sceneMotion={!legacy}
+                  leaving={screen === "draw"}
+                  onExit={() => setChallengeLeaving(false)}
                 />
               )}
               {screen === "draw" && (
                 <>
-                  <div inert={!!sketchCelebration}>
+                  <div inert={challengeLeaving || !!sketchCelebration}>
                     <ReplicaDraw
                       task={task}
                       observationTools={!legacy}
@@ -1034,12 +1055,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       }}
                     />
                   </div>
-                  {sketchCelebration && (
-                    <SketchCelebration
-                      message={sketchCelebration}
-                      onContinue={showResult}
-                    />
-                  )}
                 </>
               )}
               {screen === "result" && feedback && (
@@ -1051,7 +1066,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     feedback={feedback}
                     tutorial={tutorial}
                     saving={saving}
-                    onRedraw={() => setScreen("draw")}
+                    onRedraw={() => {
+                      startTransition(() => {
+                        setSketchCelebration(undefined);
+                        updateScreen("draw");
+                      });
+                    }}
                     unrestrictedDrawing={!legacy}
                     showComparisonModes={legacy}
                     difficulty={sketchDifficulty}
@@ -1074,6 +1094,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     </button>
                   )}
                 </>
+              )}
+              {showPraise && (
+                <SketchCelebration
+                  message={showPraise}
+                  leaving={screen === "result"}
+                  onContinue={showResult}
+                  onExit={() => setSketchCelebration(undefined)}
+                />
               )}
               {screen === "tutorial" && (
                 <TutorialEndScreen

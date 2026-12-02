@@ -7,9 +7,7 @@ import { assetPath } from "../content/artwork";
 import { challengeTitle } from "../content/challengeTitle";
 import type { Difficulty } from "../content/taskDifficulty";
 import { useUiLanguage } from "../i18n/UiLanguage";
-import { useExitMotion } from "./useExitMotion";
-
-const sceneExitMs = 235;
+import { useSceneAdvance, useSceneExit } from "./useExitMotion";
 
 export function PhotoCelebration({
   onContinue,
@@ -23,15 +21,21 @@ export function PhotoCelebration({
 export function SketchCelebration({
   message,
   onContinue,
+  leaving,
+  onExit,
 }: {
   message: string;
   onContinue: () => void;
+  leaving: boolean;
+  onExit: () => void;
 }) {
-  const { leaving, leave } = useExitMotion(onContinue, sceneExitMs);
+  const leave = useSceneAdvance(onContinue);
+  useSceneExit(leaving, onExit);
   useEffect(() => {
+    if (leaving) return;
     const timer = window.setTimeout(leave, 1600);
     return () => window.clearTimeout(timer);
-  }, [leave]);
+  }, [leave, leaving]);
   return (
     <Celebration
       message={message}
@@ -58,7 +62,7 @@ function Celebration({
       className="design3-photo-celebration"
       data-purpose={purpose}
       data-leaving={leaving || undefined}
-      style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
+      inert={leaving}
       role="status"
     >
       <p>{purpose === "sketch" ? <Furi text={message} /> : message}</p>
@@ -120,6 +124,8 @@ export function ChallengeIntro({
   tapLabel = "描きはじめる",
   autoAdvance = false,
   sceneMotion = false,
+  leaving = false,
+  onExit = () => {},
 }: {
   taskId: string;
   animal: string;
@@ -131,6 +137,8 @@ export function ChallengeIntro({
   tapLabel?: string;
   autoAdvance?: boolean;
   sceneMotion?: boolean;
+  leaving?: boolean;
+  onExit?: () => void;
 }) {
   const { language, translate } = useUiLanguage();
   const title = challengeTitle(taskId, animal, part);
@@ -141,19 +149,20 @@ export function ChallengeIntro({
   const titleSize = {
     "--challenge-title-size": `calc(min(82vw, 328px) / ${widthInEm})`,
   } as CSSProperties;
-  const { leaving, leave } = useExitMotion(onStart, sceneMotion ? sceneExitMs : 0);
+  const leave = useSceneAdvance(onStart);
+  useSceneExit(leaving, onExit);
 
   useEffect(() => {
-    if (!autoAdvance) return;
+    if (!autoAdvance || leaving) return;
     const timer = window.setTimeout(leave, 3000);
     return () => window.clearTimeout(timer);
-  }, [autoAdvance, leave]);
+  }, [autoAdvance, leave, leaving]);
 
   return (
     <section
       className="design3-challenge"
       data-leaving={leaving || undefined}
-      style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
+      inert={leaving}
     >
       {sceneMotion && (
         <div className="challenge-background" aria-hidden="true" />
