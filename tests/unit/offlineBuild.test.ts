@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { offlinePlugin } from "../../scripts/offline-plugin";
 
@@ -87,7 +87,19 @@ test("各OSでネストされた素材を有効なURLとしてオフライン保
 
 test("製品は旧URLでも同じオフラインページとマニフェストを使う", async () => {
   const dir = await mkdtemp(join(tmpdir(), "zooketch-product-offline-"));
+  const publicDir = await mkdtemp(join(tmpdir(), "zooketch-product-assets-"));
   try {
+    for (const file of [
+      "illustrations/zooketch/goat.jpg",
+      "illustrations/simple/goat.svg",
+      "replica-assets/review-description.svg",
+      "replica-assets/giraffe-example.png",
+      "fonts/OFL.txt",
+    ]) {
+      const path = join(publicDir, file);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, "fixture");
+    }
     await writeFile(
       join(dir, "index.html"),
       "<html><head></head><body>product</body></html>",
@@ -96,6 +108,7 @@ test("製品は旧URLでも同じオフラインページとマニフェスト�
     plugin.configResolved({
       command: "build",
       build: { outDir: dir },
+      publicDir,
       base: "/zooketch/",
     });
     await plugin.closeBundle();
@@ -112,7 +125,26 @@ test("製品は旧URLでも同じオフラインページとマニフェスト�
       JSON.parse(await readFile(join(dir, "manifest.webmanifest"), "utf8"))
         .start_url,
     ).toBe("/zooketch/");
+    const worker = await readFile(join(dir, "sw.js"), "utf8");
+    for (const file of [
+      "illustrations/simple/goat.svg",
+      "replica-assets/giraffe-example.png",
+    ]) {
+      expect(await readFile(join(dir, file), "utf8")).toBe("fixture");
+      expect(worker).toContain(JSON.stringify("/zooketch/" + file));
+    }
+    for (const file of [
+      "illustrations/zooketch/goat.jpg",
+      "replica-assets/review-description.svg",
+    ]) {
+      await expect(readFile(join(dir, file))).rejects.toMatchObject({
+        code: "ENOENT",
+      });
+    }
+    expect(await readFile(join(dir, "fonts/OFL.txt"), "utf8")).toBe("fixture");
+    expect(worker).not.toContain("/zooketch/fonts/OFL.txt");
   } finally {
     await rm(dir, { recursive: true, force: true });
+    await rm(publicDir, { recursive: true, force: true });
   }
 });

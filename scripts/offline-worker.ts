@@ -14,20 +14,36 @@ const cacheName = prefix + version;
 const precache = new Set(urls);
 const optional = new Set(optionalUrls);
 const isHtml = response => /text\\/html/i.test(response.headers.get("Content-Type") || "");
+const usable = response => response?.ok && !isHtml(response);
+const fingerprinted = url =>
+  url.startsWith(base + "assets/") && /-[A-Za-z0-9_-]{8}\\.(?:m?js|css|wasm)$/.test(url);
 
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);
   try {
-    const requests = urls.map(url => new Request(new URL(url, self.location.origin), {cache: "reload"}));
-    await cache.addAll(requests);
-    // Static hosts can return their HTML fallback with HTTP 200 for a missing chunk.
-    for (const request of requests) {
-      if (!/\\.(?:m?js|css|wasm)$/.test(new URL(request.url).pathname)) continue;
-      const response = await cache.match(request);
-      if (!response || isHtml(response)) {
-        throw new Error("Missing release asset: " + request.url);
+    const previous = await Promise.all((await caches.keys())
+      .filter(name => name.startsWith(prefix) && name !== cacheName)
+      .map(name => caches.open(name)));
+    const requests = await Promise.all(urls.map(async url => {
+      const immutable = fingerprinted(url);
+      if (immutable) {
+        for (const shell of previous) {
+          const response = await shell.match(url);
+          if (!usable(response)) continue;
+          await cache.put(url, response);
+          return;
+        }
       }
-    }
+      return new Request(new URL(url, self.location.origin), {
+        cache: immutable ? "default" : "reload",
+        priority: "low",
+      });
+    }));
+    await cache.addAll(requests.filter(Boolean));
+    // A missing file can be served as an HTTP 200 HTML fallback.
+    const stored = await Promise.all(urls.map(url => cache.match(url)));
+    const missing = stored.findIndex(response => !usable(response));
+    if (missing !== -1) throw new Error("Missing release asset: " + urls[missing]);
   } catch (error) {
     await caches.delete(cacheName);
     throw error;
@@ -45,7 +61,7 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("message", event => {
   if (event.data === "offline-status") event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    const ready = (await Promise.all(urls.map(url => cache.match(url)))).every(Boolean);
+    const ready = (await Promise.all(urls.map(url => cache.match(url)))).every(usable);
     event.ports[0]?.postMessage({ready, version});
   })());
 });
@@ -67,9 +83,9 @@ self.addEventListener("fetch", event => {
   } else if (precache.has(url.pathname) || optional.has(url.pathname)) {
     event.respondWith(caches.open(cacheName).then(async cache => {
       const cached = await cache.match(url.pathname);
-      if (cached) return cached;
+      if (usable(cached)) return cached;
       const response = await fetch(request);
-      if (response.ok && optional.has(url.pathname)) {
+      if (response.ok) {
         if (isHtml(response)) return Response.error();
         await cache.put(url.pathname, response.clone()).catch(() => {});
       }

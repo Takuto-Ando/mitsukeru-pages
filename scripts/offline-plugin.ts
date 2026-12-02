@@ -1,16 +1,84 @@
-import type { Plugin, ResolvedConfig } from "vite";
+import type { HtmlTagDescriptor, Plugin, ResolvedConfig } from "vite";
 import { prepareCloudflareAssets } from "./cloudflare-assets";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { renderOfflineWorker } from "./offline-worker";
+
+const nonProductArtwork = new Set([
+  "illustrations/zooketch",
+  "illustrations/pdf-design/entry-title-resume.svg",
+  "illustrations/pdf-design/entry-title-start.svg",
+  "illustrations/pdf-design/entry-title-tagline-brown.svg",
+  "illustrations/pdf-design/entry-title-tagline.svg",
+  "replica-assets/result-camera.svg",
+  "replica-assets/result-next.svg",
+  "replica-assets/result-redraw.svg",
+  "replica-assets/review-description.svg",
+  "replica-assets/review-giraffe.svg",
+  "replica-assets/review-title.svg",
+]);
+
 // Build-time precache. No remote resources, photographs, notebook or research data.
 export function offlinePlugin(legacy = false): Plugin {
   let config: ResolvedConfig;
   return {
     name: "zooketch-offline",
+    config() {
+      if (!legacy) return { build: { copyPublicDir: false } };
+    },
     configResolved(value) {
       config = value;
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, { bundle, chunk, filename }) {
+        if (relative(config.root, filename) !== "index.html") return;
+        const tags: HtmlTagDescriptor[] = [];
+        const kitId = config.env.VITE_ADOBE_FONTS_KIT_ID?.trim();
+        if (kitId && /^[a-z0-9]{7}$/.test(kitId)) {
+          tags.push(
+            {
+              tag: "link",
+              attrs: { rel: "preconnect", href: "https://use.typekit.net" },
+            },
+            {
+              tag: "link",
+              attrs: {
+                rel: "preconnect",
+                href: "https://p.typekit.net",
+                crossorigin: "",
+              },
+            },
+          );
+        }
+        if (legacy || !bundle || chunk?.dynamicImports.length !== 1)
+          return tags;
+        const title = bundle[chunk.dynamicImports[0]];
+        if (title?.type !== "chunk") return tags;
+        const css = title.viteMetadata?.importedCss ?? [];
+        // The bootstrap still imports the app and handles load failures.
+        return [
+          ...tags,
+          {
+            tag: "link",
+            attrs: {
+              rel: "modulepreload",
+              href: config.base + title.fileName,
+              crossorigin: "",
+            },
+          },
+          ...[...css].map((file) => ({
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as: "style",
+              href: config.base + file,
+              crossorigin: "",
+            },
+          })),
+        ];
+      },
     },
     configureServer(server) {
       const base = server.config.base;
@@ -34,6 +102,16 @@ export function offlinePlugin(legacy = false): Plugin {
       if (config.command !== "build") return;
       const dir = config.build.outDir,
         base = config.base;
+      if (!legacy && config.publicDir) {
+        // Keep the original illustrations and Figma exports available in development.
+        await cp(config.publicDir, dir, {
+          recursive: true,
+          filter: (path) =>
+            !nonProductArtwork.has(
+              relative(config.publicDir, path).split(sep).join("/"),
+            ),
+        });
+      }
       if (process.env.DEPLOY_TARGET === "cloudflare") {
         if (base !== "/")
           throw Error("Cloudflare Pagesはルートbaseでビルドしてください");
@@ -147,7 +225,7 @@ export function offlinePlugin(legacy = false): Plugin {
             name === "icon.svg" ||
             name.startsWith("icons/") ||
             name.startsWith("assets/") ||
-            name.startsWith("fonts/") ||
+            (name.startsWith("fonts/") && name.endsWith(".woff2")) ||
             name.startsWith("figma/entry/") ||
             name.startsWith("illustrations/pdf-design/") ||
             name.startsWith("replica-assets/") ||

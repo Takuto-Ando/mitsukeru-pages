@@ -365,6 +365,17 @@
   height: auto;
 }
 
+/* Reserve the original lettering SVGs' space when the labels are text. */
+[data-variant="product"] .design3-title-start-lettering {
+  aspect-ratio: 136.917 / 25.23;
+  max-height: 25.23px;
+}
+
+[data-variant="product"] .design3-title-resume-lettering {
+  aspect-ratio: 105.473 / 20.315;
+  max-height: 20.315px;
+}
+
 .design3-title-meta :is(button, a) {
   color: #55402c;
 }
