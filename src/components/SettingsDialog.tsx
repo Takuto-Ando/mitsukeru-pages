@@ -62,6 +62,7 @@ export function SettingsDialog({
     <dialog
       ref={dialog}
       className="settings-dialog"
+      data-zk-motion="pop-in"
       aria-labelledby="settings-title"
       onCancel={onClose}
       onClose={onClose}
