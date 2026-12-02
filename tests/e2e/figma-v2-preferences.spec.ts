@@ -64,9 +64,29 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await ages.getByRole("button", { name: "18歳", exact: true }).click();
   await expect(button("難易度 むずかしい")).toBeVisible();
   await button("ふりがな OFF").click();
-  await button("難易度 むずかしい").click();
-  await button("難易度 かんたん").click();
-  await expect(button("難易度 ふつう")).toBeVisible();
+  const difficulties = page.getByRole("group", { name: "難易度", exact: true });
+  const hard = button("難易度 むずかしい");
+  await hard.click();
+  await expect(hard).toHaveAttribute("aria-expanded", "true");
+  await expect(difficulties.getByRole("button")).toHaveText([
+    "かんたん",
+    "ふつう",
+    "むずかしい",
+  ]);
+  await expect(difficulties.getByRole("button", { pressed: true })).toHaveText(
+    "むずかしい",
+  );
+  await difficulties.getByRole("button", { name: "かんたん" }).press("Escape");
+  await expect(start).toBeVisible();
+  await expect(difficulties).toHaveCount(0);
+  await expect(hard).toBeFocused();
+  await hard.click();
+  await difficulties.getByRole("button", { name: "ふつう" }).click();
+  await expect(button("難易度 ふつう")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(button("難易度 ふつう")).toBeFocused();
   expect((await panel.boundingBox())!.y).toBe(panelY);
   await button("決定！").click();
   await expect(screen).toHaveAttribute("data-screen", "intro");
@@ -89,6 +109,10 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
     "false",
   );
   await button("難易度 ふつう").click();
+  await expect(difficulties.getByRole("button", { pressed: true })).toHaveText(
+    "ふつう",
+  );
+  await difficulties.getByRole("button", { name: "むずかしい" }).click();
   await expect(button("難易度 むずかしい")).toBeVisible();
   await button("チュートリアルを見る").click();
   await expect(screen).toHaveAttribute("data-screen", "intro");

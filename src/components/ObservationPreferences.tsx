@@ -9,12 +9,11 @@ import {
 } from "../replica/preferences";
 import "./observation-preferences.css";
 
-const difficultyLabels: Record<Difficulty, string> = {
-  1: "かんたん",
-  2: "ふつう",
-  3: "むずかしい",
-};
-const nextDifficulty: Record<Difficulty, Difficulty> = { 1: 2, 2: 3, 3: 1 };
+const difficultyOptions = [
+  { level: 1, label: "かんたん" },
+  { level: 2, label: "ふつう" },
+  { level: 3, label: "むずかしい" },
+] as const satisfies ReadonlyArray<{ level: Difficulty; label: string }>;
 const ages = Array.from({ length: maximumAge + 1 }, (_, age) => age);
 
 export function ObservationPreferenceControls({
@@ -27,11 +26,15 @@ export function ObservationPreferenceControls({
   startDesign?: boolean;
 }) {
   const agesId = useId();
+  const difficultiesId = useId();
   const ageTrigger = useRef<HTMLButtonElement>(null);
+  const difficultyTrigger = useRef<HTMLButtonElement>(null);
   const selectedAge = useRef<HTMLButtonElement>(null);
-  const [showAges, setShowAges] = useState(false);
+  const [openPicker, setOpenPicker] = useState<"age" | "difficulty">();
+  const showAges = openPicker === "age";
+  const showDifficulties = openPicker === "difficulty";
   const difficulty = preferences.difficulty ?? 1;
-  const difficultyLabel = difficultyLabels[difficulty];
+  const difficultyLabel = difficultyOptions[difficulty - 1].label;
   const ageLabel =
     preferences.age === undefined ? "年齢を選ぶ" : `${preferences.age}歳`;
   useEffect(() => {
@@ -52,7 +55,7 @@ export function ObservationPreferenceControls({
           aria-label={ageLabel}
           aria-expanded={showAges}
           aria-controls={showAges ? agesId : undefined}
-          onClick={() => setShowAges((open) => !open)}
+          onClick={() => setOpenPicker(showAges ? undefined : "age")}
         >
           {startDesign
             ? (preferences.age ?? <span className="observation-age-empty" />)
@@ -63,7 +66,7 @@ export function ObservationPreferenceControls({
       </div>
       {showAges && (
         <div
-          className="observation-age-list"
+          className="observation-picker-panel observation-age-list"
           role="group"
           aria-label="年齢"
           id={agesId}
@@ -76,7 +79,7 @@ export function ObservationPreferenceControls({
               aria-pressed={preferences.age === age}
               onClick={() => {
                 onChange(preferencesForAge(preferences, age));
-                setShowAges(false);
+                setOpenPicker(undefined);
                 ageTrigger.current?.focus({ preventScroll: true });
               }}
             >
@@ -99,18 +102,53 @@ export function ObservationPreferenceControls({
           {preferences.furigana ? "ON" : "OFF"}
         </button>
       </div>
-      <div className="observation-preference-row">
+      <div
+        className="observation-preference-row observation-difficulty-row"
+        onKeyDown={(event) => {
+          if (!showDifficulties || event.key !== "Escape") return;
+          event.preventDefault();
+          setOpenPicker(undefined);
+          difficultyTrigger.current?.focus({ preventScroll: true });
+        }}
+      >
         <span>難易度</span>
         <button
+          ref={difficultyTrigger}
           className="observation-difficulty-button"
           type="button"
           aria-label={`難易度 ${difficultyLabel}`}
-          onClick={() =>
-            onChange({ ...preferences, difficulty: nextDifficulty[difficulty] })
-          }
+          aria-expanded={showDifficulties}
+          aria-controls={showDifficulties ? difficultiesId : undefined}
+          onClick={() => {
+            setOpenPicker(showDifficulties ? undefined : "difficulty");
+            difficultyTrigger.current?.focus({ preventScroll: true });
+          }}
         >
           {difficultyLabel}
         </button>
+        {showDifficulties && (
+          <div
+            className="observation-picker-panel observation-difficulty-options"
+            role="group"
+            aria-label="難易度"
+            id={difficultiesId}
+          >
+            {difficultyOptions.map(({ level, label }) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={level === difficulty}
+                onClick={() => {
+                  onChange({ ...preferences, difficulty: level });
+                  setOpenPicker(undefined);
+                  difficultyTrigger.current?.focus({ preventScroll: true });
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
