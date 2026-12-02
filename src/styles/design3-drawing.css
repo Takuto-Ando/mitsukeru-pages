@@ -199,9 +199,10 @@
   height: 24px;
 }
 
-/* The pen body runs past the svg box; the round button clips its lower end. */
+/* Apply the circle after the SVG filter so the shadow and pencil both stop at it. */
 .drawing-tools .drawing-tool-options svg.drawing-tool-pen {
   overflow: visible;
+  clip-path: circle(50%);
 }
 
 .drawing-tools .drawing-tool-options button {

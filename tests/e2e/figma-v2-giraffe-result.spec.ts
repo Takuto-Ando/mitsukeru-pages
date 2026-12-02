@@ -605,6 +605,16 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   if (await challenge.isVisible()) await challenge.click();
   await expect(canvas).toBeVisible();
   await expect(draw.locator(".drawing-foreground")).toHaveCount(0);
+  const drawingViewport = await draw.getByTestId("full-animal-stage").evaluate((node) => {
+    const scene = node.getBoundingClientRect();
+    const frame = node.parentElement!.getBoundingClientRect();
+    return [
+      (frame.x - scene.x) * 600 / scene.width,
+      (frame.y - scene.y) * 600 / scene.height,
+      frame.width * 600 / scene.width,
+      frame.height * 600 / scene.height,
+    ];
+  });
   await button("ヒントを見る").click();
   const hint = draw.getByTestId("drawing-target").locator("image");
   await expect(hint).toBeVisible();
@@ -833,16 +843,35 @@ test("むずかしいのツノは頭についたまま突進し、描いた位�
   expect((await frameAt(0)).count).toBe(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
-  const viewBox = await result
-    .locator(".comparison-overlay")
-    .getAttribute("viewBox");
   await button("写真を撮る").click();
   await button("アルバム").click();
   await button("すべての動物").click();
   const entry = button("キリンのスケッチを見る");
   const thumbnail = entry.locator(".replica-sketch-image");
-  await expect(thumbnail).toHaveAttribute("viewBox", viewBox!);
-  const png = await thumbnail.locator("image").getAttribute("href");
+  await expect(thumbnail).toBeVisible();
+  await expect(thumbnail.locator("image")).toHaveAttribute("href", /\/whole\/giraffe-horns\.svg$/);
+  const thumbnailViewport = (await thumbnail.getAttribute("viewBox"))!.split(" ").map(Number);
+  thumbnailViewport.forEach((coordinate, index) =>
+    expect(coordinate).toBeCloseTo(drawingViewport[index], 0)
+  );
+  await expect(thumbnail.locator("polyline")).toHaveCount(guideStrokes.length);
+  const recordId = await entry.locator("..").getAttribute("data-record-id");
+  const png = await page.evaluate(async (id) => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("zooketch-figma-replica");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise<string>((resolve, reject) => {
+        const request = database.transaction("gallery").objectStore("gallery").get(id!);
+        request.onsuccess = () => resolve(request.result?.sketch);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      database.close();
+    }
+  }, recordId);
   expect(png).toMatch(/^data:image\/png;base64,/);
   const samples = [guideStrokes[0][5], guideStrokes[1][5], guideStrokes[2][3]];
   const row = await page.evaluate(

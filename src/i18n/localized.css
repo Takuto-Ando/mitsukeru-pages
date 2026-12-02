@@ -31,14 +31,28 @@
   letter-spacing: 0;
 }
 
-:root:not([lang="ja"])
+:root:is([lang="en"], [lang="zh-Hans"])
+  .replica-app[data-variant="product"] .design3-title-actions .design3-start {
+  width: calc(244 * var(--title-unit));
+  padding-inline: calc(16 * var(--title-unit));
+  justify-content: center;
+}
+
+:root:is([lang="en"], [lang="zh-Hans"])
   .replica-app[data-variant="product"]
   .design3-title-start-lettering {
   width: auto;
   height: auto;
 }
 
-:root:not([lang="ja"]) .design3-title-start-lettering .card-lettering-text {
+:root:is([lang="en"], [lang="zh-Hans"])
+  .replica-app[data-variant="product"] .design3-start > img {
+  flex: none;
+  translate: none;
+}
+
+:root:is([lang="en"], [lang="zh-Hans"])
+  .replica-app[data-variant="product"] .design3-title-start-lettering .card-lettering-text {
   position: static;
 }
 

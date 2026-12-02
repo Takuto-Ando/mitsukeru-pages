@@ -254,9 +254,8 @@ const ibisBeakDrawRoot = { x: 194.4665, y: 329.033 };
 const ibisBeakResultRoot = { x: 219.2385, y: 289.3245 };
 const ibisBeakAngle = 52.1185;
 const ibisBeakScale = 0.83872;
-// Shear along the left edge and compress below the head as the bird lifts.
-// Neither changes the horizontal position of the original Figma layer.
-const ibisPivot = { x: 214, y: ibisFrame.y };
+// Keep the lower end of the original body contour against the stationary mask.
+const ibisPivot = { x: ibisFrame.x, y: 431.477 };
 const ibisWorm = { x: -28, y: -28, width: 56, height: 56 };
 
 function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
@@ -369,13 +368,6 @@ function IbisDig({
         d="M47 440H355V536H47Z"
         fill="#AD8253"
       />
-      <g transform={`translate(${holeOpening} ${soilTop})`} aria-hidden="true">
-        <g className="ibis-soil-flick" fill="#835C3B">
-          <ellipse cx="-19" cy="-3" rx="5" ry="2.6" transform="rotate(24 -19 -3)" />
-          <ellipse cx="0" cy="-11" rx="3.5" ry="2" />
-          <ellipse cx="18" cy="-5" rx="4.5" ry="2.3" transform="rotate(-22 18 -5)" />
-        </g>
-      </g>
       <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
         <OriginalLayer name="ibis-worm" frame={ibisWorm} />
       </g>

@@ -92,6 +92,17 @@ for (const copy of languages) {
     );
     expect(installedFont).toBe(true);
     await expect(page.locator("ruby")).toHaveCount(0);
+    const startLayout = await button(copy.start).evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const icon = element.querySelector("img")!.getBoundingClientRect();
+      const label = element.querySelector(".card-lettering-text")!.getBoundingClientRect();
+      return {
+        width: rect.width,
+        groupOffset: (icon.left + label.right - rect.left - rect.right) / 2,
+      };
+    });
+    expect(startLayout.width / 320).toBeLessThan(0.64);
+    expect(startLayout.groupOffset).toBeCloseTo(0, 0);
     await button(copy.start).click();
     await expect(page.getByRole("dialog", { name: copy.age })).toBeVisible();
     if (copy.code === "en") {

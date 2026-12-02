@@ -6,6 +6,25 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
 test("空き枠に読み込み中の色と動きを出し、読み込み後にシルエットを表示する", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ready = new Promise<void>((resolve) =>
+      window.addEventListener("test:album-ready", () => resolve(), { once: true }),
+    );
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version?) {
+      const request = open.call(this, name, version);
+      if (name === "zooketch-figma-replica") {
+        Object.defineProperty(request, "onsuccess", {
+          set(listener: (event: Event) => void) {
+            request.addEventListener("success", (event) => {
+              void ready.then(() => listener.call(request, event));
+            }, { once: true });
+          },
+        });
+      }
+      return request;
+    };
+  });
   let releaseSilhouette!: () => void;
   const loading = new Promise<void>((resolve) => { releaseSilhouette = resolve; });
   await page.route("**/illustrations/album/giraffe.svg", async (route) => {
@@ -16,6 +35,10 @@ test("空き枠に読み込み中の色と動きを出し、読み込み後に�
   await page.goto("./");
   await button(page, "つづきから").click();
   await button(page, "アルバム").click();
+  const overview = page.locator(".album-overview");
+  await expect(overview).toHaveAttribute("aria-busy", "true");
+  await expect(overview.locator(".album-overview-loading-line").first())
+    .toHaveCSS("animation-name", "album-thumbnail-loading");
   await button(page, "アフリカの草原").click();
   const slot = page.locator('.album-silhouette[data-animal-id="giraffe"]');
   try {
@@ -23,10 +46,12 @@ test("空き枠に読み込み中の色と動きを出し、読み込み後に�
     await expect(slot).toHaveCSS("animation-name", "album-thumbnail-loading");
     await expect(slot.locator("img")).toHaveCSS("visibility", "hidden");
   } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event("test:album-ready")));
     releaseSilhouette();
   }
   await expect(slot.locator("img")).toBeVisible();
   await expect(slot).not.toHaveAttribute("data-thumbnail-loading");
+  await expect(page.getByRole("tabpanel")).not.toHaveAttribute("aria-busy");
 });
 
 async function savedGallery(page: Page, oldPaper = false, completed = false) {

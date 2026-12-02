@@ -106,6 +106,7 @@ for (const scenario of scenarios) {
         "#504944",
       ]);
       await expect(button("ペン").locator("svg")).toHaveCSS("filter", /0\.19/);
+      await expect(button("ペン").locator("svg")).toHaveCSS("clip-path", /circle\(50%/);
       await expect(button("2本目のペン").locator("svg")).toHaveCSS("filter", "none");
     }
     await button("ヒントを見る").click();
@@ -359,18 +360,27 @@ for (const scenario of scenarios) {
       const olderPose = await pose.evaluate(
         (element) => getComputedStyle(element).transform,
       );
-      const leftEdge = () =>
-        pose.evaluate((element) => {
-          const transform = (element as SVGGraphicsElement).getCTM()!;
-          return [0, 100].map((y) => new DOMPoint(0, y).matrixTransform(transform).x);
-        });
-      const previousLeft = await leftEdge();
-      const scale = () =>
-        pose.evaluate((element) => {
-          const transform = (element as SVGGraphicsElement).getCTM()!;
-          return [transform.a, transform.d];
-        });
-      const originalScale = await scale();
+      const bodyGeometry = () => pose.evaluate((element) => {
+        const transform = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+        const outline = element.querySelector("image[href$='ibis-result-bird.svg']") as SVGImageElement;
+        const matrix = outline.getScreenCTM()!;
+        const frame = outline.ownerSVGElement!;
+        const view = frame.viewBox.baseVal;
+        const left = new DOMPoint(view.x, view.y).matrixTransform(frame.getScreenCTM()!).x;
+        // The source image boundary and the diagonal crop under the wing stay outside the frame.
+        const cut = [[0, 188], [0, 431], [37.6514, 414.416]].map(([x, y]) =>
+          new DOMPoint(x, y).matrixTransform(matrix).x - left
+        );
+        return {
+          cut,
+          angle: Math.atan2(transform.b, transform.a),
+          scaleX: Math.hypot(transform.a, transform.b),
+          scaleY: Math.hypot(transform.c, transform.d),
+          skew: transform.a * transform.c + transform.b * transform.d,
+        };
+      });
+      const original = await bodyGeometry();
+      expect(Math.max(...original.cut)).toBeLessThan(0);
       const beakY = () => caught.evaluate((worm) =>
         new DOMPoint().matrixTransform((worm as SVGGraphicsElement).getScreenCTM()!).y,
       );
@@ -384,12 +394,16 @@ for (const scenario of scenarios) {
       expect(
         await pose.evaluate((element) => getComputedStyle(element).transform),
       ).not.toEqual(olderPose);
-      for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
-      expect((await scale())[0]).toBeCloseTo(originalScale[0], 5);
+      const digging = await bodyGeometry();
+      expect(digging.angle).not.toBeCloseTo(original.angle, 2);
+      expect(digging.scaleX).toBeCloseTo(1, 4);
+      expect(digging.scaleY).toBeCloseTo(1, 4);
+      expect(digging.skew).toBeCloseTo(0, 4);
+      expect(digging.cut.every((x) => x < 0)).toBe(true);
       await expect(emerging).toHaveCSS("opacity", "0");
       await seek(2646);
-      expect(await beakY()).toBeGreaterThan(raised + 40);
-      for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
+      expect(await beakY()).toBeGreaterThan(raised + 20);
+      expect((await bodyGeometry()).cut.every((x) => x < 0)).toBe(true);
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-deep-dig.png"),
       });

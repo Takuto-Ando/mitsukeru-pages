@@ -8,10 +8,18 @@
 }
 
 .replica-app[data-variant="product"] {
-  --challenge-fade-in: 340ms;
   --praise-fade-in: 300ms;
   --praise-rgb: 206 140 52;
   --praise-opacity: 90%;
+}
+
+:root:has(.replica-app[data-variant="product"] .design3-challenge) {
+  --challenge-color: #f9a846;
+  --challenge-fade-in: 340ms;
+}
+
+:root:has(.replica-app[data-variant="product"] .design3-challenge:not([data-leaving])) {
+  background-color: var(--challenge-color);
 }
 
 .replica-app[data-variant="product"] .design3-challenge > .difficulty-pill {
@@ -59,7 +67,7 @@
   inset: 0 auto 0 50%;
   width: 100vw;
   translate: -50% 0;
-  background: #f9a846;
+  background: var(--challenge-color);
   overflow: hidden;
   pointer-events: none;
 }
@@ -97,6 +105,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root:has(.replica-app[data-variant="product"] .design3-challenge) {
+    transition: background-color var(--scene-exit) ease-out;
+  }
+
+  :root:has(.replica-app[data-variant="product"] .design3-challenge:not([data-leaving])) {
+    transition-duration: var(--challenge-fade-in);
+  }
+
+  .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro
+    :is(.design3-intro-message, .design3-intro-original, .design3-intro-next, .design3-tutorial-progress) {
+    transition: opacity 160ms ease-out;
+  }
+
+  .replica-app[data-variant="product"] [data-sketch-stage] > [inert] > .design3-intro
+    :is(.design3-intro-message, .design3-intro-original, .design3-intro-next, .design3-tutorial-progress) {
+    opacity: 0;
+  }
+
   .replica-app[data-variant="product"] .design3-challenge h1 {
     animation: none;
   }

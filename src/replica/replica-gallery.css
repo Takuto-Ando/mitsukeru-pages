@@ -510,6 +510,14 @@
   line-height: 1.25;
 }
 
+.album-overview-loading-line {
+  align-self: end;
+  width: 78%;
+  height: 13px;
+  margin-inline-start: 3px;
+  border-radius: 8px;
+}
+
 .replica-app[data-variant="product"] .album-area-button ruby[data-reading]::after {
   inset-block-end: calc(100% + 1px);
 }
@@ -620,6 +628,18 @@
 .album-thumbnail {
   width: 100%;
   height: 100%;
+  background: var(--album-placeholder);
+}
+
+.album-thumbnail > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-thumbnail > .replica-sketch-image {
+  background: #fff;
 }
 
 .replica-gallery[data-album-view] [data-thumbnail-loading] {
@@ -628,9 +648,21 @@
 
 .replica-gallery [data-thumbnail-loading] > :is(img, svg) {
   visibility: hidden;
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .album-thumbnail > :is(img, svg),
+  .album-silhouette > img {
+    transition: opacity 230ms ease-out;
+  }
+
+  @starting-style {
+    :is(.album-thumbnail, .album-silhouette) > :is(img, svg) {
+      opacity: 0;
+    }
+  }
+
   .replica-gallery[data-album-view] [data-thumbnail-loading] {
     background-image: linear-gradient(105deg, transparent 30%, #fff8 50%, transparent 70%);
     background-size: 220% 100%;

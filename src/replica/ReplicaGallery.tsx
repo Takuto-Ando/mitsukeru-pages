@@ -39,6 +39,7 @@ import type { Scene } from "../content/scenes";
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
+import { SketchLines } from "../Illustrations";
 import {
   ObservationCardTitle,
   SketchResultCardFooter,
@@ -96,10 +97,12 @@ function loadSeenAlbumCards(): Set<string> {
 
 function AlbumOverview({
   observed,
+  recordsLoading,
   openArea,
   listRef,
 }: {
   observed: ReadonlySet<string>;
+  recordsLoading: boolean;
   openArea: (id: string) => void;
   listRef: Ref<HTMLUListElement>;
 }) {
@@ -109,7 +112,7 @@ function AlbumOverview({
     ...zooAreas,
   ];
   return (
-    <ul className="album-overview" ref={listRef}>
+    <ul className="album-overview" ref={listRef} aria-busy={recordsLoading || undefined}>
       {sections.map(({ id, number, name, animalIds }, index) => {
         const count = animalIds.filter((animalId) =>
           observed.has(animalId),
@@ -125,35 +128,40 @@ function AlbumOverview({
               className="album-area-button"
               data-album-area={id}
               aria-label={name}
-              aria-describedby={`${descriptionId}-${id}`}
+              aria-describedby={recordsLoading ? undefined : `${descriptionId}-${id}`}
               onClick={() => openArea(id)}
             >
               <strong>
                 <span>{String(number).padStart(2, "0")}</span>{" "}
                 <Furi text={name} />
               </strong>
-              <span className="album-overview-meter" aria-hidden="true">
-                <span
-                  style={
-                    {
-                      "--album-meter-value": count / animalIds.length,
-                    } as CSSProperties
-                  }
-                />
-              </span>
               <span
-                className="album-overview-meta"
-                id={`${descriptionId}-${id}`}
+                className="album-overview-meter"
+                data-thumbnail-loading={recordsLoading || undefined}
+                aria-hidden="true"
               >
-                <HighlightedFuri
-                  text={`描いた数：${count}/${animalIds.length}`}
-                  highlights={[`${count}/${animalIds.length}`]}
-                />
-                <HighlightedFuri
-                  text={remaining ? `コンプリートまで${remaining}種類！` : "コンプリート！"}
-                  highlights={remaining ? [`${remaining}種類！`] : ["コンプリート！"]}
-                />
+                {!recordsLoading && (
+                  <span
+                    style={
+                      { "--album-meter-value": count / animalIds.length } as CSSProperties
+                    }
+                  />
+                )}
               </span>
+              {recordsLoading ? (
+                <span className="album-overview-loading-line" data-thumbnail-loading aria-hidden="true" />
+              ) : (
+                <span className="album-overview-meta" id={`${descriptionId}-${id}`}>
+                  <HighlightedFuri
+                    text={`描いた数：${count}/${animalIds.length}`}
+                    highlights={[`${count}/${animalIds.length}`]}
+                  />
+                  <HighlightedFuri
+                    text={remaining ? `コンプリートまで${remaining}種類！` : "コンプリート！"}
+                    highlights={remaining ? [`${remaining}種類！`] : ["コンプリート！"]}
+                  />
+                </span>
+              )}
               <ChevronRight aria-hidden="true" size={26} strokeWidth={2.8} />
             </button>
           </li>
@@ -174,7 +182,7 @@ function AlbumSilhouette({
   const [loaded, setLoaded] = useState(false);
   const name = adoptedAnimalById.get(animalId)?.name;
   const silhouette = albumSilhouetteForAnimal(animalId);
-  if (!silhouette || failed) return null;
+  if (!silhouette || (failed && !recordsLoading)) return null;
   return (
     <div
       className="gallery-slot album-silhouette"
@@ -385,17 +393,44 @@ function albumSketchViewport(scene: Scene, saved?: SceneViewport) {
   return { ...view, x, y, width, height };
 }
 
+function restoreSketchStrokes(entry: ReplicaRecord) {
+  const task = entry.taskId ? taskById[entry.taskId] : undefined;
+  if (!entry.strokes || !task) return;
+  const strokes = entry.strokes.map((stroke) => [...stroke]);
+  const color = penColorsFor(task.groupId, task.id)[0];
+  applyStyles(
+    strokes,
+    entry.strokeStyles ?? strokes.map(() => ({ color, width: 7 })),
+  );
+  return strokes;
+}
+
 function Sketch({
   entry,
   paperFilterId,
   onReady,
+  thumbnail = false,
 }: {
   entry: ReplicaRecord;
   paperFilterId?: string;
   onReady?: () => void;
+  thumbnail?: boolean;
 }) {
   const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
-  const viewport = scene && albumSketchViewport(scene, entry.sketchViewport);
+  const art = scene?.artworkOverride;
+  const hasDifferentResultArt = !!art?.completedBase && art.completedBase !== art.incomplete;
+  // Newer records retain the drawing strokes even when the saved PNG uses the result artwork.
+  const drawingArt = thumbnail && hasDifferentResultArt &&
+    entry.sketchViewport && entry.strokes?.length ? art.incomplete : undefined;
+  const drawingStrokes = useMemo(
+    () => drawingArt ? restoreSketchStrokes(entry) : undefined,
+    [drawingArt, entry],
+  );
+  const drawingView = thumbnail && (!hasDifferentResultArt || !!drawingArt);
+  const viewport = scene && (
+    (drawingView ? designCardViewport(scene) : undefined) ??
+    albumSketchViewport(scene, entry.sketchViewport)
+  );
   const paperFilter = paperFilterId ? `url("#${paperFilterId}")` : undefined;
   if (!scene || (!viewport && !paperFilter)) {
     return (
@@ -425,13 +460,15 @@ function Sketch({
       aria-hidden="true"
     >
       <image
-        href={entry.sketch}
+        href={drawingArt ? assetPath(drawingArt) : entry.sketch}
         width={600}
         height={sceneHeight}
-        filter={paperFilter}
+        preserveAspectRatio={thumbnail ? "none" : undefined}
+        filter={drawingArt ? undefined : paperFilter}
         onLoad={onReady}
         onError={onReady}
       />
+      {drawingStrokes && <SketchLines strokes={drawingStrokes} />}
     </svg>
   );
 }
@@ -450,7 +487,7 @@ function AlbumThumbnail({
   return (
     <div className="album-thumbnail" data-thumbnail-loading={loading || undefined}>
       {tab === "sketch" ? (
-        <Sketch entry={entry} paperFilterId={paperFilterId} onReady={ready} />
+        <Sketch entry={entry} paperFilterId={paperFilterId} onReady={ready} thumbnail />
       ) : (
         <img
           className="replica-photo-tile"
@@ -490,16 +527,7 @@ function SketchReplay({
 }) {
   const task = entry.taskId ? taskById[entry.taskId] : undefined;
   const group = groups.find(({ id }) => id === task?.groupId);
-  const strokes = useMemo(() => {
-    if (!entry.strokes || !task) return;
-    const copied = entry.strokes.map((stroke) => [...stroke]);
-    const color = penColorsFor(task.groupId, task.id)[0];
-    applyStyles(
-      copied,
-      entry.strokeStyles ?? copied.map(() => ({ color, width: 7 })),
-    );
-    return copied;
-  }, [entry.strokes, entry.strokeStyles, task]);
+  const strokes = useMemo(() => restoreSketchStrokes(entry), [entry]);
   const animal = albumRecordName(entry) ?? group?.name ?? "動物";
   const footer = legacy ? (
     summary && (
@@ -1118,6 +1146,7 @@ export function ReplicaGallery({
       {showAlbumOverview ? (
         <AlbumOverview
           observed={observed}
+          recordsLoading={recordsLoading}
           openArea={openArea}
           listRef={overviewList}
         />

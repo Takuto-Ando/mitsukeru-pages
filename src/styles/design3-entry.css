@@ -411,6 +411,21 @@
   translate: 0 14px;
 }
 
+.replica-app[data-variant="product"] .design3-intro[data-entry-lettering="loading"] {
+  --entry-message-end: calc(187px + 0.43 * var(--entry-height-delta) + var(--easel-drop));
+  --entry-mascot-end: min(
+    calc(547px + 0.43 * var(--entry-height-delta) + var(--easel-drop)),
+    calc(100dvh - var(--viewport-edge-bottom) - 12px)
+  );
+  --entry-meadow: min(
+    calc(500px + 0.43 * var(--entry-height-delta) + var(--easel-drop)),
+    calc(100dvh - var(--viewport-edge-bottom) - 36px)
+  );
+  grid-template-rows:
+    var(--entry-message-end)
+    calc(var(--entry-mascot-end) - var(--entry-message-end)) minmax(0, 1fr);
+}
+
 .design3-intro-original {
   grid-row: 2;
   align-self: end;

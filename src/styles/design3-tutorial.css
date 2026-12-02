@@ -1,3 +1,10 @@
+.design3-intro[data-tutorial-step],
+.replica-app[data-variant="product"] .design3-intro[data-entry-lettering="loading"] {
+  isolation: isolate;
+  overflow-x: clip;
+  background: #fffaf0;
+}
+
 .design3-intro[data-tutorial-step] {
   --entry-mascot-end: min(
     calc(547px + 0.43 * var(--entry-height-delta)),
@@ -14,12 +21,10 @@
         var(--entry-mascot-width) * var(--entry-mascot-ratio)
     ) / 2
   );
-  isolation: isolate;
-  overflow-x: clip;
-  background: #fffaf0;
 }
 
-.design3-intro[data-tutorial-step]::before {
+.design3-intro[data-tutorial-step]::before,
+.replica-app[data-variant="product"] .design3-intro[data-entry-lettering="loading"]::before {
   position: absolute;
   z-index: -1;
   inset: calc(var(--entry-meadow) - 9px) -25% 0;

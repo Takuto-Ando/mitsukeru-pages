@@ -12,7 +12,6 @@ import {
   useReducer,
   useRef,
   useState,
-  type CSSProperties,
   type SetStateAction,
 } from "react";
 import { HomeScreen } from "../components/HomeScreen";
@@ -185,6 +184,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     : "zooketch-replica-tutorial-v2";
   const [screen, updateScreen] = useState<Screen>(legacy ? "splash" : "title");
   const [resumeEntry, setResumeEntry] = useState(false);
+  useLayoutEffect(() => {
+    if (legacy) return;
+    const style = document.documentElement.style;
+    style.setProperty("--scene-exit", `${sceneExitMs}ms`);
+    return () => {
+      style.removeProperty("--scene-exit");
+    };
+  }, [legacy]);
   useLayoutEffect(() => {
     if (legacy) return;
     const chromeColor = chromeColors[screen];
@@ -782,8 +789,9 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   const camera = screen === "camera";
   const review = screen === "review" || screen === "cheer";
+  const showEasel = screen === "easel" || (!legacy && screen === "challenge");
   const sketchStage =
-    !legacy && (screen === "challenge" || screen === "draw" || screen === "result");
+    !legacy && (showEasel || screen === "draw" || screen === "result");
   const showChallenge = screen === "challenge" || (screen === "draw" && challengeLeaving);
   const showPraise = (screen === "draw" || screen === "result") && sketchCelebration;
   const figmaNodes: Partial<Record<Screen, string>> = {
@@ -810,7 +818,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         data-screen={screen}
         data-figma-node={legacy ? undefined : figmaNodes[screen]}
         data-variant={legacy ? "replica" : "product"}
-        style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
       >
         {!legacy && (
           <>
@@ -969,18 +976,21 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   {screen === "cheer" && <PhotoCelebration />}
                 </>
               )}
-              {screen === "easel" &&
-                (tutorial || legacy ? (
-                  <ReplicaIntro
-                    pose="easel"
-                    progress={legacy ? undefined : 4}
-                    onNext={() => setScreen("challenge")}
-                  />
-                ) : (
-                  <IntroLoadingScreen
-                    onContinue={() => advanceScreen("easel", "challenge")}
-                  />
-                ))}
+              {showEasel && (
+                <div inert={screen !== "easel"}>
+                  {tutorial || legacy ? (
+                    <ReplicaIntro
+                      pose="easel"
+                      progress={legacy ? undefined : 4}
+                      onNext={() => setScreen("challenge")}
+                    />
+                  ) : (
+                    <IntroLoadingScreen
+                      onContinue={() => advanceScreen("easel", "challenge")}
+                    />
+                  )}
+                </div>
+              )}
               {screen === "loading" && <IntroLoadingScreen />}
               {showChallenge && (
                 <ChallengeIntro
@@ -1000,7 +1010,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
               )}
               {screen === "draw" && (
                 <>
-                  <div inert={challengeLeaving || !!sketchCelebration}>
+                  <div inert={!!sketchCelebration}>
                     <ReplicaDraw
                       task={task}
                       observationTools={!legacy}

@@ -6,13 +6,12 @@
 }
 
 .ibis-worm-emerging,
-.ibis-worm-caught,
-.ibis-soil-flick {
+.ibis-worm-caught {
   opacity: 0;
 }
 
 .ibis-dig-pose {
-  transform: none;
+  transform: translateY(9px) rotate(-3deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -51,9 +50,6 @@
   }
   .ibis-closed-soil {
     animation: ibis-open-soil 5.4s ease-in-out both;
-  }
-  .ibis-soil-flick {
-    animation: ibis-soil-flick 5.4s ease-out both;
   }
   .ibis-worm-emerging {
     animation: ibis-worm-emerging 5.4s ease-in-out both;
@@ -203,47 +199,35 @@
   @keyframes ibis-dig-pose {
     0%,
     8% {
-      transform: translateY(6px) skewY(22deg) scaleY(0.84);
+      transform: translateY(-31px) rotate(9deg);
     }
-    17% {
-      transform: translateY(4px) skewY(9deg) scaleY(0.91);
+    18% {
+      transform: translateY(-13px) rotate(2deg);
     }
-    24% {
-      transform: translateY(6px) skewY(21deg) scaleY(0.86);
+    25% {
+      transform: translateY(-22px) rotate(6deg);
     }
-    34% {
-      transform: translateY(3px) skewY(5deg) scaleY(0.96);
+    35% {
+      transform: translateY(3px) rotate(0deg);
     }
-    40% {
-      transform: translateY(6px) skewY(17deg) scaleY(0.89);
+    41% {
+      transform: translateY(-13px) rotate(3deg);
     }
-    48%, 57% {
+    49% {
+      transform: translateY(11px) rotate(-2deg);
+    }
+    57% {
       transform: none;
     }
     73% {
-      transform: translateY(6px) skewY(22deg) scaleY(0.84);
+      transform: translateY(16px) rotate(-5deg);
     }
     82% {
-      transform: translateY(3px) skewY(12deg) scaleY(0.91);
+      transform: translateY(5px) rotate(-2deg);
     }
     91%,
     100% {
-      transform: none;
-    }
-  }
-
-  @keyframes ibis-soil-flick {
-    0%, 15%, 32%, 46%, 100% {
-      opacity: 0;
-      transform: translateY(0);
-    }
-    18%, 35%, 49% {
-      opacity: 0.8;
-      transform: translateY(-9px) scale(1.08);
-    }
-    23%, 40%, 55% {
-      opacity: 0;
-      transform: translateY(-24px) scale(1.18);
+      transform: translateY(9px) rotate(-3deg);
     }
   }
 
