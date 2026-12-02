@@ -68,7 +68,8 @@ import {
 } from "./notebook/images";
 import type { ObservationRecord } from "./notebook/types";
 import { drawingHistory, emptyDrawing } from "./drawing/history";
-import type { Evaluation, Stroke, StrokeStyle } from "./types";
+import { loadDraft, removeDraft, saveDraft } from "./drawing/drafts";
+import type { Evaluation } from "./types";
 import { addXp, pickPraise } from "./dopagaki/dopa";
 import { celebrateDopa, DopaOverlay, fireConfetti } from "./dopagaki/effects";
 import {
@@ -178,55 +179,43 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
     emptyDrawing,
   );
   const strokes = drawing.present;
-  const DRAFT_KEY = "zooketch-drafts-v1";
-  type DraftMap = Record<
-    string,
-    { strokes: Stroke[]; styles: (StrokeStyle | null)[] }
-  >;
-  const readDrafts = (): DraftMap => {
-    try {
-      return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") as DraftMap;
-    } catch {
-      return {};
-    }
-  };
-  const writeDrafts = (drafts: DraftMap) => {
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
-    } catch {
-      /* storage may be unavailable; drafts are a convenience only */
-    }
-  };
-  const removeDraft = (id: string) => {
-    const drafts = readDrafts();
-    if (id in drafts) {
-      delete drafts[id];
-      writeDrafts(drafts);
-    }
-  };
+  const [draftError, setDraftError] = useState("");
+  useEffect(() => {
+    setDraftError("");
+  }, [taskId, screen]);
   useEffect(() => {
     if (screen !== "activity" || step !== 1 || !strokes.length) return;
-    const drafts = readDrafts();
-    drafts[taskId] = { strokes, styles: stylesFor(strokes) };
-    writeDrafts(drafts);
+    try {
+      saveDraft(taskId, { strokes, styles: stylesFor(strokes) });
+      setDraftError("");
+    } catch {
+      setDraftError(
+        "下書きを保存できませんでした。画面を閉じると、保存できなかった線は消えます。",
+      );
+    }
   }, [strokes, taskId, step, screen]);
   useEffect(() => {
     if (screen === "activity" && step === 1 && !strokes.length) {
-      const draft = readDrafts()[taskId];
+      const draft = loadDraft(taskId);
       setDraftOffer(draft?.strokes.length ? taskId : undefined);
     } else if (step !== 1) setDraftOffer(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, taskId, screen]);
   function restoreDraft() {
-    const draft = readDrafts()[taskId];
+    const draft = loadDraft(taskId);
     if (!draft) return;
     applyStyles(draft.strokes, draft.styles);
     dispatchDrawing({ type: "commit", strokes: draft.strokes });
     setDraftOffer(undefined);
   }
   function discardDraft() {
-    removeDraft(taskId);
-    setDraftOffer(undefined);
+    try {
+      removeDraft(taskId);
+      setDraftOffer(undefined);
+      setDraftError("");
+    } catch {
+      setDraftError("下書きを消せませんでした。もう一度試してください。");
+    }
   }
   const [feedback, setFeedback] = useState<Evaluation>();
   const [hintLevel, setHintLevel] = useState(0);
@@ -243,6 +232,7 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
   const completedAttempt = useRef(false);
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState("");
+  const [legacyMigrationFailed, setLegacyMigrationFailed] = useState(false);
   const [savedId, setSavedId] = useState<string>();
   const [draftOffer, setDraftOffer] = useState<string>();
   const task = taskById[taskId],
@@ -257,10 +247,15 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
     context.pairId === pairId.current;
   useEffect(() => {
     prepareNotebook()
-      .then(countObservations)
-      .then((count) => {
+      .then(
+        () => false,
+        () => true,
+      )
+      .then(async (migrationFailed) => {
+        const count = await countObservations();
         setCollectionCount(count);
         setStorageReady(true);
+        setLegacyMigrationFailed(migrationFailed);
       })
       .catch(() => {
         setStorageError(
@@ -353,7 +348,11 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
       const images = await composeObservationImages(scene, visible);
       await addObservation({ ...record, ...images, ...reflection });
       enqueueShare(record.id);
-      removeDraft(taskId);
+      try {
+        removeDraft(taskId);
+      } catch {
+        // The observation is already committed. Draft cleanup can fail separately.
+      }
       if (generation === taskGeneration.current) {
         setSavedId(record.id);
         setReflectionDirty(false);
@@ -670,6 +669,11 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
             {storageError}
           </p>
         )}
+        {legacyMigrationFailed && (
+          <p className="design3-alert" role="status">
+            旧版の保存データを移行できませんでした。元のデータは残っています。
+          </p>
+        )}
         {collectionOpen ? (
           <Suspense fallback={collectionLoadingView}>
             {collectionLoading || !storageReady ? (
@@ -773,6 +777,11 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
                 />
               ) : step === 1 ? (
                 <>
+                  {draftError && (
+                    <p className="design3-alert" role="alert">
+                      {draftError}
+                    </p>
+                  )}
                   {studyTaskEnabled && (
                     <p className="quiet-note">
                       {studyPhase === "before" ? "1回目" : "2回目"}のスケッチ

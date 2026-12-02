@@ -259,7 +259,9 @@ export async function composeCardPng(
     ctx.fillStyle = "#514638";
     ctx.font = '500 30px "Zen Maru Gothic", sans-serif';
     ctx.fillText(meta.taskName, margin, 170, width - margin * 2);
-    const date = new Date(meta.createdAt).toLocaleDateString("ja-JP");
+    const date = meta.createdAt
+      ? new Date(meta.createdAt).toLocaleDateString("ja-JP")
+      : "不明";
     ctx.font = '500 24px "Zen Maru Gothic", sans-serif';
     ctx.fillText("観察日 " + date, margin, 210);
     ctx.drawImage(art, 0, top, width, artHeight);

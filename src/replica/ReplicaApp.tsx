@@ -237,6 +237,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [photoSaved, setPhotoSaved] = useState(false);
   const [galleryLoadAttempt, setGalleryLoadAttempt] = useState(0);
   const [galleryLoadFailed, setGalleryLoadFailed] = useState(false);
+  const [galleryHasDamage, setGalleryHasDamage] = useState(false);
   const keepGalleryRecords = legacy || screen === "gallery";
   const galleryOpen = useRef(keepGalleryRecords);
   galleryOpen.current = keepGalleryRecords;
@@ -294,9 +295,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     }
     let active = true;
     loadReplicaRecords().then(
-      (saved) => {
+      ({ records: saved, damaged }) => {
         if (!active) return;
         setGalleryLoadFailed(false);
+        setGalleryHasDamage(damaged);
         setRecords((current) =>
           Array.from(
             new Map(
@@ -632,6 +634,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                 もう一度試す
               </button>
             </div>
+          )}
+          {screen === "gallery" && !galleryLoadFailed && galleryHasDamage && (
+            <p className="design3-alert replica-storage-error" role="status">
+              一部の保存データを読み込めませんでした。読み込めた作品を表示しています。
+            </p>
           )}
           <Suspense fallback={null}>
             <div

@@ -48,6 +48,11 @@ type PreparedShare = {
   file?: File;
 };
 
+function entryTask(entry: ReplicaRecord) {
+  const id = entry.taskId;
+  return id && Object.hasOwn(taskById, id) ? taskById[id] : undefined;
+}
+
 async function prepareGalleryShare(
   entry: ReplicaRecord,
   tab: GalleryTab,
@@ -63,12 +68,12 @@ async function prepareGalleryShare(
     const extension = image.type === "image/png" ? "png" : "jpg";
     return new File(
       [image],
-      `zooketch-photo-${entry.createdAt.slice(0, 10)}.${extension}`,
+      `zooketch-photo${entry.createdAt ? "-" + entry.createdAt.slice(0, 10) : ""}.${extension}`,
       { type: image.type },
     );
   }
   const { composeCardPng } = await import("../notebook/images");
-  const task = entry.taskId ? taskById[entry.taskId] : undefined;
+  const task = entryTask(entry);
   const card = await composeCardPng(image, {
     animalName: name,
     taskName:
@@ -153,7 +158,7 @@ function Sketch({
   entry: ReplicaRecord;
   paperFilterId?: string;
 }) {
-  const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
+  const scene = entryTask(entry)?.scene;
   const viewport = scene && designCardViewport(scene);
   const paperFilter = paperFilterId ? `url("#${paperFilterId}")` : undefined;
   if (!scene || (!viewport && !paperFilter)) {
@@ -192,7 +197,7 @@ function Sketch({
 }
 
 function entrySummary(entry: ReplicaRecord, tab: GalleryTab, legacy = false) {
-  const task = entry.taskId ? taskById[entry.taskId] : undefined;
+  const task = entryTask(entry);
   const groupId =
     entry.groupId ??
     task?.groupId ??
@@ -212,7 +217,7 @@ function SketchReplay({
   legacy: boolean;
 }) {
   const [play, setPlay] = useState(0);
-  const task = entry.taskId ? taskById[entry.taskId] : undefined;
+  const task = entryTask(entry);
   const group = groups.find(({ id }) => id === task?.groupId);
   const strokes = useMemo(() => {
     if (!entry.strokes || !task) return;
@@ -300,9 +305,7 @@ function EntryCard({
     entrySummary(entry, tab, legacy) ??
     (tab === "sketch" ? entry.description : entry.photoDescription);
   if (tab === "sketch") {
-    const regionCount = entry.taskId
-      ? (taskById[entry.taskId]?.scene.regions.length ?? 1)
-      : 1;
+    const regionCount = entryTask(entry)?.scene.regions.length ?? 1;
     return (
       <>
         {legacy && (
@@ -343,9 +346,13 @@ function EntryCard({
                 )}
                 alt=""
               />
-              <time dateTime={entry.createdAt}>
-                {new Date(entry.createdAt).toLocaleDateString("ja-JP")}
-              </time>
+              {entry.createdAt ? (
+                <time dateTime={entry.createdAt}>
+                  {new Date(entry.createdAt).toLocaleDateString("ja-JP")}
+                </time>
+              ) : (
+                "撮影日不明"
+              )}
             </p>
             <p>
               <img

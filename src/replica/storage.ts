@@ -1,4 +1,8 @@
 import type { ReplicaRecord } from "./ReplicaGallery";
+import {
+  isStoredStrokeList,
+  isStoredStyleList,
+} from "../drawing/storedStrokes";
 
 const DATABASE_NAME = "zooketch-figma-replica";
 const STORE_NAME = "gallery";
@@ -75,14 +79,71 @@ async function inStore<T>(
   }
 }
 
-export function loadReplicaRecords(): Promise<ReplicaRecord[]> {
-  return inStore(STORE_NAME, "readonly", (gallery) => gallery.getAll());
+function readReplicaRecord(value: unknown) {
+  if (!value || typeof value !== "object") return { damaged: true };
+  const raw = value as Partial<ReplicaRecord>;
+  if (typeof raw.id !== "string" || !raw.id) return { damaged: true };
+
+  // Repair the view of a row without writing back or deleting the original.
+  const record: ReplicaRecord = { ...raw, id: raw.id, createdAt: "" };
+  if (
+    typeof raw.createdAt === "string" &&
+    Number.isFinite(Date.parse(raw.createdAt))
+  )
+    record.createdAt = raw.createdAt;
+  let damaged = !record.createdAt;
+  for (const key of [
+    "photo",
+    "sketch",
+    "groupId",
+    "taskId",
+    "animalName",
+    "description",
+    "photoDescription",
+    "photoLocation",
+  ] as const) {
+    if (raw[key] !== undefined && typeof raw[key] !== "string") {
+      delete record[key];
+      damaged = true;
+    }
+  }
+  if (!record.photo && !record.sketch) return { damaged: true };
+  if (raw.strokes !== undefined && !isStoredStrokeList(raw.strokes)) {
+    delete record.strokes;
+    damaged = true;
+  }
+  if (raw.strokeStyles !== undefined && !isStoredStyleList(raw.strokeStyles)) {
+    delete record.strokeStyles;
+    damaged = true;
+  }
+  if (raw.samplePhoto !== undefined && typeof raw.samplePhoto !== "boolean") {
+    delete record.samplePhoto;
+    damaged = true;
+  }
+  return { record, damaged };
 }
 
-export function loadReplicaRecord(
+export async function loadReplicaRecords() {
+  const rows = await inStore(STORE_NAME, "readonly", (gallery) =>
+    gallery.getAll(),
+  );
+  const records: ReplicaRecord[] = [];
+  let damaged = false;
+  for (const row of rows) {
+    const parsed = readReplicaRecord(row);
+    if (parsed.record) records.push(parsed.record);
+    if (parsed.damaged) damaged = true;
+  }
+  return { records, damaged };
+}
+
+export async function loadReplicaRecord(
   id: string,
 ): Promise<ReplicaRecord | undefined> {
-  return inStore(STORE_NAME, "readonly", (gallery) => gallery.get(id));
+  const row = await inStore(STORE_NAME, "readonly", (gallery) =>
+    gallery.get(id),
+  );
+  return readReplicaRecord(row).record;
 }
 
 /** Update metadata without recreating a failed capture or overwriting its photo. */

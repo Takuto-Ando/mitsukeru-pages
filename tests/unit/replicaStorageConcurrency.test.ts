@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installFakeIndexedDb, resetFakeIndexedDb } from "./fakeIndexedDb";
+import {
+  FakeRequest,
+  installFakeIndexedDb,
+  resetFakeIndexedDb,
+} from "./fakeIndexedDb";
 import {
   claimReplicaShare,
   finishReplicaShare,
@@ -53,7 +57,7 @@ describe("保存と送信マーカーの二重処理", () => {
       saveReplicaRecord(record("rec-1"), QUEUE),
       saveReplicaRecord(record("rec-1"), QUEUE),
     ]);
-    expect(await loadReplicaRecords()).toHaveLength(1);
+    expect((await loadReplicaRecords()).records).toHaveLength(1);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
   });
 
@@ -136,7 +140,9 @@ describe("同じ記録への同時編集", () => {
     };
     const [identified, saved] = await Promise.all([
       identifyReplicaPhoto("rec-1", details),
-      saveReplicaRecord(record("rec-1", { photo: "data:image/jpeg;base64,CCCC" })),
+      saveReplicaRecord(
+        record("rec-1", { photo: "data:image/jpeg;base64,CCCC" }),
+      ),
     ]);
     expect(saved).toBeDefined();
     const final = await loadReplicaRecord("rec-1");
@@ -157,7 +163,67 @@ describe("同じ記録への同時編集", () => {
       saveReplicaRecord(record("rec-1"), QUEUE),
       saveReplicaRecord(record("rec-2"), QUEUE),
     ]);
-    expect(await loadReplicaRecords()).toHaveLength(2);
+    expect((await loadReplicaRecords()).records).toHaveLength(2);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(2);
+  });
+});
+
+describe("既存のギャラリー記録の読み込み", () => {
+  it("正常な旧レコードと、画像を取り出せる破損レコードを返す", async () => {
+    const old = record("old", { photo: undefined });
+    const damaged = {
+      ...record("damaged"),
+      createdAt: null,
+      strokes: [[null]],
+      strokeStyles: {},
+      description: {},
+    } as unknown as ReplicaRecord;
+    await Promise.all([
+      saveReplicaRecord(old),
+      saveReplicaRecord(damaged),
+      saveReplicaRecord(
+        record("no-image", { photo: undefined, sketch: undefined }),
+      ),
+    ]);
+
+    const result = await loadReplicaRecords();
+    expect(result.damaged).toBe(true);
+    expect(result.records).toHaveLength(2);
+    expect(result.records).toContainEqual(old);
+    const recovered = await loadReplicaRecord("damaged");
+    expect(recovered).toMatchObject({
+      createdAt: "",
+      photo: damaged.photo,
+      sketch: damaged.sketch,
+    });
+    expect(recovered?.strokes).toBeUndefined();
+    expect(recovered?.strokeStyles).toBeUndefined();
+    expect(recovered?.description).toBeUndefined();
+    expect(await loadReplicaRecord("no-image")).toBeUndefined();
+  });
+
+  it("put が成功しても容量不足でトランザクションが中断したら保存は失敗する", async () => {
+    const write = new FakeRequest<string>();
+    write.result = "rec-1";
+    const transaction = {
+      objectStore: () => ({ put: () => write }),
+      error: new DOMException("Storage full", "QuotaExceededError"),
+      onabort: null as (() => void) | null,
+    };
+    const storeOpened = new FakeRequest();
+    const close = vi.fn();
+    storeOpened.result = { transaction: () => transaction, close };
+    vi.stubGlobal("indexedDB", { open: () => storeOpened });
+    const onSaved = vi.fn();
+    const saving = saveReplicaRecord(record("rec-1")).then(onSaved);
+    storeOpened.onsuccess?.();
+    await Promise.resolve();
+    write.onsuccess?.();
+    expect(onSaved).not.toHaveBeenCalled();
+    const rejected = expect(saving).rejects.toBe(transaction.error);
+    transaction.onabort?.();
+    await rejected;
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
   });
 });
