@@ -305,7 +305,8 @@ export function useLiveSpecies(
       if (!visible() || preparing || started) return;
       preparing = true;
       try {
-        if (!(await photoModelCached())) {
+        const cached = await photoModelCached();
+        if (!cached) {
           if (!visible()) return;
           const pending = photoDownloadInProgress();
           if (!pending && !manual && !canAutoDownloadPhotoModel()) {
@@ -333,7 +334,20 @@ export function useLiveSpecies(
         if (!visible()) return;
         setModelStatus("preparing");
         ownsWorker = true;
-        const prepared = await speciesRecognizer.prepare();
+        let prepared = await speciesRecognizer.prepare();
+        if (
+          manual &&
+          cached &&
+          prepared.status === "unavailable" &&
+          visible() &&
+          navigator.onLine
+        ) {
+          // Retry the worker with the saved model first. If it still cannot
+          // load, replace the cache even when its size check passed.
+          await downloadPhotoModel({ refresh: true });
+          if (!visible()) return;
+          prepared = await speciesRecognizer.prepare();
+        }
         if (!visible()) return;
         if (prepared.status === "ready") {
           started = true;

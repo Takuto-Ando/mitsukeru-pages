@@ -35,46 +35,33 @@ export function useModelPreload({
             live = undefined;
           });
       }
-      // Preparing the name model does not depend on the detector's
-      // session, but its download is by far the largest transfer
-      // (about 87 MB against the detector's 3.7 MB) and the white
-      // frame does not need it. B3: on a slow link it used to start at
-      // the same moment as the detector download and take bandwidth
-      // away from both the detector model and the detector runtime.
-      // Let the detector download settle first; the species download
-      // still runs during preload, and every consumer can start it on
-      // demand if it is not cached yet.
       if (!photo || startedPhoto) return;
       startedPhoto = true;
       void (async () => {
         try {
-          if (live) await live;
-          // With warmLive the detector session is prepared during
-          // preload as well; wait for it (bounded, best effort) so the
-          // species transfer cannot take bandwidth from the runtime
-          // transfer that the white frame still needs. The bound has
-          // to cover a slow-link runtime transfer (the WASM binary
-          // alone needs about 70 s at 1.6 Mbps), so it matches the
-          // camera screen species gate instead of a short guess.
-          if (warmLive)
-            await Promise.race([
-              prepareLiveDetector().catch(() => {}),
-              new Promise((resolve) => setTimeout(resolve, 150_000)),
-            ]);
           const cached = await photoModelCached();
           if (disposed || document.hidden) {
             startedPhoto = false;
             return;
           }
           if (!cached) {
-            if (!canAutoDownloadPhotoModel()) {
+            // Prioritize the white frame on slow links when the species
+            // model needs a transfer. Cached models can be opened at once.
+            if (live) await live;
+            if (warmLive && navigator.onLine && !disposed && !document.hidden)
+              await Promise.race([
+                prepareLiveDetector().catch(() => {}),
+                new Promise((resolve) => setTimeout(resolve, 150_000)),
+              ]);
+            if (disposed || document.hidden || !canAutoDownloadPhotoModel()) {
               startedPhoto = false;
               return;
             }
             await downloadPhotoModel();
           }
           if (warmPhoto && !disposed && !document.hidden)
-            await speciesRecognizer.prepare();
+            startedPhoto =
+              (await speciesRecognizer.prepare()).status === "ready";
         } catch {
           startedPhoto = false;
         }

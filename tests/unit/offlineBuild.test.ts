@@ -116,3 +116,36 @@ test("製品は旧URLでも同じオフラインページとマニフェスト�
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("製品のオフライン起動に識別ワーカーと共有WASMが含まれる", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "zooketch-recognition-offline-"));
+  try {
+    await writeFile(join(dir, "index.html"), "<html><head></head></html>");
+    await mkdir(join(dir, "assets"));
+    const assets = [
+      "species.worker-test.js",
+      "ort-wasm-simd-threaded-test.wasm",
+      "ort-wasm-simd-threaded-test.mjs",
+    ];
+    await Promise.all(
+      assets.map((file) => writeFile(join(dir, "assets", file), "test")),
+    );
+    const plugin = offlinePlugin() as any;
+    plugin.configResolved({
+      command: "build",
+      build: { outDir: dir },
+      base: "/zooketch/",
+    });
+    await plugin.closeBundle();
+
+    const worker = await readFile(join(dir, "sw.js"), "utf8");
+    const precache = JSON.parse(
+      /"urls":(\[[^\]]*\])/.exec(worker)?.[1] ?? "[]",
+    );
+    expect(precache).toEqual(
+      expect.arrayContaining(assets.map((file) => "/zooketch/assets/" + file)),
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

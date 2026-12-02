@@ -45,9 +45,11 @@ export async function photoModelCached() {
 }
 
 async function storePhotoModel({
+  refresh = false,
   onDownload,
   onBytes,
 }: {
+  refresh?: boolean;
   onDownload?: () => void;
   onBytes?: (downloaded: number) => void;
 } = {}) {
@@ -57,12 +59,13 @@ async function storePhotoModel({
   return withDownloadDeadline(600_000, (signal) => {
     const download = async () => {
       const cache = await caches.open(photoModel.cache);
-      if (await cachedModel(cache)) return;
+      if (!refresh && (await cachedModel(cache))) return;
       signal.throwIfAborted();
       if (!navigator.onLine) throw new Error("No offline species model");
       onDownload?.();
       const response = await fetch(photoModel.url, {
         priority: "low",
+        cache: refresh ? "reload" : "default",
         signal,
       });
       if (
@@ -96,7 +99,7 @@ async function storePhotoModel({
   });
 }
 
-let pending: Promise<void> | undefined;
+let pending: { promise: Promise<void>; refresh: boolean } | undefined;
 let fetching = false;
 let downloadedBytes = 0;
 
@@ -117,11 +120,18 @@ export function photoModelDownloading() {
 }
 
 export function photoDownloadInProgress() {
-  return pending;
+  return pending?.promise;
 }
 
-export function downloadPhotoModel() {
-  return (pending ??= storePhotoModel({
+export function downloadPhotoModel({ refresh = false } = {}): Promise<void> {
+  if (pending) {
+    if (!refresh || pending.refresh) return pending.promise;
+    // An ordinary request can finish as a cache hit without fetching anything.
+    const retry = () => downloadPhotoModel({ refresh: true });
+    return pending.promise.then(retry, retry);
+  }
+  const promise = storePhotoModel({
+    refresh,
     onDownload: () => {
       fetching = true;
       updateProgress(0);
@@ -139,7 +149,9 @@ export function downloadPhotoModel() {
         fetching = false;
         window.dispatchEvent(new Event(photoModelDownloadEvent));
       }
-    }));
+    });
+  pending = { promise, refresh };
+  return promise;
 }
 
 export async function readPhotoModel() {

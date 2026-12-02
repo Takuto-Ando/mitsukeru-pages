@@ -168,13 +168,10 @@ export function offlinePlugin(legacy = false): Plugin {
         (process.env.DEPLOY_TARGET === "cloudflare" && file.endsWith(".wasm.gz")
           ? file.slice(0, -3)
           : file);
-      // The standard experience only starts YOLOX. The CLIP-specific worker
-      // and its optional runtime must not consume bandwidth on first launch.
+      // Cache both recognition workers with the app shell. A model can be
+      // saved before the first page is controlled by the service worker.
       const inferenceOnDemand = (file: string) =>
-        !legacy &&
-        /^assets\/(species\.worker-|ort-wasm-simd-threaded\.asyncify-)/.test(
-          file,
-        );
+        !legacy && /^assets\/ort-wasm-simd-threaded\.asyncify-/.test(file);
       const urls = files
         .filter((file) => !entryFiles.has(file) && !inferenceOnDemand(file))
         .map(assetUrl);

@@ -142,6 +142,41 @@ test("保存が成功を返してもキャッシュから読み出せない場�
   expect(await photoModelCached()).toBe(true);
 });
 
+test("再取得はキャッシュヒットを待ってからモデルを置き換え、同時の再取得は共有する", async () => {
+  const cache = cacheStub();
+  await cache.put(localKey, new Response("unusable model"));
+  const fetchModel = vi.fn(async () => new Response("replacement model"));
+  vi.stubGlobal("fetch", fetchModel);
+
+  const cacheHit = downloadPhotoModel();
+  await Promise.all([
+    cacheHit,
+    downloadPhotoModel({ refresh: true }),
+    downloadPhotoModel({ refresh: true }),
+  ]);
+
+  expect(fetchModel).toHaveBeenCalledOnce();
+  expect(fetchModel).toHaveBeenCalledWith(
+    photoModel.url,
+    expect.objectContaining({ cache: "reload" }),
+  );
+  expect(await (await cache.match(localKey))?.text()).toBe("replacement model");
+});
+
+test("再取得に失敗しても保存済みモデルを保持する", async () => {
+  const cache = cacheStub();
+  await cache.put(localKey, new Response("saved model"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(null, { status: 503 })),
+  );
+
+  await expect(downloadPhotoModel({ refresh: true })).rejects.toThrow(
+    "Species model download failed",
+  );
+  expect(await (await cache.match(localKey))?.text()).toBe("saved model");
+});
+
 test("現在のキャッシュが壊れていても正常な旧キーのモデルをオフラインで読める", async () => {
   const cache = cacheStub();
   const model = new ArrayBuffer(photoModel.bytes);
