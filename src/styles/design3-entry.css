@@ -369,9 +369,13 @@
   color: #55402c;
 }
 
+:root {
+  --entry-height-delta: clamp(-175px, calc(100dvh - 730px), 144px);
+  --entry-meadow: calc(500px + 0.43 * var(--entry-height-delta));
+}
+
 .design3-intro[data-figma-art] {
   color: #835c3b;
-  --entry-height-delta: clamp(-175px, calc(100dvh - 730px), 144px);
   --entry-message-end: calc(187px + 0.43 * var(--entry-height-delta));
   --entry-mascot-end: calc(547px + 0.43 * var(--entry-height-delta));
   --entry-action-gap: clamp(
@@ -379,14 +383,13 @@
     calc(68px + 0.14 * var(--entry-height-delta)),
     68px
   );
-  --entry-meadow: calc(500px + 0.43 * var(--entry-height-delta));
   grid-template-rows:
     var(--entry-message-end)
     calc(var(--entry-mascot-end) - var(--entry-message-end)) minmax(114px, 1fr);
   padding: 0 12px;
   background: linear-gradient(
-    #fffaf0 0 var(--entry-meadow),
-    #dfe6c3 var(--entry-meadow) 100%
+    var(--d3-entry-paper) 0 var(--entry-meadow),
+    var(--d3-entry-ground) var(--entry-meadow) 100%
   );
 }
 

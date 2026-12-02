@@ -5,7 +5,7 @@
   );
   isolation: isolate;
   overflow-x: clip;
-  background: #fffaf0;
+  background: var(--d3-entry-paper);
 }
 
 .design3-intro[data-tutorial-step]::before {
@@ -13,7 +13,7 @@
   z-index: -1;
   inset: calc(var(--entry-meadow) - 9px) -25% 0;
   border-radius: 50% 50% 0 0 / min(31.2cqw, 125px) min(31.2cqw, 125px) 0 0;
-  background: #dfe6c3;
+  background: var(--d3-entry-ground);
   content: "";
   pointer-events: none;
 }
@@ -45,7 +45,11 @@
   .design3-photo-celebration[data-purpose="sketch"] {
   align-content: start;
   padding-block-start: 30.5dvh;
-  background: rgb(190 133 50 / 82%);
+  background: color-mix(
+    in srgb,
+    var(--d3-sketch-celebration-color) 82%,
+    transparent
+  );
 }
 
 .design3-photo-celebration[data-purpose="sketch"] .photo-celebration-stars {

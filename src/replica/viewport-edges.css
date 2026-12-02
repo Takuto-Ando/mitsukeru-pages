@@ -1,0 +1,102 @@
+:root:has(.replica-app:not([data-screen="title"])) {
+  --viewport-top: var(--d3-entry-paper);
+}
+
+:root:has(.replica-app .design3-intro),
+:root:has(.replica-app .replica-gallery) {
+  /* Keep a full viewport of each edge color past the document bounds. */
+  --viewport-background: linear-gradient(
+      var(--viewport-top) calc(100lvh + var(--viewport-boundary)),
+      var(--viewport-bottom) calc(100lvh + var(--viewport-boundary))
+    )
+    0 -100lvh / 100% calc(100% + 200lvh) repeat-y;
+}
+
+:root:has(.replica-app .design3-intro) {
+  --viewport-bottom: var(--d3-entry-ground);
+  --viewport-boundary: var(--entry-meadow);
+}
+
+:root:has(.replica-app .replica-gallery) {
+  --viewport-top: var(--d3-entry-orange);
+  --viewport-bottom: var(--d3-entry-paper);
+  --viewport-boundary: var(--gallery-header-height);
+}
+
+:root:has(.replica-app[data-screen="gallery"] .replica-storage-error) {
+  --viewport-top: var(--d3-entry-paper);
+}
+
+:root:has(.replica-app[data-screen="challenge"]) {
+  --viewport-top: var(--d3-entry-orange);
+}
+
+:root:has(.replica-app[data-screen="cheer"]) {
+  --viewport-top: color-mix(
+    in srgb,
+    var(--d3-photo-celebration-color) 70%,
+    var(--d3-entry-paper)
+  );
+}
+
+:root:has(.replica-app .design3-photo-celebration[data-purpose="sketch"]) {
+  --viewport-top: color-mix(
+    in srgb,
+    var(--d3-sketch-celebration-color) 82%,
+    var(--d3-entry-paper)
+  );
+}
+
+:root:has(#root > .design3-alert) {
+  --viewport-top: #fff9ef;
+}
+
+:root:has(
+  .replica-app:not([data-screen="title"]),
+  :where(#root) > .design3-alert
+),
+:root:has(
+    .replica-app:not([data-screen="title"]),
+    :where(#root) > .design3-alert
+  )
+  > body {
+  background: var(--viewport-top) var(--viewport-background, none);
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+  --challenge-dot: radial-gradient(
+    circle,
+    rgb(255 255 255 / 11%) 8px,
+    transparent 8.7px
+  );
+  /* The canvas repeats the same tiles past both document ends. */
+  background-image: var(--challenge-dot), var(--challenge-dot);
+  background-position:
+    16px 16px,
+    56px 56px;
+  background-size: 80px 80px;
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"])
+  > body {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+    animation: sketch-pattern-drift 5.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes sketch-pattern-drift {
+  from {
+    background-position:
+      12px 19px,
+      52px 59px;
+  }
+  to {
+    background-position:
+      33px 0,
+      73px 40px;
+  }
+}

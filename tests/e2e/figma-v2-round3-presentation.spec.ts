@@ -26,30 +26,42 @@ test("課題の背景だけが動き、同じ吹き出しのふりがなは高�
 
   const challenge = page.locator(".design3-challenge");
   await expect(challenge).toBeVisible();
+  const html = page.locator("html");
+  await expect(html).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "rgb(249, 168, 70)",
+  );
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   const pattern = () =>
-    page.locator("body").evaluate((element) => {
-      const style = getComputedStyle(element, "::before");
+    html.evaluate((element) => {
+      const style = getComputedStyle(element);
       return {
         animation: style.animationName,
-        opacity: style.opacity,
-        pointer: style.pointerEvents,
-        position: style.position,
+        hasDots: style.backgroundImage.includes("radial-gradient"),
+        repeat: [...new Set(style.backgroundRepeat.split(", "))],
         size: [...new Set(style.backgroundSize.split(", "))],
-        offset: style.backgroundPosition,
       };
     });
   expect(await pattern()).toEqual({
     animation: "sketch-pattern-drift",
-    opacity: "0.11",
-    pointer: "none",
-    position: "fixed",
+    hasDots: true,
+    repeat: ["repeat"],
     size: ["80px 80px"],
-    offset: "0px 0px, 40px 40px",
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect((await pattern()).animation).toBe("none");
+  await expect(html).toHaveCSS("animation-name", "none");
+  await expect(html).toHaveCSS("background-position", "16px 16px, 56px 56px");
   await button("課題を確認してつぎへ").click();
   await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
+  await expect(html).toHaveCSS("background-image", "none");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "rgb(255, 250, 240)",
+  );
   const ruby = page.locator(".mission-pitsune-row ruby[data-reading]");
   expect(await ruby.count()).toBeGreaterThan(1);
   expect(

@@ -34,6 +34,13 @@ export async function retryApplication() {
 export function showStartupError() {
   const root = document.getElementById("root");
   if (!root) return;
+  const theme = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (theme) {
+    document.documentElement.style.backgroundColor = theme.content;
+    document.body.style.backgroundColor = theme.content;
+  }
   const alert = document.createElement("p");
   alert.setAttribute("role", "alert");
   alert.textContent = recoveryMessage;

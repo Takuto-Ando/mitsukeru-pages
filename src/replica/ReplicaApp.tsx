@@ -7,6 +7,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -49,6 +50,7 @@ import "../styles/design3.css";
 import "../styles/card-motion.css";
 import "../styles/furigana.css";
 import "./replica.css";
+import "./viewport-edges.css";
 import { ScreenErrorBoundary } from "../recovery/ScreenErrorBoundary";
 import {
   loadObservationPreferences,
@@ -580,6 +582,19 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       if (mounted.current) setSaving(false);
     }
   }
+
+  useLayoutEffect(() => {
+    if (screen === "title") return;
+    const theme = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (!theme) return;
+    const previous = theme.content;
+    theme.content = getComputedStyle(document.documentElement).backgroundColor;
+    return () => {
+      theme.content = previous;
+    };
+  }, [screen, sketchCelebrating, error, galleryLoadFailed]);
 
   const camera = screen === "camera";
   const review = screen === "review" || screen === "cheer";

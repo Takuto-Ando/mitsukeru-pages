@@ -200,6 +200,14 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("はじめから").click();
   await button("決定！").click();
   await expect(button("スキップ")).toHaveCount(0);
+  const html = page.locator("html");
+  const themeColor = page.locator('meta[name="theme-color"]');
+  await expect(themeColor).toHaveAttribute("content", "rgb(255, 250, 240)");
+  await expect(html).toHaveCSS("background-image", /rgb\(223, 230, 195\)/);
+  await expect(html).toHaveCSS(
+    "background-repeat",
+    /^(repeat-y|no-repeat repeat)$/,
+  );
   for (const [index, [id, choice, lines]] of [
     [
       "29-683",
@@ -342,6 +350,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expectPitsuneFace(button("つぎへ"), 0, [249, 168, 70, 255]);
   await button("つぎへ").click();
   await expect(node("43-1269")).toBeVisible();
+  await expect(html).toHaveCSS("background-image", /rgb\(223, 230, 195\)/);
   await expect(node("43-1269").locator(".entry-caption-line")).toHaveText([
     "チュートリアルはこれでおしまい！",
     "さあ､動物たちを描きにいこう！",
@@ -356,6 +365,16 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(node("38-1026")).toBeVisible();
   await button("ギャラリー").click();
   await expect(node("63-6390")).toBeVisible();
+  await expect(themeColor).toHaveAttribute("content", "rgb(249, 168, 70)");
+  await expect(html).toHaveCSS("background-image", /rgb\(255, 250, 240\)/);
+  await expect(page.locator(".gallery-sheet")).toHaveCSS(
+    "background-color",
+    "rgb(255, 250, 240)",
+  );
+  await expect(page.locator(".gallery-sheet")).toHaveCSS(
+    "border-bottom-left-radius",
+    "0px",
+  );
   await button("キリンのスケッチを見る").click();
   const galleryDetail = page.getByRole("dialog");
   await expect(

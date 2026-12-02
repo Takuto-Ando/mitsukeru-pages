@@ -1,5 +1,5 @@
 .figma-shell.replica-app {
-  --d3-cream: #fffaf0;
+  --d3-cream: var(--d3-entry-paper);
   max-width: 402px;
   margin-inline: auto;
 }

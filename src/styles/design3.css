@@ -1,3 +1,11 @@
+:root {
+  --d3-entry-paper: #fffaf0;
+  --d3-entry-ground: #dfe6c3;
+  --d3-entry-orange: #f9a846;
+  --d3-photo-celebration-color: #563c15;
+  --d3-sketch-celebration-color: #be8532;
+}
+
 .figma-shell.design3-shell {
   --d3-cream: #fff9ef;
   --d3-ground: #dfeacb;
@@ -367,7 +375,11 @@ body:has(.design3-shell) {
   align-content: center;
   justify-items: center;
   gap: 18px;
-  background: rgb(86 60 21 / 70%);
+  background: color-mix(
+    in srgb,
+    var(--d3-photo-celebration-color) 70%,
+    transparent
+  );
   color: #fff;
 }
 
@@ -443,9 +455,9 @@ body:has(.design3-shell[data-screen="challenge"]) {
 /* Color and geometry shared by the Figma camera and drawing frames. */
 .figma-shell.design3-shell {
   --d3-cream: #fff9ef;
-  --d3-orange: #f9a846;
+  --d3-orange: var(--d3-entry-orange);
   --d3-green: #86a843;
-  --d3-ground: #dfe6c3;
+  --d3-ground: var(--d3-entry-ground);
   --d3-brown: #835c3b;
 }
 

@@ -1,7 +1,3 @@
-body:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
-  isolation: isolate;
-}
-
 .figma-shell.replica-app[data-variant="product"][data-screen="challenge"],
 .replica-app[data-variant="product"] .design3-challenge {
   background: transparent;
@@ -9,23 +5,6 @@ body:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
 
 .replica-app[data-variant="product"] .design3-challenge {
   position: relative;
-}
-
-body:has(
-    .replica-app[data-variant="product"][data-screen="challenge"]
-  )::before {
-  position: fixed;
-  z-index: -1;
-  inset: -64px;
-  content: "";
-  pointer-events: none;
-  opacity: 0.11;
-  --challenge-dot: radial-gradient(circle, #fff 8px, transparent 8.7px);
-  background-image: var(--challenge-dot), var(--challenge-dot);
-  background-position:
-    0 0,
-    40px 40px;
-  background-size: 80px 80px;
 }
 
 .entry-caption-line {
@@ -179,21 +158,6 @@ body:has(
 
   .replica-app[data-variant="product"] .design3-challenge h1 {
     animation-duration: 490ms, 350ms;
-  }
-
-  body:has(
-      .replica-app[data-variant="product"][data-screen="challenge"]
-    )::before {
-    animation: sketch-pattern-drift 5.6s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes sketch-pattern-drift {
-  from {
-    transform: translate3d(-4px, 3px, 0);
-  }
-  to {
-    transform: translate3d(17px, -16px, 0);
   }
 }
 
