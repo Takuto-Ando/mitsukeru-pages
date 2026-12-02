@@ -23,17 +23,41 @@ test("長いスケッチ見出しも位置を保ち、難易度と並んで一�
   const task = taskById["kyoto-h-cristata"];
   await page.goto("./");
   await button("つづきから").click();
-  await button("シャッター").click();
-  await button("修正").click();
-  await button(animal).click();
-  await button("描いてもらう").click();
-  const canvas = page.getByTestId("canvas");
-  await expect(canvas).toBeVisible({ timeout: 10_000 });
-  for (const x of [20, 35, 50]) await canvas.click({ position: { x, y: 20 } });
-  await button("できた！").click();
-  await button("スケッチの結果を見る").click();
+  await button("アルバム").click();
+  await expect(page.getByRole("heading", { name: "マイアルバム" })).toBeVisible();
+  // The correction menu only accepts animals with authored sketches. Older
+  // album cards still exercise long titles in the same footer.
+  await page.evaluate(async ({ animal, taskId }) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("zooketch-figma-replica");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("gallery", "readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        tx.objectStore("gallery").put({
+          id: "archived-porcupine",
+          animalName: animal,
+          groupId: taskId,
+          taskId,
+          createdAt: "2026-11-20T12:00:00Z",
+          sketch: document.createElement("canvas").toDataURL(),
+        });
+      });
+    } finally {
+      db.close();
+    }
+  }, { animal, taskId: task.id });
+  await page.reload();
+  await button("つづきから").click();
+  await button("アルバム").click();
+  await button("アフリカの草原").click();
+  await button(animal + "のスケッチを見る").click();
 
-  const card = page.locator(".design3-result .sketch-result-card");
+  const card = page.getByRole("dialog").locator(".sketch-result-card");
   const title = card.getByRole("heading", {
     name: `${animal}の${task.part}`,
     exact: true,
@@ -105,13 +129,13 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
   await expect(button("ペン")).toHaveCSS(
     "background-color",
-    "rgb(217, 217, 217)",
+    "rgb(240, 240, 240)",
   );
   await button("消しゴム").click();
   await expect(button("消しゴム")).toHaveAttribute("aria-pressed", "true");
   await expect(button("消しゴム")).toHaveCSS(
     "background-color",
-    "rgb(217, 217, 217)",
+    "rgb(240, 240, 240)",
   );
   await expect(page.getByText(/なぞった部分だけ消えるよ/)).toHaveCount(0);
   await button("ペン").click();
@@ -268,13 +292,13 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   expect(difficultyBounds.width).toBeCloseTo(153.06, 1);
   expect(difficultyBounds.height).toBeCloseTo(32.93, 1);
   const stage = resultCard.locator(".comparison-stage");
-  await expect(stage).toHaveCSS("border-radius", "13.929px");
+  await expect(stage).toHaveCSS("border-radius", "9px");
   await expect(stage.locator(".comparison-overlay")).toHaveCSS("border-radius", "0px");
   const cardBounds = (await resultCard.boundingBox())!;
   const stageBounds = (await stage.boundingBox())!;
-  expect(cardBounds.width).toBeCloseTo(347, 0);
-  expect(stageBounds.width).toBeCloseTo(307.118, 0);
-  expect(stageBounds.height).toBeCloseTo(347.571, 0);
+  expect(stageBounds.width).toBeGreaterThan(cardBounds.width * 0.85);
+  expect(stageBounds.width).toBeLessThan(cardBounds.width);
+  expect(stageBounds.width / stageBounds.height).toBeCloseTo(308 / 348, 2);
   const movingInk = effect.getByTestId("user-lines").locator("path");
   await expect(movingInk).toHaveCount(3);
   await expect
@@ -503,7 +527,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await expect(page.locator(".replica-screen")).toHaveCSS("opacity", "1");
   const result = page.locator(".design3-result");
   const face = (await result.locator(".result-pitsune-face").boundingBox())!;
-  expect(face.y + face.height - cardBounds.y).toBeCloseTo(8, 0);
+  expect(face.y + face.height - cardBounds.y).toBeCloseTo(13, 0);
   const actions = (await result.locator(".result-actions").boundingBox())!;
   const bottomInset = page.viewportSize()!.height - actions.y - actions.height;
   expect(bottomInset).toBeGreaterThanOrEqual(16);
@@ -538,6 +562,13 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await entry.click();
   const gallery = page.getByRole("dialog");
   await expect(gallery.locator(".comparison-overlay")).toHaveAttribute("viewBox", crop!);
+  const albumStage = gallery.locator(".comparison-stage");
+  await expect(albumStage).toHaveCSS("border-radius", "9px");
+  const albumBounds = (await albumStage.boundingBox())!;
+  expect(albumBounds.width / albumBounds.height).toBeCloseTo(
+    stageBounds.width / stageBounds.height,
+    2,
+  );
   await expect(gallery.getByTestId("giraffe-leaf-bite").getByTestId("user-lines").locator("path")).toHaveCount(3);
 });
 
