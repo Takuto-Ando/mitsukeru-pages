@@ -163,13 +163,24 @@ function AlbumOverview({
   );
 }
 
-function AlbumSilhouette({ animalId }: { animalId: string }) {
+function AlbumSilhouette({
+  animalId,
+  recordsLoading,
+}: {
+  animalId: string;
+  recordsLoading: boolean;
+}) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const name = adoptedAnimalById.get(animalId)?.name;
   const silhouette = albumSilhouetteForAnimal(animalId);
   if (!silhouette || failed) return null;
   return (
-    <div className="gallery-slot album-silhouette" data-animal-id={animalId}>
+    <div
+      className="gallery-slot album-silhouette"
+      data-animal-id={animalId}
+      data-thumbnail-loading={(recordsLoading || !loaded) || undefined}
+    >
       <span className="sr-only">
         {name ? `${name}はまだありません` : "未獲得"}
       </span>
@@ -178,6 +189,7 @@ function AlbumSilhouette({ animalId }: { animalId: string }) {
         alt=""
         loading="lazy"
         decoding="async"
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
       />
     </div>
@@ -376,9 +388,11 @@ function albumSketchViewport(scene: Scene, saved?: SceneViewport) {
 function Sketch({
   entry,
   paperFilterId,
+  onReady,
 }: {
   entry: ReplicaRecord;
   paperFilterId?: string;
+  onReady?: () => void;
 }) {
   const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
   const viewport = scene && albumSketchViewport(scene, entry.sketchViewport);
@@ -390,6 +404,8 @@ function Sketch({
         src={entry.sketch}
         alt=""
         decoding="async"
+        onLoad={onReady}
+        onError={onReady}
         style={{ filter: paperFilter }}
       />
     );
@@ -413,8 +429,41 @@ function Sketch({
         width={600}
         height={sceneHeight}
         filter={paperFilter}
+        onLoad={onReady}
+        onError={onReady}
       />
     </svg>
+  );
+}
+
+function AlbumThumbnail({
+  entry,
+  tab,
+  paperFilterId,
+}: {
+  entry: ReplicaRecord;
+  tab: GalleryTab;
+  paperFilterId?: string;
+}) {
+  const [loading, setLoading] = useState(true);
+  const ready = () => setLoading(false);
+  return (
+    <div className="album-thumbnail" data-thumbnail-loading={loading || undefined}>
+      {tab === "sketch" ? (
+        <Sketch entry={entry} paperFilterId={paperFilterId} onReady={ready} />
+      ) : (
+        <img
+          className="replica-photo-tile"
+          data-sample={entry.samplePhoto || undefined}
+          src={entry.photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={ready}
+          onError={ready}
+        />
+      )}
+    </div>
   );
 }
 
@@ -622,6 +671,7 @@ function EntryCard({
 
 export function ReplicaGallery({
   records,
+  recordsLoading = false,
   legacy = false,
   deviceSaveEnabled = true,
   onBack,
@@ -629,6 +679,7 @@ export function ReplicaGallery({
   onSettings,
 }: {
   records: ReplicaRecord[];
+  recordsLoading?: boolean;
   legacy?: boolean;
   deviceSaveEnabled?: boolean;
   onBack: () => void;
@@ -664,6 +715,7 @@ export function ReplicaGallery({
   const suppressSwipeClick = useRef(false);
   const lastArea = useRef<string | undefined>(undefined);
   const changingArea = useRef(false);
+  const openingCamera = useRef(false);
   const showAlbumOverview = !legacy && areaId === undefined;
   const area = zooAreas.find(({ id }) => id === areaId);
   const animalIds = area?.animalIds ?? allAreaAnimalIds;
@@ -955,7 +1007,9 @@ export function ReplicaGallery({
           }}
           aria-label={`${albumRecordName(entry) ?? "動物"}の${tabs[tab]}を見る`}
         >
-          {tab === "sketch" ? (
+          {!legacy ? (
+            <AlbumThumbnail entry={entry} tab={tab} paperFilterId={paperFilterId} />
+          ) : tab === "sketch" ? (
             <Sketch entry={entry} paperFilterId={paperFilterId} />
           ) : (
             <img
@@ -970,6 +1024,27 @@ export function ReplicaGallery({
         </button>
       </article>
     );
+  }
+
+  async function openCameraFromAlbum(button: HTMLButtonElement) {
+    if (openingCamera.current) return;
+    openingCamera.current = true;
+    try {
+      const icon = button.querySelector(".gallery-mark--camera");
+      if (
+        icon?.animate &&
+        window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+      ) {
+        const pulse = icon.animate(
+          [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }],
+          { duration: 180, easing: "ease-in-out" },
+        );
+        await pulse.finished.catch(() => {});
+      }
+      if (button.isConnected) onCamera();
+    } finally {
+      openingCamera.current = false;
+    }
   }
 
   return (
@@ -1096,6 +1171,7 @@ export function ReplicaGallery({
             id={`${id}-${tab}-panel`}
             role="tabpanel"
             aria-labelledby={`${id}-${tab}-tab`}
+            aria-busy={(!legacy && recordsLoading) || undefined}
             onPointerDown={(event) => {
               suppressSwipeClick.current = false;
               if (!legacy && event.isPrimary && event.pointerType === "touch")
@@ -1127,7 +1203,11 @@ export function ReplicaGallery({
                     entry
                       ? recordTile(entry, animalId)
                       : animalId && (
-                          <AlbumSilhouette key={animalId} animalId={animalId} />
+                          <AlbumSilhouette
+                            key={animalId}
+                            animalId={animalId}
+                            recordsLoading={recordsLoading}
+                          />
                         ),
                   )}
               {legacy &&
@@ -1147,7 +1227,10 @@ export function ReplicaGallery({
       <button
         type="button"
         className="gallery-camera"
-        onClick={onCamera}
+        onClick={(event) => {
+          if (legacy) onCamera();
+          else void openCameraFromAlbum(event.currentTarget);
+        }}
         aria-label="写真を撮る"
       >
         <Mark name="camera" />

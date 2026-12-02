@@ -152,6 +152,39 @@ export function ReplicaResult({
   const fact = zooAnimalSummary(group.id, task.id);
   const title = challengeTitle(task.id, group.name, task.part);
 
+  const resultActions = (
+    <div className="drawing-actions result-actions">
+      <button
+        className="drawing-pill drawing-pill-green"
+        onClick={onRedraw}
+        disabled={saving}
+      >
+        <CornerDownLeft aria-hidden="true" width={21} height={20} />
+        <span>描きなおす</span>
+      </button>
+      {feedback.passed && (
+        <button
+          className="drawing-pill"
+          onClick={onDone}
+          disabled={saving}
+        >
+          {tutorial ? (
+            <img
+              alt=""
+              className="pitsune-cta-icon"
+              src={assetPath("figma/entry/sketch-confirm.svg")}
+              width={18.5146}
+              height={17}
+            />
+          ) : (
+            <Camera aria-hidden="true" size={22} />
+          )}
+          <span>{tutorial ? "つぎへ" : "写真を撮る"}</span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <section className="design3-result">
       <div className="result-pitsune">
@@ -202,39 +235,9 @@ export function ReplicaResult({
             fact && <ZooCardSummary className="result-fact" text={fact} />
           )
         }
-        afterCard={
-          <div className="drawing-actions result-actions">
-            <button
-              className="drawing-pill drawing-pill-green"
-              onClick={onRedraw}
-              disabled={saving}
-            >
-              <CornerDownLeft aria-hidden="true" width={21} height={20} />
-              <span>描きなおす</span>
-            </button>
-            {feedback.passed && (
-              <button
-                className="drawing-pill"
-                onClick={onDone}
-                disabled={saving}
-              >
-                {tutorial ? (
-                  <img
-                    alt=""
-                    className="pitsune-cta-icon"
-                    src={assetPath("figma/entry/sketch-confirm.svg")}
-                    width={18.5146}
-                    height={17}
-                  />
-                ) : (
-                  <Camera aria-hidden="true" size={22} />
-                )}
-                <span>{tutorial ? "つぎへ" : "写真を撮る"}</span>
-              </button>
-            )}
-          </div>
-        }
+        afterCard={unrestrictedDrawing ? undefined : resultActions}
       />
+      {unrestrictedDrawing && resultActions}
       {!feedback.passed && (
         <div className="self-check">
           {feedback.suggestion && <p>{feedback.suggestion}</p>}

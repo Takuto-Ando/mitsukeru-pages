@@ -84,6 +84,23 @@
   width: min(25.87vw, 104px);
   aspect-ratio: 104 / 100;
 }
+
+.replica-app[data-variant="product"] .replica-camera .camera-pitsune {
+  gap: min(2.24vw, 9px);
+  padding: calc(env(safe-area-inset-top) + 16px) min(5.22vw, 21px)
+    0 min(5.47vw, 22px);
+  margin-block-end: -7px;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-pitsune .pitsune-bubble {
+  min-height: 50px;
+  translate: 0 -3px;
+}
+
+.replica-app[data-variant="product"] .replica-camera .pitsune-bubble:lang(ja) {
+  font-size: min(4.48vw, 18px);
+}
+
 .design3-camera .camera-controls[data-album-controls] {
   display: grid;
   grid-template-columns: 52px 77px 52px;
@@ -212,12 +229,49 @@
   padding: 0 12px 18px;
 }
 
-.replica-app[data-variant="product"] .replica-camera .camera-frame,
+.replica-app[data-variant="product"] .replica-camera {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100dvh;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-pitsune,
+.replica-app[data-variant="product"] .replica-camera .camera-controls {
+  flex-shrink: 0;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-controls {
+  padding-block-end: var(--viewport-edge-bottom);
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-frame {
+  min-block-size: 0;
+  background: #d9d9d9;
+}
+
 .replica-app[data-variant="product"] .replica-camera .camera-fallback {
-  background: var(--d3-cream);
+  background: inherit;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-fallback:has(> span) {
+  /* Reserve the bottom of the frame for retry and zoom controls. */
+  padding: 12px 12px 108px;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-fallback > span {
+  position: static;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-fallback > img {
+  min-height: 0;
+  object-fit: contain;
+  transform: none;
 }
 
 .replica-app[data-variant="product"] .camera-frame > video {
+  position: absolute;
+  inset: 0;
   opacity: 0;
 }
 
@@ -226,7 +280,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .replica-app[data-variant="product"] .camera-frame[data-camera-live] > video {
+  .replica-app[data-variant="product"] .camera-frame > video {
     transition: opacity 180ms ease-out;
   }
 }

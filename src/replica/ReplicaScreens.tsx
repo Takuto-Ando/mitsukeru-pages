@@ -41,7 +41,7 @@ export function ReplicaIntro({
       data-entry-lettering={pose}
       data-tutorial-step={progress}
     >
-      <p className="design3-intro-message" key={pose}>
+      <p className="design3-intro-message" key={`${pose}-message`}>
         <CardLettering
           text={lines.join(" ")}
           lines={lines}
@@ -50,7 +50,7 @@ export function ReplicaIntro({
         />
       </p>
       <img
-        key={pose}
+        key={`${pose}-mascot`}
         alt=""
         className="design3-intro-original"
         src={assetPath(

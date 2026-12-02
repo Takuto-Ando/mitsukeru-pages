@@ -608,8 +608,9 @@
 }
 
 .replica-app[data-variant="product"] .design3-title-actions {
-  width: calc(292 * var(--title-unit));
-  margin: calc(56 * var(--title-unit)) 0 0;
+  width: min(100%, calc(292 * var(--title-unit)));
+  margin: calc(56 * var(--title-unit)) auto 0;
+  justify-items: center;
   gap: calc(27 * var(--title-unit));
 }
 
@@ -662,6 +663,7 @@
   min-height: 0;
   height: calc(29 * var(--title-unit));
   margin-top: calc(49 * var(--title-unit));
+  margin-inline: auto;
   padding: 0;
   border: 0;
   border-radius: 999px;

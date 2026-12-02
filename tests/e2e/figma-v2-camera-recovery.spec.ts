@@ -105,6 +105,7 @@ for (const scenario of [
 test("iPhone Safariで許可を拒否するとサイトのカメラ設定を案内する", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await mockCamera(page, "NotAllowedError");
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", {
@@ -117,10 +118,21 @@ test("iPhone Safariで許可を拒否するとサイトのカメラ設定を案�
     page.getByText("Webサイトの設定", { exact: false }),
   ).toBeVisible();
   await expect(button(page, "端末の設定を開く")).toHaveCount(0);
-  await expect(button(page, "カメラをもう一度開く")).toBeEnabled();
+  const retry = button(page, "カメラをもう一度開く");
+  await expect(retry).toBeEnabled();
+  const instructions = (await page.locator(".camera-fallback > span").boundingBox())!;
+  const retryButton = (await retry.boundingBox())!;
+  expect(instructions.y + instructions.height).toBeLessThan(retryButton.y);
+  const buttons = page.locator(".camera-controls button");
+  await expect(buttons).toHaveCount(3);
+  for (const control of await buttons.all()) {
+    const { y, height } = (await control.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(568 - 12);
+  }
 });
 
 test("カメラのサイズを確保し、最初のフレームが来てから映像を表示する", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 730 });
   await mockCamera(page, "");
   await page.addInitScript(() => {
     let hasFrame = false;
@@ -141,9 +153,14 @@ test("カメラのサイズを確保し、最初のフレームが来てから�
   await openCamera(page);
   const frame = page.locator(".camera-frame");
   const video = frame.locator("video");
-  await expect(frame).toHaveCSS("background-color", "rgb(255, 250, 240)");
+  await expect(frame).toHaveCSS("background-color", "rgb(217, 217, 217)");
   await expect(video).toHaveCSS("opacity", "0");
   const initial = await frame.boundingBox();
+  expect(initial!.y).toBeCloseTo(109, 0);
+  expect(initial!.height).toBeCloseTo(502.5, 0);
+  const mascot = (await page.locator(".camera-pitsune-binoculars").boundingBox())!;
+  expect(mascot.x).toBeCloseTo(22, 0);
+  expect(mascot.y).toBeCloseTo(16, 0);
   await page.waitForFunction(() =>
     (window as unknown as { testCamera: { requests: object[] } }).testCamera.requests.length > 0,
   );

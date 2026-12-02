@@ -3,13 +3,14 @@
     calc(547px + 0.43 * var(--entry-height-delta)),
     calc(100dvh - 114px)
   );
-  --tutorial-progress-top: max(
-    calc(env(safe-area-inset-top) + 10px),
-    calc(122px + 0.33 * (100dvh - 874px))
+  /* Figma places the dots 60px below the 62px status bar. */
+  --tutorial-dot-size: 9.75px;
+  --tutorial-progress-top: calc(
+    env(safe-area-inset-top) + max(10px, 60px + 0.25 * var(--entry-height-delta))
   );
   --tutorial-caption-center: calc(
     (
-      var(--tutorial-progress-top) + 10px + var(--entry-mascot-end) -
+      var(--tutorial-progress-top) + var(--tutorial-dot-size) + var(--entry-mascot-end) -
         var(--entry-mascot-width) * var(--entry-mascot-ratio)
     ) / 2
   );
@@ -45,24 +46,17 @@
   inset-block-start: var(--tutorial-progress-top);
   inset-inline-start: 50%;
   display: flex;
-  gap: 7.5px;
+  gap: 8px;
   translate: -50%;
 }
 
 .design3-tutorial-progress > span {
-  inline-size: 10px;
-  block-size: 10px;
+  inline-size: var(--tutorial-dot-size);
+  block-size: var(--tutorial-dot-size);
   border-radius: 50%;
-  background: #d9d9d9;
+  background: #d3c9b6;
 }
 
 .design3-tutorial-progress > [data-reached] {
-  background: #eda44f;
-}
-
-.replica-app[data-variant="product"]
-  .design3-photo-celebration[data-purpose="sketch"] {
-  align-content: start;
-  padding-block-start: 30.5dvh;
-  background: rgb(190 133 50 / 82%);
+  background: #f9a846;
 }

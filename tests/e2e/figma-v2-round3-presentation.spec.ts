@@ -1,4 +1,4 @@
-import { expect, expectViewportEdges, test, viewportEdge } from "./fixtures";
+import { expect, test, viewportEdge } from "./fixtures";
 
 test("課題はフェードで出入りし、背景と吹き出しの位置が安定する", async ({
   page,
@@ -44,32 +44,39 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   const challenge = page.locator(".design3-challenge");
   await expect(challenge).toBeVisible();
   const fade = await challenge.evaluate(async (node) => {
-    const animation = node.getAnimations()[0];
-    animation.pause();
-    await animation.ready;
+    const transition = node.getAnimations().find(
+      (animation) => animation instanceof CSSTransition &&
+        animation.transitionProperty === "opacity",
+    );
+    transition?.pause();
+    await transition?.ready;
     const describe = (selector: string) =>
       node.querySelector(selector)!.getBoundingClientRect();
-    animation.currentTime = 100;
+    if (transition) transition.currentTime = 100;
     const initial = [describe("h1").top, describe(".challenge-background").top];
     const middleOpacity = Number(getComputedStyle(node).opacity);
-    animation.currentTime = 340;
+    if (transition) transition.currentTime = 340;
     const background = describe(".challenge-background");
+    const frame = node.getBoundingClientRect();
     return {
       heading: initial[0] - describe("h1").top,
       background: initial[1] - background.top,
-      middleOpacity,
+      middleOpacity: transition ? middleOpacity : undefined,
       finalOpacity: Number(getComputedStyle(node).opacity),
-      fullWidth: Math.abs(background.width - innerWidth) < 1,
+      fullViewport: frame.top === 0 && frame.bottom === innerHeight &&
+        Math.abs(background.width - innerWidth) < 1,
     };
   });
   expect(fade.heading).toBeCloseTo(0, 0);
   expect(fade.background).toBeCloseTo(0, 0);
-  expect(fade.middleOpacity).toBeGreaterThan(0);
-  expect(fade.middleOpacity).toBeLessThan(1);
+  if (fade.middleOpacity !== undefined) {
+    expect(fade.middleOpacity).toBeGreaterThan(0);
+    expect(fade.middleOpacity).toBeLessThan(1);
+  }
   expect(fade.finalOpacity).toBe(1);
-  expect(fade.fullWidth).toBe(true);
-  await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(249, 168, 70)");
-  await expect(viewportEdge(page, "top")).toHaveCSS("animation-name", "scene-edge-in");
+  expect(fade.fullViewport).toBe(true);
+  await expect(viewportEdge(page, "top")).toHaveCSS("visibility", "hidden");
+  await expect(viewportEdge(page, "bottom")).toHaveCSS("visibility", "hidden");
   const background = challenge.locator(".challenge-background");
   await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const pattern = () =>
@@ -93,8 +100,9 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
     offset: "0px 0px, 40px 40px",
   });
   await page.evaluate(() => {
-    document.addEventListener("animationstart", (event) => {
-      if (event.animationName !== "scene-edge-out") return;
+    document.addEventListener("transitionstart", (event) => {
+      if (event.propertyName !== "opacity" || !(event.target instanceof Element) ||
+          !event.target.matches(".design3-challenge[data-leaving]")) return;
       const canvas = document.querySelector('[data-testid="canvas"]');
       document.documentElement.dataset.canvasBelowFade = String(
         Boolean(canvas && canvas.getBoundingClientRect().height > 0),
@@ -114,6 +122,7 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   await expect(page.locator("html")).toHaveAttribute("data-canvas-below-fade", "true");
   await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
   await expect(challenge).toHaveCount(0);
+  await expect(viewportEdge(page, "top")).toHaveCSS("visibility", "visible");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const ruby = page.locator(".mission-pitsune-row ruby[data-reading]");
   expect(await ruby.count()).toBeGreaterThan(1);

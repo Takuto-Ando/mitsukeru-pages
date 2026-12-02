@@ -192,7 +192,7 @@ test("撮影・描画のセリフを強調し、エリア名と修正のルビ�
   });
   await button(page, "つづきから").click();
   const accent = page.locator(".pitsune-bubble .pitsune-text-highlight");
-  await expect(accent).toHaveText("動物");
+  await expect(accent).toHaveText("動物の写真");
   await expect(accent).toHaveCSS("color", "rgb(249, 168, 70)");
 
   await expect(page.locator(".camera-frame video")).toBeVisible();

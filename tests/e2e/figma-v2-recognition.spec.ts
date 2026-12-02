@@ -157,7 +157,7 @@ test("カメラと撮影・写真の保存は失敗しても同じ画面から�
   await confirmCapturedPhoto(page);
 });
 
-test("チュートリアルの見本写真からもカメラへの再試行で実写に復帰できる", async ({
+test("チュートリアルで許可がない間はグレーを表示し、再試行で実写に復帰できる", async ({
   page,
 }) => {
   await mockTutorialModels(page);
@@ -176,6 +176,8 @@ test("チュートリアルの見本写真からもカメラへの再試行で�
     await button(page, step).click();
   const retry = button(page, "カメラをもう一度開く");
   await expect(retry).toBeVisible();
+  await expect(page.locator(".camera-frame")).toHaveCSS("background-color", "rgb(217, 217, 217)");
+  await expect(page.locator(".replica-camera-sample")).toHaveCount(0);
   await expect(page.locator("img.camera-pitsune-binoculars")).toHaveAttribute(
     "src",
     /\/replica-assets\/camera-binoculars\.svg$/,
@@ -758,7 +760,7 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   await page.goto("./");
   await button(page, "つづきから").click();
   await expect(page.locator(".pitsune-bubble")).toHaveText(
-    "動物を探しにいこう！",
+    "動物の写真を撮ろう！",
   );
   await button(page, "シャッター").click();
   const review = page.locator(".design3-photo-review");

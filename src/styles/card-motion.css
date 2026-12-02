@@ -108,7 +108,7 @@
     animation: gallery-photo-shine 640ms 340ms ease-out both;
   }
 
-  .gallery-screen .gallery-camera:active .gallery-mark--camera {
+  .gallery-screen:not([data-album-view]) .gallery-camera:active .gallery-mark--camera {
     animation: gallery-camera-tap 250ms ease-out;
   }
 
@@ -239,7 +239,7 @@
 
 @keyframes gallery-camera-tap {
   45% {
-    rotate: -9deg;
+    scale: 1.12;
   }
 }
 

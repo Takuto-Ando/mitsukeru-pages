@@ -152,7 +152,6 @@ const chromeColors: Partial<Record<Screen, string>> = {
   easel: "#fffaf0",
   tutorial: "#fffaf0",
   gallery: "#f9a846",
-  challenge: "#f9a846",
 };
 
 const introSteps = [
@@ -189,13 +188,16 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   useLayoutEffect(() => {
     if (legacy) return;
     const chromeColor = chromeColors[screen];
-    if (!chromeColor) return;
+    const sketch = screen === "challenge" || screen === "draw" || screen === "result";
+    if (!chromeColor && !sketch) return;
     const theme = document.querySelector('meta[name="theme-color"]');
     if (!theme) return;
     const previous = theme.getAttribute("content");
-    theme.setAttribute("content", chromeColor);
+    if (chromeColor) theme.setAttribute("content", chromeColor);
+    else theme.removeAttribute("content");
     return () => {
-      if (previous) theme.setAttribute("content", previous);
+      if (previous === null) theme.removeAttribute("content");
+      else theme.setAttribute("content", previous);
     };
   }, [legacy, screen]);
   useEffect(() => {
@@ -304,7 +306,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [retakingPhoto, setRetakingPhoto] = useState(false);
   const retaking = useRef(false);
   const [galleryLoadAttempt, setGalleryLoadAttempt] = useState(0);
-  const [galleryLoadFailed, setGalleryLoadFailed] = useState(false);
+  const [galleryStatus, setGalleryStatus] = useState<"loading" | "ready" | "error">("loading");
   const keepGalleryRecords = legacy || screen === "gallery";
   const galleryOpen = useRef(keepGalleryRecords);
   galleryOpen.current = keepGalleryRecords;
@@ -387,14 +389,15 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   useEffect(() => {
     if (!keepGalleryRecords) {
       setRecords((current) => (current.length ? [] : current));
-      setGalleryLoadFailed(false);
+      setGalleryStatus("loading");
       return;
     }
     let active = true;
+    setGalleryStatus("loading");
     loadReplicaRecords().then(
       (saved) => {
         if (!active) return;
-        setGalleryLoadFailed(false);
+        setGalleryStatus("ready");
         setRecords((current) =>
           Array.from(
             new Map(
@@ -404,7 +407,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         );
       },
       () => {
-        if (active) setGalleryLoadFailed(true);
+        if (active) setGalleryStatus("error");
       },
     );
     return () => {
@@ -829,7 +832,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
               )}
             </div>
           )}
-          {screen === "gallery" && galleryLoadFailed && (
+          {screen === "gallery" && galleryStatus === "error" && (
             <div className="design3-alert replica-storage-error">
               <p role="alert">ギャラリーを開けませんでした。</p>
               <button
@@ -846,8 +849,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                 sketchStage
                   ? "sketch-stage"
                   : screen === "intro" || screen === "tutorial-models"
-                  ? `intro-${introPage}`
-                  : screen
+                    ? legacy ? `intro-${introPage}` : "tutorial-intro"
+                    : screen
               }
               className="replica-screen"
               data-sketch-stage={sketchStage || undefined}
@@ -1096,12 +1099,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                 </>
               )}
               {showPraise && (
-                <SketchCelebration
-                  message={showPraise}
-                  leaving={screen === "result"}
-                  onContinue={showResult}
-                  onExit={() => setSketchCelebration(undefined)}
-                />
+                <Suspense fallback={null}>
+                  <SketchCelebration
+                    message={showPraise}
+                    leaving={screen === "result"}
+                    onContinue={showResult}
+                    onExit={() => setSketchCelebration(undefined)}
+                  />
+                </Suspense>
               )}
               {screen === "tutorial" && (
                 <TutorialEndScreen
@@ -1116,6 +1121,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
               {screen === "gallery" && (
                 <ReplicaGallery
                   records={records}
+                  recordsLoading={galleryStatus === "loading"}
                   legacy={legacy}
                   deviceSaveEnabled={preferences.deviceSaveEnabled}
                   onBack={() => restartCamera()}

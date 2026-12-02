@@ -15,6 +15,8 @@ type SketchPresentation = {
   resultViewport?: SceneViewport;
   hintArtwork?: string;
   penWood?: string;
+  penShadow?: readonly [primary: number, secondary?: number];
+  hintPenShadow?: readonly [primary: number, secondary?: number];
   inkLayer?: "behind" | "above";
   motion?: { kind: CelebrationKind | "tongue"; origin?: Point };
   resultMotion?: AnimalResultMotion;
@@ -146,15 +148,20 @@ const designs: Record<string, SketchDesign> = {
       [230, 280, 125, 211],
     ),
     penWood: "#ffdab9",
+    penShadow: [0.19], // Figma 610:5307 and 610:4341
   },
-  "kyoto-n-meleagris": figmaPart(
-    "guineafowl",
-    "ホロホロチョウの模様",
-    "体をよく観察してみて！",
-    "above",
-    "guineafowl-hide",
-    [85, 305, 286, 202],
-  ),
+  "kyoto-n-meleagris": {
+    ...figmaPart(
+      "guineafowl",
+      "ホロホロチョウの模様",
+      "体をよく観察してみて！",
+      "above",
+      "guineafowl-hide",
+      [85, 305, 286, 202],
+    ),
+    penShadow: [0.19, 0.19], // Figma 610:5462 and 610:5453
+    hintPenShadow: [0.25, 0.19], // Figma 610:4584 and 610:4575
+  },
   "kyoto-g-eremita": {
     ...figmaPart(
       "ibis",

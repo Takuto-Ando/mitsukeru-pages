@@ -44,6 +44,7 @@ export function SettingsDialog({
   const [pending, setPending] = useState(pendingShareCount);
   const [shareNote, setShareNote] = useState("");
   const refreshPending = () => void countPendingShares().then(setPending);
+  const ShareSection = product ? "div" : "details";
   useEffect(() => {
     const element = dialog.current;
     if (open && !element?.open) {
@@ -144,8 +145,8 @@ export function SettingsDialog({
         )}
         {!product && <SpeechSettings />}
         {!automaticStudyShare && (
-          <details className="dictionary-check">
-            <summary>絵の自動送信（研究用）</summary>
+          <ShareSection className={product ? "observation-share-setting" : "dictionary-check"}>
+            {!product && <summary>絵の自動送信（研究用）</summary>}
             <div className="share-setting">
               <label className="share-consent">
                 <input
@@ -227,7 +228,7 @@ export function SettingsDialog({
                 </>
               )}
             </div>
-          </details>
+          </ShareSection>
         )}
         {!product && (
           <>

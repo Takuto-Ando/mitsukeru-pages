@@ -191,8 +191,8 @@ button .card-lettering-text {
   .design3-intro[data-entry-lettering="finish"]
   .card-lettering-text {
   color: #835c3b;
-  font-size: min(5.35cqw, 20.25px);
-  line-height: 2.08;
+  font-size: min(5.71cqw, 21.57px);
+  line-height: 1.93;
   letter-spacing: 0;
   text-wrap: nowrap;
 }

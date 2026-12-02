@@ -70,6 +70,11 @@
     animation: none;
   }
 
+  .replica-app[data-variant="product"]
+    .replica-screen:has(.design3-intro[data-tutorial-step]):not([data-first-intro]) {
+    animation: none;
+  }
+
   .replica-app[data-variant="product"] .replica-screen[data-first-intro] {
     animation: tutorial-page-in 410ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
   }

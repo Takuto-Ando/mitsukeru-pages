@@ -282,9 +282,18 @@
   max-height: calc(
     100dvh - 2 * max(58px, env(safe-area-inset-top), env(safe-area-inset-bottom))
   );
-  padding-block: 20px;
+  padding: 28px clamp(18px, 6vw, 24px) 22px;
   border-radius: 28px;
   background: var(--observation-dialog-paper);
+}
+
+.observation-share-setting {
+  margin-block-start: 16px;
+}
+
+.observation-share-setting .share-consent input {
+  flex: none;
+  accent-color: #86a843;
 }
 
 .settings-dialog[data-product]::backdrop {

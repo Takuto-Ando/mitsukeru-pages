@@ -5,6 +5,7 @@ import {
   expectViewportEdges,
   mockTutorialModels,
   test,
+  useTestCamera,
   viewportEdge,
   type Page,
 } from "./fixtures";
@@ -126,6 +127,19 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
       "animation-name", "tutorial-page-in",
     );
     const mascot = page.locator(".design3-intro-original");
+    const progress = page.locator(".design3-tutorial-progress");
+    await page.locator(".replica-screen[data-first-intro]").evaluate((screen) =>
+      Promise.all(screen.getAnimations().map((animation) => animation.finished)),
+    );
+    const dots = (await progress.boundingBox())!;
+    expect(dots.y).toBeCloseTo(60, 1);
+    expect(dots.width).toBeCloseTo(80.75, 1);
+    await expect(progress.locator("span").first()).toHaveCSS(
+      "background-color", "rgb(249, 168, 70)",
+    );
+    await expect(progress.locator("span").last()).toHaveCSS(
+      "background-color", "rgb(211, 201, 182)",
+    );
     await expect(mascot).toHaveCSS(
       "animation-name",
       /^card-mascot-in,\s*pitsune-breathe$/,
@@ -151,6 +165,12 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
     const heading = (await loading.getByRole("heading").boundingBox())!;
     const meter = (await loading.getByRole("progressbar").boundingBox())!;
     expect(panel.y + panel.height / 2).toBeCloseTo(358, 0);
+    expect(await loading.getByRole("heading").evaluate((heading) =>
+      parseFloat(getComputedStyle(heading).fontSize),
+    )).toBeCloseTo(33.35, 2);
+    await expect(loading.locator(".tutorial-model-caption")).toHaveCSS(
+      "font-size", "11.16px",
+    );
     expect(heading.y - panel.y).toBeCloseTo(
       panel.y + panel.height - meter.y - meter.height,
       0,
@@ -164,6 +184,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   page,
 }) => {
   await mockTutorialModels(page);
+  await useTestCamera(page, false);
   const base = test.info().project.use.baseURL!;
   const production = usesProductionShare(base);
   const endpoint = production
@@ -176,13 +197,6 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     : "https://script.google.com/macros/s/zooketch-test/exec";
   await page.addInitScript(
     ({ url, production }) => {
-      Object.defineProperty(navigator, "mediaDevices", {
-        value: {
-          getUserMedia: async () => {
-            throw new DOMException("Permission denied", "NotAllowedError");
-          },
-        },
-      });
       if (!production)
         localStorage.setItem(
           "zooketch-share-v1",
@@ -209,6 +223,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   );
   await expectLicensedTypeface(page, ".design3-title-tagline");
   await expect(button("つづきから")).toBeEnabled();
+  for (const control of ["はじめから", "つづきから", "Language"]) {
+    const bounds = (await button(control).boundingBox())!;
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
+  }
   await expect(
     page.getByText("Google連携（準備中）", { exact: true }),
   ).toHaveCount(0);
@@ -235,7 +253,11 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     ).toBe("600");
   }
   await button("はじめから").click();
+  await page.getByRole("button", { name: "難易度 かんたん", exact: true }).click();
   await button("決定！").click();
+  await page.locator(".replica-screen[data-first-intro]").evaluate((screen) => {
+    screen.setAttribute("data-test-tutorial-shell", "");
+  });
   await expect(button("スキップ")).toHaveCount(0);
   for (const [index, [id, choice, lines]] of [
     [
@@ -255,6 +277,9 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     ],
   ].entries()) {
     await expect(node(id)).toBeVisible();
+    await expect(page.locator(".replica-screen")).toHaveAttribute(
+      "data-test-tutorial-shell", "",
+    );
     await expect(node(id).locator(".entry-caption-line")).toHaveText(lines);
     const progress = page.getByRole("img", {
       name: `チュートリアル ${index + 1} / 5`,
@@ -268,11 +293,11 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(node("43-1681")).toBeVisible();
   await expect(button("せってい")).toBeDisabled();
   await button("シャッター").click();
-  await expect(node("43-1745")).toBeVisible();
-  await button("シャッター").click();
+  await button("修正").click();
+  await button("キリン").click();
   await expect(node("733-4043")).toBeVisible();
   const photoSize = await page
-    .getByRole("img", { name: "見本写真のキリン", exact: true })
+    .getByRole("img", { name: "撮影した動物の写真", exact: true })
     .evaluate(async (element: HTMLImageElement) => {
       await element.decode();
       return [element.naturalWidth, element.naturalHeight];
@@ -285,8 +310,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(page.getByText("きらりん", { exact: true })).toHaveCount(0);
   await expect(button("撮りなおす")).toBeEnabled();
   await button("撮りなおす").click();
-  await expect(node("43-1745")).toBeVisible();
+  await expect(node("43-1681")).toBeVisible();
   await button("シャッター").click();
+  await button("修正").click();
+  await button("キリン").click();
   await expect(node("733-4043")).toBeVisible();
   await expectPitsuneFace(button("描いてもらう"), 2, [249, 168, 70, 255]);
   await button("描いてもらう").click();
@@ -330,8 +357,9 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   ).toBeVisible();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => {
-    document.addEventListener("animationstart", (event) => {
-      if (event.animationName !== "scene-fade-out" || !(event.target instanceof Element)) return;
+    document.addEventListener("transitionstart", (event) => {
+      if (event.propertyName !== "opacity" || !(event.target instanceof Element) ||
+          !event.target.hasAttribute("data-leaving")) return;
       if (event.target.matches(".design3-challenge"))
         document.documentElement.dataset.challengeFadeOut = "played";
       if (event.target.matches('[data-purpose="sketch"]'))
@@ -341,7 +369,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("描いてみる！").click();
   await expect(node("52-5984")).toBeVisible();
   await expect(page.locator(".design3-challenge")).toHaveCSS(
-    "animation-name", "scene-fade-in",
+    "transition-duration", "0.34s",
   );
   await expect(
     node("52-5984").getByText("次は君の番だよ", { exact: false }),
@@ -371,11 +399,14 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("できた！").click();
   const celebration = page.locator('[data-purpose="sketch"]');
   await expect(celebration).toBeVisible();
-  await expect(celebration).toHaveCSS("animation-name", "scene-fade-in");
-  for (const side of ["top", "bottom"] as const) {
-    await expect(viewportEdge(page, side)).toHaveCSS("animation-name", "scene-edge-in");
-    await expect(viewportEdge(page, side)).toHaveCSS("animation-duration", "0.3s");
-  }
+  await expect(celebration).toHaveCSS("transition-duration", "0.3s");
+  await expect(celebration).toHaveCSS("background-color", "rgba(206, 140, 52, 0.9)");
+  const praiseCaption = (await celebration.locator("p").boundingBox())!;
+  expect(praiseCaption.y).toBeCloseTo(page.viewportSize()!.height / 2 - 184, 0);
+  const face = (await celebration.locator(".design3-celebration-mascot > img").first().boundingBox())!;
+  expect(face.width).toBeCloseTo(page.viewportSize()!.width * 0.8782, 0);
+  for (const side of ["top", "bottom"] as const)
+    await expect(viewportEdge(page, side)).toHaveCSS("visibility", "hidden");
   await expect(canvas).toBeVisible();
   const starGroups = celebration.locator(".photo-celebration-stars");
   await expect(starGroups).toHaveCount(2);
@@ -467,6 +498,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
 test("フローBは写真確認から通常の難易度選択と描画を通って撮影に戻る", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     Object.defineProperty(navigator, "mediaDevices", {
@@ -495,6 +527,8 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   await expect(node("66-7869")).toBeVisible();
   await button("ヒントを見る").click();
   await expect(node("66-8070")).toBeVisible();
+  const drawingButton = (await button("できた！").boundingBox())!;
+  expect(drawingButton.y + drawingButton.height).toBeLessThanOrEqual(568 - 20);
   const slider = page.getByRole("slider", { name: "ペンの太さ" });
   await slider.press("ArrowRight");
   const preview = page.locator(".brush-width-preview");
@@ -517,6 +551,8 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   await button("できた！").click();
   await expect(page.locator('[data-purpose="sketch"]')).toBeVisible();
   await expect(node("66-10524")).toBeVisible();
+  const resultButton = (await button("写真を撮る").boundingBox())!;
+  expect(resultButton.y).toBeCloseTo(drawingButton.y, 1);
   await expect(
     page.getByRole("heading", { name: "なんでこんな形なのかな？" }),
   ).toBeVisible();
@@ -559,8 +595,10 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   ).toBeVisible();
   await expect(settings.locator(".observation-preference-row ruby")).toHaveCount(0);
   expect(await settingsAction.boundingBox()).toEqual(layoutBefore);
-  await settings.getByText("絵の自動送信（研究用）", { exact: true }).click();
+  await expect(settings.getByText("絵の自動送信（研究用）", { exact: true })).toHaveCount(0);
   const consent = settings.getByRole("checkbox");
+  await expect(consent).toBeVisible();
+  await expect(consent).toHaveCSS("accent-color", "rgb(134, 168, 67)");
   if (usesProductionShare(test.info().project.use.baseURL!)) {
     await expect(consent).toBeChecked();
     await expect(settings.getByLabel(/送信先URL|トークン/)).toHaveCount(0);
@@ -600,7 +638,8 @@ test("スケッチ準備と課題タイトルをタップすると描画へ進�
   await button("やってみる！").click();
   await button("撮ってみる！").click();
   await button("シャッター").click();
-  await button("シャッター").click();
+  await button("修正").click();
+  await button("キリン").click();
   await button("描いてもらう").click();
   await expect(shell).toHaveAttribute("data-screen", "easel");
   await button("描いてみる！").click();

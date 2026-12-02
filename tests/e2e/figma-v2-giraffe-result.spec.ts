@@ -261,7 +261,7 @@ test("ふつうの舌はキリンの下に描けて、葉を一枚ずつ口へ�
   await button("できた！").click();
   await expect(page.locator('[data-purpose="sketch"]')).toHaveCSS(
     "background-color",
-    "rgba(190, 133, 50, 0.82)",
+    "rgba(206, 140, 52, 0.9)",
   );
   await expect(
     page.getByRole("heading", { name: "なんでこんな形なのかな？" }),

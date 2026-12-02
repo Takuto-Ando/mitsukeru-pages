@@ -5,6 +5,30 @@ import { expect, expectViewportEdges, test, type Page } from "./fixtures";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
+test("空き枠に読み込み中の色と動きを出し、読み込み後にシルエットを表示する", async ({ page }) => {
+  let releaseSilhouette!: () => void;
+  const loading = new Promise<void>((resolve) => { releaseSilhouette = resolve; });
+  await page.route("**/illustrations/album/giraffe.svg", async (route) => {
+    await loading;
+    await route.continue();
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  await button(page, "つづきから").click();
+  await button(page, "アルバム").click();
+  await button(page, "アフリカの草原").click();
+  const slot = page.locator('.album-silhouette[data-animal-id="giraffe"]');
+  try {
+    await expect(slot).toHaveCSS("background-color", "rgb(247, 240, 229)");
+    await expect(slot).toHaveCSS("animation-name", "album-thumbnail-loading");
+    await expect(slot.locator("img")).toHaveCSS("visibility", "hidden");
+  } finally {
+    releaseSilhouette();
+  }
+  await expect(slot.locator("img")).toBeVisible();
+  await expect(slot).not.toHaveAttribute("data-thumbnail-loading");
+});
+
 async function savedGallery(page: Page, oldPaper = false, completed = false) {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");

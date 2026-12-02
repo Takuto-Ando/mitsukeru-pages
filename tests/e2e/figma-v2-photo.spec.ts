@@ -4,8 +4,9 @@ import { designCardViewport } from "../../src/drawing/viewport";
 import {
   drawGiraffeTongue,
   expect,
-  expectViewportEdges,
   mockTutorialModels,
+  useTestCamera,
+  viewportEdge,
   test,
   type Page,
 } from "./fixtures";
@@ -133,46 +134,6 @@ async function descriptionOffset(card: Locator) {
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
-}
-
-async function useTestCamera(page: Page, completedTutorial: boolean) {
-  await page.addInitScript((completed) => {
-    if (completed) localStorage.setItem("zooketch-replica-tutorial-v2", "1");
-    const track = { stop() {} };
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: {
-        getUserMedia: async (constraints: MediaStreamConstraints) => {
-          document.documentElement.dataset.cameraRequested =
-            JSON.stringify(constraints);
-          return { getTracks: () => [track], getVideoTracks: () => [track] };
-        },
-      },
-    });
-    Object.defineProperties(HTMLVideoElement.prototype, {
-      srcObject: { configurable: true, set() {}, get: () => null },
-      videoWidth: { configurable: true, get: () => 640 },
-      videoHeight: { configurable: true, get: () => 480 },
-      play: {
-        configurable: true,
-        value(this: HTMLVideoElement) {
-          this.dispatchEvent(new Event("loadeddata"));
-          return Promise.resolve();
-        },
-      },
-    });
-    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (
-      ...args: Parameters<typeof drawImage>
-    ) {
-      if (args[0] instanceof HTMLVideoElement) {
-        this.fillStyle = "#74bbb0";
-        this.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        return;
-      }
-      return drawImage.apply(this, args);
-    };
-  }, completedTutorial);
 }
 
 async function chooseAnimal(page: Page, name: string) {
@@ -722,7 +683,11 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
   await button(page, "描いてみる！").click();
   await expect(page.locator("[data-screen=challenge]")).toBeVisible();
   await expect(toast).toBeVisible();
-  await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(249, 168, 70)");
+  await expect(page.locator(".challenge-background")).toHaveCSS(
+    "background-color", "rgb(249, 168, 70)",
+  );
+  for (const side of ["top", "bottom"] as const)
+    await expect(viewportEdge(page, side)).toHaveCSS("visibility", "hidden");
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCount(0);
 });

@@ -120,7 +120,7 @@ export const messages: Record<string, Translation> = {
   動物: ["Animal", "动物"],
   動物を撮影しよう: ["Take a photo of an animal", "给动物拍照"],
   "動物を探しにいこう！": ["Let’s find an animal!", "去找找动物吧！"],
-  "動物の写真を撮ろう！": ["Take a photo of an animal!", "给动物拍张照片吧！"],
+  "動物の写真を撮ろう！": ["Take an animal photo!", "给动物拍张照片吧！"],
   "写真を撮って確かめよう！": [
     "Take a photo to check!",
     "拍张照片确认一下吧！",

@@ -594,7 +594,7 @@
 
 .replica-gallery[data-album-view] .album-silhouette {
   overflow: hidden;
-  background: #f7f0e5;
+  background: var(--album-placeholder);
   box-shadow: inset 0 2px 5px #835c3b0b;
 }
 
@@ -611,6 +611,36 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.replica-gallery[data-album-view] {
+  --album-placeholder: #f7f0e5;
+}
+
+.album-thumbnail {
+  width: 100%;
+  height: 100%;
+}
+
+.replica-gallery[data-album-view] [data-thumbnail-loading] {
+  background: var(--album-placeholder);
+}
+
+.replica-gallery [data-thumbnail-loading] > :is(img, svg) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replica-gallery[data-album-view] [data-thumbnail-loading] {
+    background-image: linear-gradient(105deg, transparent 30%, #fff8 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: album-thumbnail-loading 1.15s linear infinite;
+  }
+}
+
+@keyframes album-thumbnail-loading {
+  from { background-position: 110% 0; }
+  to { background-position: -110% 0; }
 }
 
 /* Gallery cards retain their separate photo and sketch palettes. */

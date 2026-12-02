@@ -67,6 +67,46 @@ export async function mockTutorialModels(
     );
 }
 
+export async function useTestCamera(page: Page, completedTutorial: boolean) {
+  await page.addInitScript((completed) => {
+    if (completed) localStorage.setItem("zooketch-replica-tutorial-v2", "1");
+    const track = { stop() {} };
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async (constraints: MediaStreamConstraints) => {
+          document.documentElement.dataset.cameraRequested =
+            JSON.stringify(constraints);
+          return { getTracks: () => [track], getVideoTracks: () => [track] };
+        },
+      },
+    });
+    Object.defineProperties(HTMLVideoElement.prototype, {
+      srcObject: { configurable: true, set() {}, get: () => null },
+      videoWidth: { configurable: true, get: () => 640 },
+      videoHeight: { configurable: true, get: () => 480 },
+      play: {
+        configurable: true,
+        value(this: HTMLVideoElement) {
+          this.dispatchEvent(new Event("loadeddata"));
+          return Promise.resolve();
+        },
+      },
+    });
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (
+      ...args: Parameters<typeof drawImage>
+    ) {
+      if (args[0] instanceof HTMLVideoElement) {
+        this.fillStyle = "#74bbb0";
+        this.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        return;
+      }
+      return drawImage.apply(this, args);
+    };
+  }, completedTutorial);
+}
+
 export const test = base.extend<{
   testLiveModel: boolean;
   isolateModels: void;

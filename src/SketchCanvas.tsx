@@ -654,6 +654,9 @@ export function SketchCanvas({
   const penActive = !erase && !fillMode;
   const penSlots =
     missionTitle && !isFreeDrawing ? ([0, 1] as const) : ([0] as const);
+  const penShadows = observationTools
+    ? (showTarget ? presentation?.hintPenShadow : undefined) ?? presentation?.penShadow
+    : undefined;
   function togglePalette(trigger: HTMLButtonElement, open = !paletteOpen) {
     paletteTrigger.current = trigger;
     setPaletteOpen(open);
@@ -803,254 +806,256 @@ export function SketchCanvas({
           </div>
         </div>
       )}
-      <div className="sketch-frame">
-        <div className="sketch-history" role="group" aria-label="描画履歴">
-          <button
-            aria-label="ひとつ戻す"
-            disabled={!(canUndo ?? !!strokes.length)}
-            onClick={() =>
-              onUndo ? onUndo() : onChange(strokes.slice(0, -1), "erase")
+      <div className="sketch-frame-slot">
+        <div className="sketch-frame">
+          <div className="sketch-history" role="group" aria-label="描画履歴">
+            <button
+              aria-label="ひとつ戻す"
+              disabled={!(canUndo ?? !!strokes.length)}
+              onClick={() =>
+                onUndo ? onUndo() : onChange(strokes.slice(0, -1), "erase")
+              }
+            >
+              <img alt="" src={assetPath("figma/entry/undo.svg")} />
+              <span>もどる</span>
+            </button>
+            <button aria-label="ひとつ進む" disabled={!canRedo} onClick={onRedo}>
+              <img alt="" src={assetPath("figma/entry/redo.svg")} />
+              <span>すすむ</span>
+            </button>
+          </div>
+          <div
+            className={"drawing-paper " + (drawing ? "is-drawing" : "")}
+            style={
+              {
+                aspectRatio: viewport?.aspectRatio ?? `600 / ${frameHeight}`,
+                "--scene-ratio": 600 / frameHeight,
+                transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+                transformOrigin: "center center",
+                zIndex: zoom !== 1 ? 5 : undefined,
+              } as CSSProperties
             }
           >
-            <img alt="" src={assetPath("figma/entry/undo.svg")} />
-            <span>もどる</span>
-          </button>
-          <button aria-label="ひとつ進む" disabled={!canRedo} onClick={onRedo}>
-            <img alt="" src={assetPath("figma/entry/redo.svg")} />
-            <span>すすむ</span>
-          </button>
-        </div>
-        <div
-          className={"drawing-paper " + (drawing ? "is-drawing" : "")}
-          style={
-            {
-              aspectRatio: viewport?.aspectRatio ?? `600 / ${frameHeight}`,
-              "--scene-ratio": 600 / frameHeight,
-              transform: zoom !== 1 ? `scale(${zoom})` : undefined,
-              transformOrigin: "center center",
-              zIndex: zoom !== 1 ? 5 : undefined,
-            } as CSSProperties
-          }
-        >
-          <div
-            className="scene-stage"
-            style={viewportStyle}
-            data-testid="full-animal-stage"
-            data-view="whole"
-          >
-            <svg
-              className="eye-template"
-              viewBox={`0 0 600 ${frameHeight}`}
-              preserveAspectRatio="none"
-              aria-label={
-                isFreeDrawing
-                  ? "白い画用紙"
-                  : scene.label + "を描き足すイラスト"
-              }
-              role="img"
+            <div
+              className="scene-stage"
+              style={viewportStyle}
+              data-testid="full-animal-stage"
+              data-view="whole"
             >
-              {!isFreeDrawing && !useFullForeground && (
-                <SceneBase scene={scene} />
-              )}
-              {showTarget && <TargetRegions scene={scene} />}
-            </svg>
-            {assist.ghost && ghostSrc && (
-              <img
-                className="underlay ghost-underlay"
-                src={assetPath(ghostSrc)}
-                alt=""
-                aria-hidden="true"
-              />
-            )}
-            {coloringSrc && (
-              <img
-                className="underlay coloring-underlay"
-                src={assetPath(coloringSrc)}
-                alt=""
-                aria-hidden="true"
-              />
-            )}
-            {assist.photo && photoUrl && (
-              <img
-                className="underlay photo-underlay"
-                src={photoUrl}
-                alt=""
-                aria-hidden="true"
-              />
-            )}
-            {assist.grid && (
               <svg
-                className="underlay grid-overlay"
+                className="eye-template"
                 viewBox={`0 0 600 ${frameHeight}`}
                 preserveAspectRatio="none"
-                aria-hidden="true"
+                aria-label={
+                  isFreeDrawing
+                    ? "白い画用紙"
+                    : scene.label + "を描き足すイラスト"
+                }
+                role="img"
               >
-                {[100, 200, 300, 400, 500].map((x) => (
-                  <line key={`v${x}`} x1={x} y1={0} x2={x} y2={frameHeight} />
-                ))}
-                {Array.from(
-                  { length: Math.floor((frameHeight - 1) / 100) },
-                  (_, i) => (i + 1) * 100,
-                ).map((y) => (
-                  <line key={`h${y}`} x1={0} y1={y} x2={600} y2={y} />
-                ))}
+                {!isFreeDrawing && !useFullForeground && (
+                  <SceneBase scene={scene} />
+                )}
+                {showTarget && <TargetRegions scene={scene} />}
               </svg>
-            )}
-            <canvas
-              ref={ref}
-              data-testid="canvas"
-              aria-label="観察した形を描くキャンバス"
-              onPointerDown={(event) => {
-                if (
-                  active.current !== null ||
-                  !event.isPrimary ||
-                  event.button !== 0
-                )
-                  return;
-                event.preventDefault();
-                active.current = event.pointerId;
-                activeTool.current = erase ? "eraser" : "pen";
-                onDrawingActivity?.(true, activeTool.current);
-                try {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                } catch {
-                  /* The pointer may already have ended. */
-                }
-                const position = point(event);
-                if (stampMode) {
-                  active.current = null;
-                  const anchor: Stroke = [
-                    position,
-                    { x: position.x + 0.01, y: position.y },
-                  ];
-                  setStrokeStyle(anchor, {
-                    color: activeBrush.current.color,
-                    width: 52,
-                    stamp: stampId,
-                  });
-                  onChange([...strokes, anchor], "draw");
-                  if (ref.current?.hasPointerCapture(event.pointerId))
-                    ref.current.releasePointerCapture(event.pointerId);
-                  callbacks.current.onDrawingActivity?.(false, "pen");
-                  return;
-                }
-                if (fillMode) {
-                  active.current = null;
-                  doFill(position);
-                  if (ref.current?.hasPointerCapture(event.pointerId))
-                    ref.current.releasePointerCapture(event.pointerId);
-                  callbacks.current.onDrawingActivity?.(false, "pen");
-                  return;
-                }
-                if (activeTool.current === "eraser") {
-                  lastErase.current = null;
-                  moveEraserRing(event);
-                  eraseAt(position);
-                } else {
-                  if (event.pointerType !== "touch") moveBrushRing(event);
-                  current.current = [position];
-                  setDrawing(true);
-                  paint();
-                }
-              }}
-              onPointerMove={(event) => {
-                if (
-                  !event.isPrimary ||
-                  (active.current !== null &&
-                    active.current !== event.pointerId)
-                )
-                  return;
-                if (erase) moveEraserRing(event);
-                else if (event.pointerType !== "touch" && !fillMode)
-                  moveBrushRing(event);
-                if (active.current !== event.pointerId) return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                const paper = event.currentTarget
-                  .closest(".drawing-paper")!
-                  .getBoundingClientRect();
-                const samples = event.nativeEvent.getCoalescedEvents?.() || [];
-                const events = samples.length ? samples : [event];
-                for (const sample of events) {
-                  if (!insidePaper(sample, paper)) {
-                    finish();
+              {assist.ghost && ghostSrc && (
+                <img
+                  className="underlay ghost-underlay"
+                  src={assetPath(ghostSrc)}
+                  alt=""
+                  aria-hidden="true"
+                />
+              )}
+              {coloringSrc && (
+                <img
+                  className="underlay coloring-underlay"
+                  src={assetPath(coloringSrc)}
+                  alt=""
+                  aria-hidden="true"
+                />
+              )}
+              {assist.photo && photoUrl && (
+                <img
+                  className="underlay photo-underlay"
+                  src={photoUrl}
+                  alt=""
+                  aria-hidden="true"
+                />
+              )}
+              {assist.grid && (
+                <svg
+                  className="underlay grid-overlay"
+                  viewBox={`0 0 600 ${frameHeight}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {[100, 200, 300, 400, 500].map((x) => (
+                    <line key={`v${x}`} x1={x} y1={0} x2={x} y2={frameHeight} />
+                  ))}
+                  {Array.from(
+                    { length: Math.floor((frameHeight - 1) / 100) },
+                    (_, i) => (i + 1) * 100,
+                  ).map((y) => (
+                    <line key={`h${y}`} x1={0} y1={y} x2={600} y2={y} />
+                  ))}
+                </svg>
+              )}
+              <canvas
+                ref={ref}
+                data-testid="canvas"
+                aria-label="観察した形を描くキャンバス"
+                onPointerDown={(event) => {
+                  if (
+                    active.current !== null ||
+                    !event.isPrimary ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  active.current = event.pointerId;
+                  activeTool.current = erase ? "eraser" : "pen";
+                  onDrawingActivity?.(true, activeTool.current);
+                  try {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  } catch {
+                    /* The pointer may already have ended. */
+                  }
+                  const position = point(event);
+                  if (stampMode) {
+                    active.current = null;
+                    const anchor: Stroke = [
+                      position,
+                      { x: position.x + 0.01, y: position.y },
+                    ];
+                    setStrokeStyle(anchor, {
+                      color: activeBrush.current.color,
+                      width: 52,
+                      stamp: stampId,
+                    });
+                    onChange([...strokes, anchor], "draw");
+                    if (ref.current?.hasPointerCapture(event.pointerId))
+                      ref.current.releasePointerCapture(event.pointerId);
+                    callbacks.current.onDrawingActivity?.(false, "pen");
                     return;
                   }
-                  const position = point(sample, rect);
-                  if (activeTool.current === "eraser") eraseAt(position);
-                  else append(position);
-                }
-                paint();
-              }}
-              onPointerUp={(event) => {
-                if (active.current !== event.pointerId) return;
-                const paper = event.currentTarget
-                  .closest(".drawing-paper")!
-                  .getBoundingClientRect();
-                if (activeTool.current === "pen" && insidePaper(event, paper))
-                  append(point(event));
-                finish();
-              }}
-              onPointerCancel={(event) => {
-                if (active.current === event.pointerId) finish();
-              }}
-              onLostPointerCapture={(event) => {
-                if (active.current === event.pointerId) finish();
-              }}
-              onPointerLeave={(event) => {
-                if (!event.isPrimary) return;
-                if (active.current === null) hideEraserRing();
-                hideBrushRing();
-              }}
-            />
-            {drawForeground && !isFreeDrawing && (
-              <svg
-                className="eye-template drawing-foreground"
-                viewBox={`0 0 600 ${frameHeight}`}
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {useFullForeground ? (
-                  <SceneBase scene={scene} foreground />
-                ) : (
-                  <>
-                    <defs>
-                      <mask
-                        id={foregroundMask}
-                        maskUnits="userSpaceOnUse"
-                        x="0"
-                        y="0"
-                        width="600"
-                        height={frameHeight}
-                      >
-                        <rect width="600" height={frameHeight} fill="white" />
-                        <g fill="black">
-                          <SceneRegions scene={scene} />
-                        </g>
-                      </mask>
-                    </defs>
-                    <g mask={`url(#${foregroundMask})`}>
-                      <SceneBase scene={scene} foreground />
-                    </g>
-                  </>
-                )}
-              </svg>
-            )}
-            {erase && (
-              <div
-                ref={eraserRing}
-                className="eraser-ring"
-                aria-hidden="true"
+                  if (fillMode) {
+                    active.current = null;
+                    doFill(position);
+                    if (ref.current?.hasPointerCapture(event.pointerId))
+                      ref.current.releasePointerCapture(event.pointerId);
+                    callbacks.current.onDrawingActivity?.(false, "pen");
+                    return;
+                  }
+                  if (activeTool.current === "eraser") {
+                    lastErase.current = null;
+                    moveEraserRing(event);
+                    eraseAt(position);
+                  } else {
+                    if (event.pointerType !== "touch") moveBrushRing(event);
+                    current.current = [position];
+                    setDrawing(true);
+                    paint();
+                  }
+                }}
+                onPointerMove={(event) => {
+                  if (
+                    !event.isPrimary ||
+                    (active.current !== null &&
+                      active.current !== event.pointerId)
+                  )
+                    return;
+                  if (erase) moveEraserRing(event);
+                  else if (event.pointerType !== "touch" && !fillMode)
+                    moveBrushRing(event);
+                  if (active.current !== event.pointerId) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const paper = event.currentTarget
+                    .closest(".drawing-paper")!
+                    .getBoundingClientRect();
+                  const samples = event.nativeEvent.getCoalescedEvents?.() || [];
+                  const events = samples.length ? samples : [event];
+                  for (const sample of events) {
+                    if (!insidePaper(sample, paper)) {
+                      finish();
+                      return;
+                    }
+                    const position = point(sample, rect);
+                    if (activeTool.current === "eraser") eraseAt(position);
+                    else append(position);
+                  }
+                  paint();
+                }}
+                onPointerUp={(event) => {
+                  if (active.current !== event.pointerId) return;
+                  const paper = event.currentTarget
+                    .closest(".drawing-paper")!
+                    .getBoundingClientRect();
+                  if (activeTool.current === "pen" && insidePaper(event, paper))
+                    append(point(event));
+                  finish();
+                }}
+                onPointerCancel={(event) => {
+                  if (active.current === event.pointerId) finish();
+                }}
+                onLostPointerCapture={(event) => {
+                  if (active.current === event.pointerId) finish();
+                }}
+                onPointerLeave={(event) => {
+                  if (!event.isPrimary) return;
+                  if (active.current === null) hideEraserRing();
+                  hideBrushRing();
+                }}
               />
-            )}
-            {!erase && !fillMode && (
-              <div ref={brushRing} className="brush-ring" aria-hidden="true" />
-            )}
+              {drawForeground && !isFreeDrawing && (
+                <svg
+                  className="eye-template drawing-foreground"
+                  viewBox={`0 0 600 ${frameHeight}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {useFullForeground ? (
+                    <SceneBase scene={scene} foreground />
+                  ) : (
+                    <>
+                      <defs>
+                        <mask
+                          id={foregroundMask}
+                          maskUnits="userSpaceOnUse"
+                          x="0"
+                          y="0"
+                          width="600"
+                          height={frameHeight}
+                        >
+                          <rect width="600" height={frameHeight} fill="white" />
+                          <g fill="black">
+                            <SceneRegions scene={scene} />
+                          </g>
+                        </mask>
+                      </defs>
+                      <g mask={`url(#${foregroundMask})`}>
+                        <SceneBase scene={scene} foreground />
+                      </g>
+                    </>
+                  )}
+                </svg>
+              )}
+              {erase && (
+                <div
+                  ref={eraserRing}
+                  className="eraser-ring"
+                  aria-hidden="true"
+                />
+              )}
+              {!erase && !fillMode && (
+                <div ref={brushRing} className="brush-ring" aria-hidden="true" />
+              )}
+            </div>
+            {drawingDecoration}
           </div>
-          {drawingDecoration}
+          {landscapeReselect && (
+            <div className="landscape-reselect">{landscapeReselect}</div>
+          )}
         </div>
-        {landscapeReselect && (
-          <div className="landscape-reselect">{landscapeReselect}</div>
-        )}
       </div>
       <div className="drawing-tools-stack">
         {!observationTools && layout === "landscape" && drawingAssists}
@@ -1070,50 +1075,58 @@ export function SketchCanvas({
                 onClick={(event) => togglePalette(event.currentTarget)}
               />
             )}
-            {penSlots.map((pen) => (
-              <button
-                key={pen}
-                type="button"
-                aria-label={pen === 0 ? "ペン" : "2本目のペン"}
-                aria-pressed={penActive && selectedPen === pen}
-                aria-expanded={selectedPen === pen && paletteOpen}
-                aria-controls={paletteId}
-                title={pen === 0 ? "ペンと色" : "2本目のペンと色"}
-                onClick={(event) => {
-                  setErase(false);
-                  setFillMode(false);
-                  if (penActive && selectedPen === pen) {
-                    togglePalette(event.currentTarget);
-                    return;
-                  }
-                  setSelectedPen(pen);
-                  activeBrush.current = {
-                    ...activeBrush.current,
-                    color: penColors[pen],
-                  };
-                  setPaletteOpen(false);
-                }}
-              >
-                <svg
-                  className="drawing-tool-art drawing-tool-pen"
-                  aria-hidden="true"
-                  viewBox="0 0 50 50"
+            {penSlots.map((pen) => {
+              const shadow = penShadows?.[pen];
+              return (
+                <button
+                  key={pen}
+                  type="button"
+                  aria-label={pen === 0 ? "ペン" : "2本目のペン"}
+                  aria-pressed={penActive && selectedPen === pen}
+                  aria-expanded={selectedPen === pen && paletteOpen}
+                  aria-controls={paletteId}
+                  title={pen === 0 ? "ペンと色" : "2本目のペンと色"}
+                  onClick={(event) => {
+                    setErase(false);
+                    setFillMode(false);
+                    if (penActive && selectedPen === pen) {
+                      togglePalette(event.currentTarget);
+                      return;
+                    }
+                    setSelectedPen(pen);
+                    activeBrush.current = {
+                      ...activeBrush.current,
+                      color: penColors[pen],
+                    };
+                    setPaletteOpen(false);
+                  }}
                 >
-                  <path
-                    d="M14.937 30.063H35V70H14.937Z"
-                    fill={penColors[pen]}
-                  />
-                  <path
-                    d="M24.018 12.975L14.967 30.032H34.999L25.948 12.975C25.537 12.184 24.429 12.184 24.018 12.975Z"
-                    fill={presentation?.penWood ?? "#f9cc8c"}
-                  />
-                  <path
-                    d="M24.02 12.975L21.14 18.355H28.83L25.95 12.975C25.539 12.184 24.431 12.184 24.02 12.975Z"
-                    fill={penColors[pen]}
-                  />
-                </svg>
-              </button>
-            ))}
+                  <svg
+                    className="drawing-tool-art drawing-tool-pen"
+                    aria-hidden="true"
+                    viewBox="0 0 50 50"
+                    style={
+                      shadow
+                        ? { filter: `drop-shadow(1px -1px 1.8px rgb(0 0 0 / ${shadow}))` }
+                        : undefined
+                    }
+                  >
+                    <path
+                      d="M14.937 30.063H35V70H14.937Z"
+                      fill={penColors[pen]}
+                    />
+                    <path
+                      d="M24.018 12.975L14.967 30.032H34.999L25.948 12.975C25.537 12.184 24.429 12.184 24.018 12.975Z"
+                      fill={presentation?.penWood ?? "#f9cc8c"}
+                    />
+                    <path
+                      d="M24.02 12.975L21.14 18.355H28.83L25.95 12.975C25.539 12.184 24.431 12.184 24.02 12.975Z"
+                      fill={penColors[pen]}
+                    />
+                  </svg>
+                </button>
+              );
+            })}
             <button
               type="button"
               aria-label="消しゴム"

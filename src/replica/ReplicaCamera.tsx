@@ -82,10 +82,8 @@ export function ReplicaCamera({
   useModelPreload({ enabled: legacy });
   const { translate } = useUiLanguage();
   const photoModelDownloading = usePhotoModelDownloading();
-  const [sample, setSample] = useState((legacy && tutorial) || framedExample);
-  const [sampleHasAnimal, setSampleHasAnimal] = useState(framedExample);
-  const [sampleReady, setSampleReady] = useState(false);
-  const [sampleUnavailable, setSampleUnavailable] = useState(false);
+  const [sample, setSample] = useState(legacy && (tutorial || framedExample));
+  const [sampleHasAnimal, setSampleHasAnimal] = useState(legacy && framedExample);
   const [streamReady, setStreamReady] = useState(false);
   const [cameraTrack, setCameraTrack] = useState<MediaStreamTrack>();
   const cameraZoom = useCameraZoom(cameraTrack, sample);
@@ -96,7 +94,6 @@ export function ReplicaCamera({
   const [visible, setVisible] = useState(() => !document.hidden);
   const lastFailure = useRef<CameraFailure | undefined>(undefined);
   const returningFromSettings = useRef(false);
-  const fallbackSample = useRef(false);
   const captureStarted = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const liveCached = useLiveModelCached();
@@ -179,7 +176,6 @@ export function ReplicaCamera({
       ? "43-1494"
       : "38-1026";
   const streamRef = useRef<MediaStream | undefined>(undefined);
-  const stopCaptureStream = useRef<(() => void) | undefined>(undefined);
   const menu = useRef<HTMLDialogElement>(null);
   const bestMatchId = bestMatch?.id;
 
@@ -265,13 +261,6 @@ export function ReplicaCamera({
   const retryUnavailableCamera = useCallback(() => {
     if (document.hidden || !lastFailure.current) return;
     lastFailure.current = undefined;
-    if (fallbackSample.current) {
-      fallbackSample.current = false;
-      setSample(false);
-      setSampleHasAnimal(false);
-      setSampleReady(false);
-      setSampleUnavailable(false);
-    }
     setMessage("");
     retryCamera((number) => number + 1);
   }, []);
@@ -356,12 +345,7 @@ export function ReplicaCamera({
     }
     function cameraFailed(reason: CameraFailure, nextMessage: string) {
       lastFailure.current = reason;
-      if (tutorial && !legacy) {
-        fallbackSample.current = true;
-        setSample(true);
-      } else {
-        setCameraUnavailable(true);
-      }
+      setCameraUnavailable(true);
       setMessage(nextMessage);
     }
     function interrupted() {
@@ -420,27 +404,20 @@ export function ReplicaCamera({
     }
     document.addEventListener("visibilitychange", visibilityChanged);
     window.addEventListener("pagehide", hidePage);
-    stopCaptureStream.current = hidePage;
     void startCamera();
     return () => {
       document.removeEventListener("visibilitychange", visibilityChanged);
       window.removeEventListener("pagehide", hidePage);
-      stopCaptureStream.current = undefined;
       hidePage();
     };
-  }, [legacy, menuOpen, requestNumber, sample, suspended, tutorial, visible]);
+  }, [menuOpen, requestNumber, sample, suspended, visible]);
 
   useEffect(() => {
     if (menuOpen) menu.current?.showModal();
   }, [menuOpen]);
 
   function chooseMode(nextSample: boolean) {
-    fallbackSample.current = false;
     lastFailure.current = undefined;
-    if (nextSample !== sample) {
-      setSampleReady(false);
-      setSampleUnavailable(false);
-    }
     setSample(nextSample);
     setCameraUnavailable(false);
     setSampleHasAnimal(false);
@@ -494,7 +471,6 @@ export function ReplicaCamera({
     try {
       species.stop.current();
       onCapture(capture);
-      stopCaptureStream.current?.();
     } catch (error) {
       captureStarted.current = false;
       throw error;
@@ -509,11 +485,6 @@ export function ReplicaCamera({
     }
     if (!legacy && cameraUnavailable) {
       submitCapture({ sample: false });
-      return;
-    }
-
-    if (!legacy && sample && sampleUnavailable) {
-      submitCapture({ sample: true });
       return;
     }
 
@@ -617,7 +588,10 @@ export function ReplicaCamera({
               highlights={["動物の写真"]}
             />
           ) : (
-            <BubbleLine text="動物を探しにいこう！" highlights={["動物"]} />
+            <BubbleLine
+              text={tutorial ? "動物を探しにいこう！" : "動物の写真を撮ろう！"}
+              highlights={tutorial ? ["動物"] : ["動物の写真"]}
+            />
           )}
         </p>
       </div>
@@ -630,17 +604,6 @@ export function ReplicaCamera({
               ref={example}
               style={{ transform: `scale(${cameraZoom.digital})` }}
               src={samplePhoto()}
-              onLoad={({ currentTarget: image }) => {
-                void image.decode().then(
-                  () => {
-                    if (example.current === image) setSampleReady(true);
-                  },
-                  () => {
-                    if (example.current === image) setSampleUnavailable(true);
-                  },
-                );
-              }}
-              onError={() => setSampleUnavailable(true)}
               alt={
                 sampleVisible
                   ? "見本写真のキリン"
@@ -767,7 +730,7 @@ export function ReplicaCamera({
           </p>
         )}
         {!legacy &&
-          (cameraUnavailable || fallbackSample.current) &&
+          cameraUnavailable &&
           message &&
           lastFailure.current !== "insecure" && (
             <div className="live-camera-control">
@@ -819,11 +782,6 @@ export function ReplicaCamera({
         <CameraShutter
           disabled={
             (!sample && !streamReady && (legacy || !cameraUnavailable)) ||
-            (!legacy &&
-              sample &&
-              sampleVisible &&
-              !sampleReady &&
-              !sampleUnavailable) ||
             cameraZoom.busy
           }
           onClick={takePhoto}

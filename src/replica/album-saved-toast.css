@@ -1,6 +1,6 @@
 .replica-album-toast {
   position: fixed;
-  z-index: 10;
+  z-index: 64;
   inset-block-start: max(
     clamp(12px, 4.98vw, 20px),
     calc(var(--viewport-edge-top, env(safe-area-inset-top)) + 2px)

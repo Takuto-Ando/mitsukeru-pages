@@ -26,7 +26,7 @@ dialog.tutorial-model-download {
 }
 
 .tutorial-model-download::backdrop {
-  background: rgb(0 0 0 / 60%);
+  background: rgb(52 52 52 / 75%);
 }
 
 .tutorial-model-download:focus {
@@ -37,7 +37,7 @@ dialog.tutorial-model-download {
   margin: 0;
   padding: 0;
   font: inherit;
-  font-size: clamp(24px, 7.5vw, 30px);
+  font-size: clamp(24px, 8.3vw, 33.35px);
   line-height: 1.6;
 }
 
@@ -71,7 +71,7 @@ dialog.tutorial-model-download {
   overflow: hidden;
   block-size: 25px;
   border-radius: 999px;
-  background: #e4dbce;
+  background: #d9d9d980;
 }
 
 .tutorial-model-meter-fill {
@@ -84,7 +84,7 @@ dialog.tutorial-model-download {
 
 .tutorial-model-meter-range {
   position: absolute;
-  inset: 0 21px;
+  inset: 0 23px;
 }
 
 .tutorial-model-meter-pitsune {
@@ -92,7 +92,7 @@ dialog.tutorial-model-download {
   inset-block-start: 50%;
   inset-inline-start: var(--model-download-progress);
   display: block;
-  inline-size: 42px;
+  inline-size: 46px;
   block-size: auto;
   translate: -50% -50%;
   transition: inset-inline-start 200ms ease-out;
@@ -107,6 +107,10 @@ dialog.tutorial-model-download {
   margin-block-start: 5px;
   font-size: clamp(12px, 3.85vw, 15.5px);
   line-height: 18px;
+}
+
+dialog.tutorial-model-download:lang(ja) .tutorial-model-caption:not([role="alert"]) {
+  font-size: 11.16px;
 }
 
 .tutorial-model-retry .design3-pill {

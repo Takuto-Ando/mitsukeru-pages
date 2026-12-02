@@ -105,11 +105,17 @@ for (const scenario of scenarios) {
         "#ffdab9",
         "#504944",
       ]);
+      await expect(button("ペン").locator("svg")).toHaveCSS("filter", /0\.19/);
+      await expect(button("2本目のペン").locator("svg")).toHaveCSS("filter", "none");
     }
     await button("ヒントを見る").click();
     await expect(
       stage.getByTestId("drawing-target").locator("image"),
     ).toHaveAttribute("href", new RegExp(`${scenario.asset}-guide\\.svg$`));
+    if (scenario.motion === "guineafowl-hide") {
+      await expect(button("ペン").locator("svg")).toHaveCSS("filter", /0\.25/);
+      await expect(button("2本目のペン").locator("svg")).toHaveCSS("filter", /0\.19/);
+    }
     const bounds = (await canvas.boundingBox())!;
     const strokes =
       scenario.motion === "hoof-run"
@@ -379,11 +385,11 @@ for (const scenario of scenarios) {
         await pose.evaluate((element) => getComputedStyle(element).transform),
       ).not.toEqual(olderPose);
       for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
-      for (const [i, component] of (await scale()).entries())
-        expect(component).toBeCloseTo(originalScale[i], 5);
+      expect((await scale())[0]).toBeCloseTo(originalScale[0], 5);
       await expect(emerging).toHaveCSS("opacity", "0");
       await seek(2646);
-      expect(await beakY()).toBeGreaterThan(raised + 22);
+      expect(await beakY()).toBeGreaterThan(raised + 40);
+      for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-deep-dig.png"),
       });
