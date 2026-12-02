@@ -23,6 +23,7 @@ import { ChallengeIntro } from "./components/ChallengeIntro";
 import { DrawScreen, FreeDrawScreen } from "./screens/DrawScreen";
 import { ResultScreen } from "./screens/ResultScreen";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { useI18n } from "./i18n/I18n";
 import {
   FuriganaProvider,
   loadFurigana,
@@ -90,6 +91,7 @@ const TUTORIAL_KEY = "zooketch-tutorial-complete-v1";
 type Screen = "splash" | "home" | "intro" | "activity" | "tutorial" | "free";
 
 export default function App({ dopa = false }: { dopa?: boolean }) {
+  const { t: translate } = useI18n();
   useModelPreload({ warmLive: true });
   const [dopaPraise, setDopaPraise] = useState<string>();
   const awardedDopaPass = useRef(false);
@@ -1048,7 +1050,7 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
                     <button
                       className="header-settings"
                       disabled={saving}
-                      aria-label="設定を開く"
+                      aria-label={translate("settings.open")}
                       onClick={(event) => openSettings(event.currentTarget)}
                     >
                       <Settings aria-hidden="true" size={19} />

@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n/I18n";
+import type { MessageKey } from "../i18n/messages";
 export function OfflineStatus() {
-  const [message, setMessage] = useState("オフライン準備を確認中…");
+  const { t } = useI18n();
+  const [message, setMessage] = useState<MessageKey>(
+    "settings.offline.checking",
+  );
   useEffect(() => {
     if (!import.meta.env.PROD) {
-      setMessage("オフライン準備は公開版で利用できます。");
+      setMessage("settings.offline.dev");
       return;
     }
     if (!/^https?:$/.test(location.protocol)) {
-      setMessage("アプリに観察素材を同梱しています。");
+      setMessage("settings.offline.bundled");
       return;
     }
     if (!("serviceWorker" in navigator)) {
-      setMessage("このブラウザではオフライン準備を利用できません。");
+      setMessage("settings.offline.unavailable");
       return;
     }
     let alive = true;
@@ -31,10 +36,7 @@ export function OfflineStatus() {
       };
       const timeout = window.setTimeout(() => {
         close();
-        if (alive)
-          setMessage(
-            "準備状況を確認できませんでした。オンラインで開き直してください。",
-          );
+        if (alive) setMessage("settings.offline.timeout");
       }, 10000);
       closeStatus = close;
       channel.port1.onmessage = (e) => {
@@ -42,15 +44,15 @@ export function OfflineStatus() {
         if (alive)
           setMessage(
             e.data?.ready
-              ? "オフライン準備完了（観察・ノート）"
-              : "素材の準備が未完了です。オンラインで開き直してください。",
+              ? "settings.offline.ready"
+              : "settings.offline.incomplete",
           );
       };
       try {
         worker.postMessage("offline-status", [channel.port2]);
       } catch {
         close();
-        if (alive) setMessage("オフライン準備を確認できませんでした。");
+        if (alive) setMessage("settings.offline.checkFailed");
       }
     };
     void navigator.serviceWorker
@@ -65,10 +67,7 @@ export function OfflineStatus() {
         void navigator.serviceWorker.ready.then(check);
       })
       .catch(() => {
-        if (alive)
-          setMessage(
-            "オフライン準備ができませんでした。通信と空き容量を確認してください。",
-          );
+        if (alive) setMessage("settings.offline.prepareFailed");
       });
     navigator.serviceWorker.addEventListener("controllerchange", check);
     return () => {
@@ -79,11 +78,9 @@ export function OfflineStatus() {
   }, []);
   return (
     <details className="offline-status">
-      <summary>通信・オフライン</summary>
-      <p role="status">{message}</p>
-      <p className="quiet-note">
-        初回はオンラインで準備してください。端末の空き容量やブラウザの操作で保存素材が消えることがあります。AIモデルと読み上げ音声は別の準備が必要です。
-      </p>
+      <summary>{t("settings.offline.title")}</summary>
+      <p role="status">{t(message)}</p>
+      <p className="quiet-note">{t("settings.offline.note")}</p>
     </details>
   );
 }

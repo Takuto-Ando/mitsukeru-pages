@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n/I18n";
+import type { MessageKey } from "../i18n/messages";
 import { downloadLiveModel } from "../recognition/liveModel";
 import { useLiveModelCached } from "../recognition/useLiveDetection";
 import {
@@ -8,10 +10,11 @@ import {
 } from "../recognition/photoModel";
 
 export function RecognitionPreparation() {
+  const { t } = useI18n();
   const liveReady = useLiveModelCached();
   const [photoReady, setPhotoReady] = useState(false);
   const [preparing, setPreparing] = useState<"live" | "photo">();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<MessageKey>();
   useEffect(() => {
     let mounted = true;
     let latestCheck = 0;
@@ -35,12 +38,12 @@ export function RecognitionPreparation() {
 
   async function prepareLive() {
     setPreparing("live");
-    setMessage("ライブ検出モデルをダウンロードしています…");
+    setMessage("settings.recognition.liveDownloading");
     try {
       await downloadLiveModel();
-      setMessage("ライブ検出をこのブラウザに保存しました。");
+      setMessage("settings.recognition.liveSaved");
     } catch {
-      setMessage("保存できませんでした。通信と空き容量を確認してください。");
+      setMessage("settings.recognition.saveFailed");
     } finally {
       setPreparing(undefined);
     }
@@ -48,13 +51,13 @@ export function RecognitionPreparation() {
 
   async function preparePhoto() {
     setPreparing("photo");
-    setMessage("写真の種識別モデルを準備しています…");
+    setMessage("settings.recognition.photoDownloading");
     try {
       await downloadPhotoModel();
       setPhotoReady(true);
-      setMessage("写真の種識別モデルをこのブラウザに保存しました。");
+      setMessage("settings.recognition.photoSaved");
     } catch {
-      setMessage("保存できませんでした。通信と空き容量を確認してください。");
+      setMessage("settings.recognition.saveFailed");
     } finally {
       setPreparing(undefined);
     }
@@ -62,31 +65,33 @@ export function RecognitionPreparation() {
 
   return (
     <details className="recognition-settings">
-      <summary>動物認識の事前ダウンロード</summary>
+      <summary>{t("settings.recognition.title")}</summary>
       <div className="recognition-downloads">
         <button
           type="button"
           disabled={!!preparing || liveReady}
           onClick={() => void prepareLive()}
         >
-          {liveReady
-            ? "ライブ検出モデル保存済み"
-            : "ライブ検出モデルを保存（約3.7 MB）"}
+          {t(
+            liveReady
+              ? "settings.recognition.liveReady"
+              : "settings.recognition.downloadLive",
+          )}
         </button>
         <button
           type="button"
           disabled={!!preparing || photoReady}
           onClick={() => void preparePhoto()}
         >
-          {photoReady
-            ? "写真の種識別モデル保存済み"
-            : "写真の種識別モデルを保存（約87 MB）"}
+          {t(
+            photoReady
+              ? "settings.recognition.photoReady"
+              : "settings.recognition.downloadPhoto",
+          )}
         </button>
       </div>
-      <p role="status">{message}</p>
-      <p className="quiet-note">
-        園に行く前に、当日使う端末・ブラウザでWi-Fiにつないで準備してください。
-      </p>
+      <p role="status">{message && t(message)}</p>
+      <p className="quiet-note">{t("settings.recognition.note")}</p>
     </details>
   );
 }

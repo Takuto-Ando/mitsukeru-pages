@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { FuriganaProvider } from "../furigana/Furigana";
+import { useI18n } from "../i18n/I18n";
+import type { MessageKey } from "../i18n/messages";
 import {
   maximumAge,
   preferencesForAge,
@@ -9,10 +11,10 @@ import {
 } from "../replica/preferences";
 import "./observation-preferences.css";
 
-const difficultyLabels: Record<Difficulty, string> = {
-  1: "かんたん",
-  2: "ふつう",
-  3: "むずかしい",
+const difficultyLabels: Record<Difficulty, MessageKey> = {
+  1: "settings.difficulty.easy",
+  2: "settings.difficulty.normal",
+  3: "settings.difficulty.hard",
 };
 const nextDifficulty: Record<Difficulty, Difficulty> = { 1: 2, 2: 3, 3: 1 };
 const ages = Array.from({ length: maximumAge + 1 }, (_, age) => age);
@@ -26,14 +28,21 @@ export function ObservationPreferenceControls({
   onChange: (next: ObservationPreferences) => void;
   startDesign?: boolean;
 }) {
+  const { t } = useI18n();
   const agesId = useId();
   const ageTrigger = useRef<HTMLButtonElement>(null);
   const selectedAge = useRef<HTMLButtonElement>(null);
   const [showAges, setShowAges] = useState(false);
   const difficulty = preferences.difficulty ?? 1;
-  const difficultyLabel = difficultyLabels[difficulty];
+  const difficultyLabel = t(difficultyLabels[difficulty]);
+  const ageUnit = t("settings.ageUnit");
   const ageLabel =
-    preferences.age === undefined ? "年齢を選ぶ" : `${preferences.age}歳`;
+    preferences.age === undefined
+      ? t("settings.chooseAge")
+      : `${preferences.age}${ageUnit}`;
+  const furiganaStatus = t(
+    preferences.furigana ? "settings.on" : "settings.off",
+  );
   useEffect(() => {
     if (!showAges || !selectedAge.current) return;
     selectedAge.current.scrollIntoView({ block: "nearest" });
@@ -45,7 +54,7 @@ export function ObservationPreferenceControls({
       className={`observation-preferences${startDesign ? " observation-start-controls" : ""}`}
     >
       <div className="observation-preference-row observation-age-row">
-        {!startDesign && <span>年齢</span>}
+        {!startDesign && <span>{t("settings.age")}</span>}
         <button
           ref={ageTrigger}
           type="button"
@@ -59,13 +68,13 @@ export function ObservationPreferenceControls({
             : ageLabel}
           {!startDesign && <ChevronDown aria-hidden="true" size={16} />}
         </button>
-        {startDesign && <span aria-hidden="true">歳</span>}
+        {startDesign && <span aria-hidden="true">{ageUnit}</span>}
       </div>
       {showAges && (
         <div
           className="observation-age-list"
           role="group"
-          aria-label="年齢"
+          aria-label={t("settings.age")}
           id={agesId}
         >
           {ages.map((age) => (
@@ -80,31 +89,32 @@ export function ObservationPreferenceControls({
                 ageTrigger.current?.focus({ preventScroll: true });
               }}
             >
-              {age}歳
+              {age}
+              {ageUnit}
             </button>
           ))}
         </div>
       )}
       <div className="observation-preference-row">
-        <span>ふりがな</span>
+        <span>{t("settings.furigana")}</span>
         <button
           type="button"
-          aria-label={`ふりがな ${preferences.furigana ? "ON" : "OFF"}`}
+          aria-label={`${t("settings.furigana")} ${furiganaStatus}`}
           aria-pressed={preferences.furigana}
           onClick={() =>
             onChange({ ...preferences, furigana: !preferences.furigana })
           }
         >
-          {!startDesign && "ふりがな "}
-          {preferences.furigana ? "ON" : "OFF"}
+          {!startDesign && `${t("settings.furigana")} `}
+          {furiganaStatus}
         </button>
       </div>
       <div className="observation-preference-row">
-        <span>難易度</span>
+        <span>{t("settings.difficulty")}</span>
         <button
           className="observation-difficulty-button"
           type="button"
-          aria-label={`難易度 ${difficultyLabel}`}
+          aria-label={`${t("settings.difficulty")} ${difficultyLabel}`}
           onClick={() =>
             onChange({ ...preferences, difficulty: nextDifficulty[difficulty] })
           }

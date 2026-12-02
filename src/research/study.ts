@@ -61,7 +61,7 @@ interface Status {
   collecting: boolean;
   participantCode?: string;
   comparisonStudy: boolean;
-  error: string;
+  error: "" | "storageUnavailable" | "writeFailed";
 }
 
 let state: Status = {
@@ -138,7 +138,7 @@ export function initializeStudy() {
       });
     } catch {
       publish({
-        error: "研究用の保存領域を開けませんでした。通常の観察は利用できます。",
+        error: "storageUnavailable",
       });
     }
   })());
@@ -175,8 +175,7 @@ function enqueue(work: () => Promise<void>) {
   queue = queue.then(work).catch(() => {
     publish({
       collecting: false,
-      error:
-        "研究ログを保存できなかったため、記録を停止しました。保存容量を確認してください。",
+      error: "writeFailed",
     });
   });
   return queue;

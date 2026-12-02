@@ -5,6 +5,7 @@ import { groups } from "../content/groups";
 import { assetPath } from "../content/artwork";
 import { DopaTitleArt } from "./DopaEffects";
 import { DopaBar } from "../dopagaki/DopaBar";
+import { useI18n } from "../i18n/I18n";
 import "../styles/design3-entry.css";
 import "../styles/login-demo.css";
 
@@ -33,6 +34,7 @@ export function HomeScreen({
   edition?: "plus" | "dopa";
   onScanQr?: () => void;
 }) {
+  const { t } = useI18n();
   const dopaMode = edition === "dopa";
   const legacy = import.meta.env.VITE_LEGACY_EDITIONS === "1";
   const lettering = dopaMode ? "" : "-brown";
@@ -157,7 +159,7 @@ export function HomeScreen({
           </button>
           <button onClick={(event) => onSettings(event.currentTarget)}>
             <Settings aria-hidden="true" size={17} />
-            設定
+            {t("settings.title")}
           </button>
           {onScanQr && <button onClick={onScanQr}>QRで課題を開く</button>}
         </div>

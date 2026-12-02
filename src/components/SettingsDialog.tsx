@@ -4,6 +4,7 @@ import { RecognitionPreparation } from "./RecognitionPreparation";
 import { OfflineStatus } from "../offline/OfflineStatus";
 import { SpeechSettings, stopSpeech } from "../speech/Speech";
 import { StudyControls } from "./StudyControls";
+import { useI18n } from "../i18n/I18n";
 import { ObservationPreferenceControls } from "./ObservationPreferences";
 import type { ObservationPreferences } from "../replica/preferences";
 import {
@@ -36,11 +37,12 @@ export function SettingsDialog({
   onPreferencesChange?: (next: ObservationPreferences) => void;
   onTutorial?: () => void;
 }) {
+  const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const wasOpen = useRef(false);
   const [share, setShare] = useState(loadShareConfig);
   const [pending, setPending] = useState(pendingShareCount);
-  const [shareNote, setShareNote] = useState("");
+  const [sentCount, setSentCount] = useState<number>();
   const refreshPending = () => void countPendingShares().then(setPending);
   useEffect(() => {
     const element = dialog.current;
@@ -67,8 +69,14 @@ export function SettingsDialog({
       onClose={onClose}
     >
       <div className="settings-heading">
-        <h2 id="settings-title">{product ? "マイページ" : "設定"}</h2>
-        <button type="button" onClick={onClose} aria-label="設定を閉じる">
+        <h2 id="settings-title">
+          {t(product ? "settings.myPage" : "settings.title")}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("settings.close")}
+        >
           <X aria-hidden="true" size={22} />
         </button>
       </div>
@@ -91,7 +99,12 @@ export function SettingsDialog({
                   })
                 }
               >
-                端末に保存 {preferences.deviceSaveEnabled ? "ON" : "OFF"}
+                {`${t("settings.deviceSave")} `}
+                {t(
+                  preferences.deviceSaveEnabled
+                    ? "settings.on"
+                    : "settings.off",
+                )}
               </button>
               {onTutorial && (
                 <button
@@ -99,7 +112,7 @@ export function SettingsDialog({
                   className="observation-setting-button"
                   onClick={onTutorial}
                 >
-                  チュートリアルを見る
+                  {t("settings.tutorial")}
                 </button>
               )}
             </div>
@@ -109,17 +122,18 @@ export function SettingsDialog({
           <div className="sound-setting">
             <span>
               <BookOpenText aria-hidden="true" size={19} />
-              ふりがな
+              {t("settings.furigana")}
             </span>
             <button aria-pressed={!!furigana} onClick={onFuriganaChange}>
-              ふりがな {furigana ? "ON" : "OFF"}
+              {`${t("settings.furigana")} `}
+              {t(furigana ? "settings.on" : "settings.off")}
             </button>
           </div>
         )}
         {!product && <SpeechSettings />}
         {!automaticStudyShare && (
           <details className="dictionary-check">
-            <summary>絵の自動送信（研究用）</summary>
+            <summary>{t("settings.share.title")}</summary>
             <div className="share-setting">
               <label className="share-consent">
                 <input
@@ -133,14 +147,16 @@ export function SettingsDialog({
                       void flushShareQueue().then(refreshPending);
                   }}
                 />
-                {managedProductionShare
-                  ? "保存した絵を研究用に自動で送る"
-                  : "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）"}
+                {t(
+                  managedProductionShare
+                    ? "settings.share.managedConsent"
+                    : "settings.share.consent",
+                )}
               </label>
               {!product && !managedProductionShare && (
                 <>
                   <label>
-                    送信先URL（Apps Script）
+                    {t("settings.share.endpoint")}
                     <input
                       type="url"
                       value={share.endpoint}
@@ -156,7 +172,7 @@ export function SettingsDialog({
                     />
                   </label>
                   <label>
-                    トークン
+                    {t("settings.share.token")}
                     <input
                       type="password"
                       autoComplete="off"
@@ -174,11 +190,15 @@ export function SettingsDialog({
                 </>
               )}
               <p className="profile-setting-note">
-                未送信 {pending} 件。
-                {managedProductionShare
-                  ? "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、端末内の記録IDを送ります。"
-                  : "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、気づきのメモ、端末内の記録IDを送ります。"}
-                写真や声は送られません。
+                {t("settings.share.pendingPrefix")}
+                {pending}
+                {t("settings.share.pendingSuffix")}
+                {t(
+                  managedProductionShare
+                    ? "settings.share.managedDetail"
+                    : "settings.share.detail",
+                )}
+                {t("settings.share.exclusions")}
               </p>
               {!product && (
                 <>
@@ -187,17 +207,19 @@ export function SettingsDialog({
                     onClick={() => {
                       void flushShareQueue().then((sent) => {
                         refreshPending();
-                        setShareNote(
-                          sent > 0
-                            ? `${sent}件を送信しました。受け取りはDriveで確認できます。`
-                            : "送れる絵はありませんでした（未送信が無いか、通信できませんでした）。",
-                        );
+                        setSentCount(sent);
                       });
                     }}
                   >
-                    いま送信を試す
+                    {t("settings.share.tryNow")}
                   </button>
-                  {shareNote && <p role="status">{shareNote}</p>}
+                  {sentCount !== undefined && (
+                    <p role="status">
+                      {sentCount > 0
+                        ? t("settings.share.sent", { count: sentCount })
+                        : t("settings.share.noSend")}
+                    </p>
+                  )}
                 </>
               )}
             </div>
@@ -212,7 +234,7 @@ export function SettingsDialog({
         )}
       </div>
       <button className="settings-done" type="button" onClick={onClose}>
-        体験に戻る
+        {t("settings.done")}
       </button>
     </dialog>
   );

@@ -43,6 +43,7 @@ import {
   type PhotoSource,
 } from "../recognition/speciesViews";
 import { CameraModelDownload } from "./TutorialModelDownload";
+import { useI18n } from "../i18n/I18n";
 import "./camera-tracking.css";
 
 export const samplePhoto = () =>
@@ -78,6 +79,7 @@ export function ReplicaCamera({
   onSettings?: (trigger: HTMLButtonElement) => void;
   suspended?: boolean;
 }) {
+  const { t } = useI18n();
   useModelPreload({ enabled: legacy });
   const photoModelDownloading = usePhotoModelDownloading();
   const [sample, setSample] = useState((legacy && tutorial) || framedExample);
@@ -820,7 +822,7 @@ export function ReplicaCamera({
         <button
           type="button"
           className="camera-side-button"
-          aria-label="マイページ"
+          aria-label={t("settings.myPage")}
           onClick={(event) => {
             if (onSettings) onSettings(event.currentTarget);
             else setMenuOpen(true);
@@ -832,7 +834,7 @@ export function ReplicaCamera({
             className="camera-side-icon"
             src={assetPath(art + "camera-profile.svg")}
           />
-          <span className="camera-side-label">マイページ</span>
+          <span className="camera-side-label">{t("settings.myPage")}</span>
         </button>
       </div>
       {legacy && !sample && cameraUnavailable && message && (
@@ -858,24 +860,24 @@ export function ReplicaCamera({
           aria-labelledby="replica-menu-title"
           onClose={() => setMenuOpen(false)}
         >
-          <h2 id="replica-menu-title">マイページ</h2>
+          <h2 id="replica-menu-title">{t("settings.myPage")}</h2>
           {sample ? (
             <button className="design3-pill" onClick={() => chooseMode(false)}>
-              カメラを使う
+              {t("settings.camera.useCamera")}
             </button>
           ) : (
             <button className="design3-pill" onClick={() => chooseMode(true)}>
-              見本写真で体験
+              {t("settings.camera.sample")}
             </button>
           )}
           <button className="text-button" onClick={onFreeDraw}>
-            自由にスケッチ
+            {t("settings.camera.freeDraw")}
           </button>
           <button className="text-button" onClick={onHome}>
-            タイトルに戻る
+            {t("settings.camera.backToTitle")}
           </button>
           <button className="text-button" onClick={() => menu.current?.close()}>
-            閉じる
+            {t("settings.camera.closeMenu")}
           </button>
         </dialog>
       )}

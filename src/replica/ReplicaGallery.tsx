@@ -20,6 +20,7 @@ import { SketchComparison } from "../components/SketchComparison";
 import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
 import { galleryPhotoLocation } from "./storage";
 import { downloadBlob } from "../notebook/download";
+import { useI18n } from "../i18n/I18n";
 import "../styles/design3-gallery.css";
 import "./replica-gallery.css";
 
@@ -385,6 +386,7 @@ export function ReplicaGallery({
   onCamera: () => void;
   onSettings?: (trigger: HTMLButtonElement) => void;
 }) {
+  const { t } = useI18n();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -541,7 +543,7 @@ export function ReplicaGallery({
           <button
             type="button"
             className="replica-gallery-settings"
-            aria-label="マイページ"
+            aria-label={t("settings.myPage")}
             onClick={(event) => onSettings(event.currentTarget)}
           >
             <span

@@ -1,5 +1,6 @@
 import ReactDOM from "react-dom/client";
 import { ReplicaApp } from "./replica/ReplicaApp";
+import { I18nProvider } from "./i18n/I18n";
 import { loadLicensedTypography } from "./typography";
 import { pauseHiddenAnimations } from "./replica/visibility";
 import "./styles/tokens.css";
@@ -9,7 +10,9 @@ loadLicensedTypography(import.meta.env.VITE_ADOBE_FONTS_KIT_ID);
 pauseHiddenAnimations();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <ReplicaApp legacy={import.meta.env.VITE_LEGACY_EDITIONS === "1"} />,
+  <I18nProvider>
+    <ReplicaApp legacy={import.meta.env.VITE_LEGACY_EDITIONS === "1"} />
+  </I18nProvider>,
 );
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { useLanguage } from "../i18n/I18n";
 import { furiganaSegments } from "./tokenize";
 
 // 子ども向けのふりがな表示。設定は App が持ち、Context 経由で各画面に届く。
@@ -25,7 +26,9 @@ export function FuriganaProvider({
 }
 
 export function useFuriganaEnabled(): boolean {
-  return useContext(FuriganaContext);
+  const enabled = useContext(FuriganaContext);
+  const language = useLanguage();
+  return language === "ja" && enabled;
 }
 
 const STORAGE_KEY = "zooketch-furigana-v1";

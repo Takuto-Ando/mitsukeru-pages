@@ -19,6 +19,7 @@ import {
   useLiveModelCached,
 } from "./recognition/useLiveDetection";
 import { speciesRecognizer } from "./recognition/species";
+import { useI18n } from "./i18n/I18n";
 
 import { CameraShutter, CameraZoom } from "./components/CameraControls";
 import { drawCameraFrame, useCameraZoom } from "./camera/zoom";
@@ -46,6 +47,7 @@ export function CameraView({
     method: "manual" | "automatic",
   ) => void;
 }) {
+  const { t } = useI18n();
   const suspendedRef = useRef(suspended);
   suspendedRef.current = suspended;
   const [takenAt, setTakenAt] = useState<Date>();
@@ -419,7 +421,7 @@ export function CameraView({
           <button
             type="button"
             className="camera-side-button"
-            aria-label="マイページ"
+            aria-label={t("settings.myPage")}
             disabled={tutorial}
             onClick={(event) => onSettings?.(event.currentTarget)}
           >

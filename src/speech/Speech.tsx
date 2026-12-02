@@ -1,5 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-let state = { enabled: true, rate: 0.9, speaking: "", message: "" };
+import { useI18n } from "../i18n/I18n";
+
+let state: {
+  enabled: boolean;
+  rate: number;
+  speaking: string;
+  message: "" | "voiceUnavailable" | "playbackFailed";
+} = { enabled: true, rate: 0.9, speaking: "", message: "" };
 const listeners = new Set<() => void>();
 let serial = 0;
 const snapshot = () => state;
@@ -22,6 +29,7 @@ export function japaneseVoice(voices: SpeechSynthesisVoice[]) {
   return voices.find((v) => /^ja(?:-|_|$)/i.test(v.lang));
 }
 export function ReadAloud({ text, id }: { text: string; id: string }) {
+  const { t } = useI18n();
   const s = useSyncExternalStore(subscribe, snapshot);
   const [available, setAvailable] = useState(false);
   useEffect(() => {
@@ -42,10 +50,7 @@ export function ReadAloud({ text, id }: { text: string; id: string }) {
           stopSpeech();
           const voice = japaneseVoice(speechSynthesis.getVoices());
           if (!voice) {
-            update({
-              message:
-                "日本語の音声を利用できません。文章を見ながら観察できます。",
-            });
+            update({ message: "voiceUnavailable" });
             return;
           }
           const generation = ++serial,
@@ -60,7 +65,7 @@ export function ReadAloud({ text, id }: { text: string; id: string }) {
             if (serial === generation)
               update({
                 speaking: "",
-                message: "音声を再生できませんでした。文章でも確認できます。",
+                message: "playbackFailed",
               });
           };
           update({ speaking: id, message: "" });
@@ -71,17 +76,18 @@ export function ReadAloud({ text, id }: { text: string; id: string }) {
       </button>
       {s.message && (
         <p role="status" className="quiet-note">
-          {s.message}
+          {t(`settings.speech.${s.message}`)}
         </p>
       )}
     </>
   );
 }
 export function SpeechSettings() {
+  const { t } = useI18n();
   const s = useSyncExternalStore(subscribe, snapshot);
   return (
     <details className="speech-settings">
-      <summary>読み上げの設定</summary>
+      <summary>{t("settings.speech.title")}</summary>
       <label>
         <input
           type="checkbox"
@@ -91,27 +97,25 @@ export function SpeechSettings() {
             update({ enabled: e.target.checked });
           }}
         />
-        読み上げボタンを使う
+        {t("settings.speech.enabled")}
       </label>
       <label>
-        読む速さ{" "}
+        {t("settings.speech.rate")}{" "}
         <select
-          aria-label="読む速さ"
+          aria-label={t("settings.speech.rate")}
           value={s.rate}
           onChange={(e) => {
             stopSpeech();
             update({ rate: Number(e.target.value) });
           }}
         >
-          <option value="0.7">ゆっくり</option>
-          <option value="0.9">ふつう</option>
-          <option value="1.1">はやめ</option>
+          <option value="0.7">{t("settings.speech.slow")}</option>
+          <option value="0.9">{t("settings.speech.normal")}</option>
+          <option value="1.1">{t("settings.speech.fast")}</option>
         </select>
       </label>
-      <p className="quiet-note">
-        ボタンを押したときだけ読み上げます。日本語音声やオフラインでの再生は、端末の音声設定によって異なります。
-      </p>
-      {s.message && <p role="status">{s.message}</p>}
+      <p className="quiet-note">{t("settings.speech.note")}</p>
+      {s.message && <p role="status">{t(`settings.speech.${s.message}`)}</p>}
     </details>
   );
 }
