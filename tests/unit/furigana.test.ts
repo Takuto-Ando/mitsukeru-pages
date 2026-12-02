@@ -25,6 +25,59 @@ test("瞳孔は どうこう と読む", () => {
   expect(segments).toContainEqual({ text: "瞳孔", reading: "どうこう" });
 });
 
+test("前後や途中の仮名を除き、文脈に合う漢字の読みを残す", () => {
+  expect(furiganaSegments("もう一度、まつ毛を水の上で見る")).toEqual([
+    { text: "もう" },
+    { text: "一度", reading: "いちど" },
+    { text: "、まつ" },
+    { text: "毛", reading: "げ" },
+    { text: "を" },
+    { text: "水", reading: "みず" },
+    { text: "の" },
+    { text: "上", reading: "うえ" },
+    { text: "で" },
+    { text: "見", reading: "み" },
+    { text: "る" },
+  ]);
+});
+
+test("進行中の中と場所を示す中を読み分ける", () => {
+  expect(
+    furiganaSegments("進行中。水の中。聞き取り中。").filter(
+      (segment) => segment.text === "中",
+    ),
+  ).toEqual([
+    { text: "中", reading: "ちゅう" },
+    { text: "中", reading: "なか" },
+    { text: "中", reading: "ちゅう" },
+  ]);
+});
+
+test("送り仮名で閉じる、出す、出る、消す、消えるを読み分ける", () => {
+  expect(
+    furiganaSegments("閉じる。出してね。出てくる。消してね。消える。").filter(
+      (segment) => segment.reading,
+    ),
+  ).toEqual([
+    { text: "閉", reading: "と" },
+    { text: "出", reading: "だ" },
+    { text: "出", reading: "で" },
+    { text: "消", reading: "け" },
+    { text: "消", reading: "き" },
+  ]);
+});
+
+test("「を開く」と「が開く」の読みを区別する", () => {
+  expect(
+    furiganaSegments("アンケートを開く。ドアが開く。").filter(
+      (segment) => segment.text === "開",
+    ),
+  ).toEqual([
+    { text: "開", reading: "ひら" },
+    { text: "開", reading: "あ" },
+  ]);
+});
+
 test("かなだけの文はそのまま返る", () => {
   expect(furiganaSegments("ピツネと いっしょに かこう")).toEqual([
     { text: "ピツネと いっしょに かこう" },

@@ -212,7 +212,7 @@ export function PhotoReview({
           ) : (
             <>
               <RotateCcw size={17} aria-hidden="true" />
-              カメラに戻る
+              <Furi text="カメラに戻る" />
             </>
           )}
         </button>

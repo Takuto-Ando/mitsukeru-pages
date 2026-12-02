@@ -11,6 +11,7 @@ import {
   useLiveModelCached,
 } from "../recognition/useLiveDetection";
 import { CardLettering } from "../components/CardLettering";
+import { Furi } from "../furigana/Furigana";
 import {
   useCallback,
   useEffect,
@@ -675,9 +676,11 @@ export function ReplicaCamera({
                 {message && (
                   <span role="status">
                     {message}
-                    {cameraSettings && <> {cameraSettings.instructions}</>}
+                    {cameraSettings && (
+                      <Furi text={` ${cameraSettings.instructions}`} />
+                    )}
                     {!legacy && cameraUnavailable && (
-                      <> シャッターで動物を選べます。</>
+                      <Furi text=" シャッターで動物を選べます。" />
                     )}
                   </span>
                 )}
@@ -765,7 +768,9 @@ export function ReplicaCamera({
         {!legacy && (streamReady || sample) && message && (
           <p className="replica-camera-model-status" role="status">
             {message}
-            {cameraSettings && <> {cameraSettings.instructions}</>}
+            {cameraSettings && (
+              <Furi text={` ${cameraSettings.instructions}`} />
+            )}
           </p>
         )}
         {!legacy &&
