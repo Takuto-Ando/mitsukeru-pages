@@ -20,11 +20,6 @@ import {
   SplashScreen,
   TutorialEndScreen,
 } from "../components/IntroFlow";
-import {
-  ChallengeIntro,
-  PhotoCelebration,
-  SketchCelebration,
-} from "../components/ChallengeIntro";
 import { adoptedGroups, groups } from "../content/groups";
 import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import { taskById } from "../content/tasks";
@@ -114,6 +109,21 @@ const StartPreferencesDialog = lazy(() =>
 const TutorialModelDownload = lazy(() =>
   import("./TutorialModelDownload").then(({ TutorialModelDownload }) => ({
     default: TutorialModelDownload,
+  })),
+);
+const ChallengeIntro = lazy(() =>
+  import("../components/ChallengeIntro").then(({ ChallengeIntro }) => ({
+    default: ChallengeIntro,
+  })),
+);
+const PhotoCelebration = lazy(() =>
+  import("../components/ChallengeIntro").then(({ PhotoCelebration }) => ({
+    default: PhotoCelebration,
+  })),
+);
+const SketchCelebration = lazy(() =>
+  import("../components/ChallengeIntro").then(({ SketchCelebration }) => ({
+    default: SketchCelebration,
   })),
 );
 
