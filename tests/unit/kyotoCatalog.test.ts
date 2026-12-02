@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import {
   kyotoCatalog,
@@ -19,6 +19,10 @@ import {
   speciesPrompts,
 } from "../../src/recognition/labels";
 import { classifyRosterBioClip } from "../../src/recognition/rosterClassifier";
+import {
+  observationTaskFor,
+  type Difficulty,
+} from "../../src/replica/preferences";
 
 test("過去の保存記録は引き続き公式図鑑98種の観察課題を参照できる", () => {
   expect(kyotoCatalog).toHaveLength(98);
@@ -56,6 +60,46 @@ test("新規観察は指定の30組のみ選択でき、全組の課題と識別
     status: "identified",
     speciesId: "giraffe",
   });
+});
+
+test("採用枠のIDと別名IDは一意で、それぞれ同じ採用枠に解決する", () => {
+  const ids = adoptedAnimals.flatMap(({ id, aliases }) => [
+    id,
+    ...(aliases ?? []),
+  ]);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const animal of adoptedAnimals) {
+    for (const id of [animal.id, ...(animal.aliases ?? [])]) {
+      expect(adoptedAnimalById.get(id), id).toBe(animal);
+    }
+  }
+  expect(adoptedAnimalById.get("sheep")?.id).toBe("goat");
+  expect(adoptedAnimalById.get("kyoto-p-ruber")?.id).toBe("kyoto-p-chilensis");
+  expect(adoptedAnimalById.get("kyoto-p-roseus")?.id).toBe("kyoto-p-chilensis");
+});
+
+test("採用枠の各難易度で選ばれる課題に描画用と完成見本の素材がある", () => {
+  const difficulties: readonly (Difficulty | undefined)[] = [
+    undefined,
+    1,
+    2,
+    3,
+  ];
+  for (const { id } of adoptedAnimals) {
+    for (const difficulty of difficulties) {
+      const task = observationTaskFor(id, difficulty);
+      expect(task?.groupId, `${id} / ${difficulty}`).toBe(id);
+      const scene = task!.scene;
+      const art = scene.artworkOverride ?? artwork[scene.id];
+      expect(art?.status, scene.id).toMatch(/^(draft|reviewed)$/);
+      for (const path of [art?.incomplete, art?.reference]) {
+        expect(
+          path && existsSync(`public/${path}`),
+          `${scene.id}: ${path}`,
+        ).toBe(true);
+      }
+    }
+  }
 });
 
 test("仮課題78件は固有のSVGと正規化された描画位置を持ち、比較で自己確認する", () => {
