@@ -4,6 +4,7 @@ import { sketchPresentationFor } from "../content/sketchPresentation";
 import { celebrationFor } from "../content/celebrations";
 import { celebrationOrigin } from "./FeatureCelebration";
 import { GiraffeLeafBite, giraffeTongueTip } from "./GiraffeLeafBite";
+import { FlamingoShrimpBite } from "./FlamingoShrimpBite";
 import { getStrokeStyle } from "../drawing/styles";
 import type { SceneViewport } from "../drawing/viewport";
 import { motion, useReducedMotion } from "motion/react";
@@ -146,6 +147,14 @@ export function SketchComparison({
     mode === "drawing"
       ? giraffeTongueTip(targetShape)
       : undefined;
+  const flamingoBite =
+    completed &&
+    !reduce &&
+    !images &&
+    !viewport &&
+    mode === "drawing" &&
+    animateDrawingFor === "kyoto-p-chilensis" &&
+    scene.id === animateDrawingFor;
   const viewX = viewport?.x ?? 0;
   const viewY = viewport?.y ?? 0;
   const viewWidth = viewport?.width ?? 600;
@@ -216,7 +225,7 @@ export function SketchComparison({
                 />
               </clipPath>
             </defs>
-            {!images && !giraffeInFront && (
+            {!images && !giraffeInFront && !flamingoBite && (
               <SceneBase scene={scene} completed />
             )}
             <g
@@ -227,7 +236,8 @@ export function SketchComparison({
               {images ? (
                 <image href={images.own} width="600" height={height} />
               ) : (
-                !giraffeInFront && <SceneBase scene={scene} completed />
+                !giraffeInFront &&
+                !flamingoBite && <SceneBase scene={scene} completed />
               )}
             </g>
             <motion.g
@@ -260,7 +270,16 @@ export function SketchComparison({
                 </g>
               )}
             </motion.g>
-            {giraffeTip ? (
+            {flamingoBite ? (
+              <FlamingoShrimpBite
+                key={replayKey}
+                scene={scene}
+                drawingClip={`url(#${clip})`}
+                unrestrictedDrawing={unrestrictedDrawing}
+              >
+                {userLines}
+              </FlamingoShrimpBite>
+            ) : giraffeTip ? (
               <>
                 {outside.length > 0 && (
                   <g data-testid="untargeted-lines">

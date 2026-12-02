@@ -20,6 +20,7 @@ import { SketchComparison } from "../components/SketchComparison";
 import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
 import { galleryPhotoLocation } from "./storage";
 import { downloadBlob } from "../notebook/download";
+import { FieldGuide } from "./FieldGuide";
 import "../styles/design3-gallery.css";
 import "./replica-gallery.css";
 
@@ -596,6 +597,7 @@ export function ReplicaGallery({
             </button>
           ))}
         </div>
+        {!legacy && <FieldGuide records={records} />}
         <div
           className="replica-gallery-panel"
           ref={panel}
