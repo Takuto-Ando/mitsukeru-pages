@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import type { Stroke, Evaluation } from "./types";
 import { taskById, tasksForGroup, type ObservationTask } from "./content/tasks";
 import { clipStrokes } from "./content/scenes";
@@ -31,7 +32,7 @@ export const drawingEvaluator: DrawingEvaluator = {
         passed: false,
         status: "uncertain",
         method: "comparison",
-        message: "見えた形を見くらべよう。",
+        message: pitsuneLines.result.compareObserved,
         suggestion: task.hint,
       };
     else {

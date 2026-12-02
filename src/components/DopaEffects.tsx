@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import type { CSSProperties } from "react";
 import { Check, Sparkles } from "lucide-react";
 import { assetPath } from "../content/artwork";
@@ -98,8 +99,8 @@ export function DopaResultBanner({
         <h1>{title}</h1>
         <p>
           {passed
-            ? "描いた形をお手本と比べよう。"
-            : "実物とお手本を見て、気づいたところを確かめよう。"}
+            ? pitsuneLines.dopa.compareDrawing
+            : pitsuneLines.dopa.compareAnimal}
         </p>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import { LiveAnimalOverlay } from "./components/LiveAnimalOverlay";
 import { CardLettering } from "./components/CardLettering";
 import { challengeProvider } from "./domain";
@@ -351,7 +352,7 @@ export function CameraView({
             <CardLettering
               className="camera-prompt-art"
               src={assetPath("illustrations/pdf-design/camera-prompt.svg")}
-              text="動物の写真を撮ろう！"
+              text={pitsuneLines.camera.takePhoto}
             />
           </p>
         </div>

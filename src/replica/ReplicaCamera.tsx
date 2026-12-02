@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { downloadLiveModel, liveModelCached } from "../recognition/liveModel";
 import { useModelPreload } from "../recognition/useModelPreload";
 import { usePhotoModelDownloading } from "../recognition/usePhotoIdentification";
@@ -591,36 +592,39 @@ export function ReplicaCamera({
             <CardLettering
               className="camera-prompt-art replica-found-art"
               src={assetPath("replica-assets/camera-found.svg")}
-              text="キリンがいるよ！"
+              text={pitsuneLines.camera.sampleFound}
               highlights={["キリン"]}
             />
           ) : animal ? (
             <BubbleLine
-              text={`${animal.name}がいるよ！`}
+              text={pitsuneLines.camera.animalFound(animal.name)}
               highlights={[animal.name]}
             />
           ) : candidate ? (
             <BubbleLine
-              text={`${candidate.name}かも！`}
+              text={pitsuneLines.camera.candidate(candidate.name)}
               highlights={[candidate.name]}
             />
           ) : bestMatch && species.modelStatus === "ready" ? (
             <BubbleLine
               text={
                 species.checked
-                  ? "写真を撮って確かめよう！"
-                  : "動物の名前を調べているよ！"
+                  ? pitsuneLines.camera.checkWithPhoto
+                  : pitsuneLines.camera.identifying
               }
             />
           ) : legacy ? (
             <CardLettering
               className="camera-prompt-art"
               src={assetPath(art + "camera-prompt.svg")}
-              text="動物の写真を撮ろう！"
+              text={pitsuneLines.camera.takePhoto}
               highlights={["動物の写真"]}
             />
           ) : (
-            <BubbleLine text="動物を探しにいこう！" highlights={["動物"]} />
+            <BubbleLine
+              text={pitsuneLines.camera.search}
+              highlights={["動物"]}
+            />
           )}
         </p>
       </div>

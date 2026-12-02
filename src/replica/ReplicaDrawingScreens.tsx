@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import {
   penColorsFor,
   sketchPresentationFor,
@@ -60,8 +61,8 @@ export function ReplicaDraw({
         showTarget={showHint}
         missionTitle={
           showHint
-            ? "もうすこし観察してみて！"
-            : (prompt?.text ?? task.part + "をよく観察してみて！")
+            ? pitsuneLines.drawing.observeAgain
+            : (prompt?.text ?? pitsuneLines.drawing.observePart(task.part))
         }
         missionHighlights={
           !showHint && task.id === "giraffe" ? ["舌"] : undefined
@@ -155,14 +156,14 @@ export function ReplicaResult({
         />
         <h1 className="pitsune-bubble">
           {feedback.passed && !showComparisonModes ? (
-            <BubbleLine text="なんでこんな形なのかな？" />
+            <BubbleLine text={pitsuneLines.result.formQuestion} />
           ) : feedback.passed && feedback.method === "automatic" ? (
             <CardLettering
               className="drawing-lettering"
               src={assetPath(
                 "illustrations/pdf-design/drawing-prompt-success.svg",
               )}
-              text="上手に描けたね！"
+              text={pitsuneLines.result.success}
             />
           ) : (
             <BubbleLine text={feedback.message} />

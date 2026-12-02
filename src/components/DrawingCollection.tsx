@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { CardLettering } from "./CardLettering";
 import { NotebookTools } from "./NotebookTools";
 import { FeatureCelebration } from "./FeatureCelebration";
@@ -375,7 +376,7 @@ export function DrawingCollection({
           </div>
           {!drawings.length && (
             <p className="gallery-sketch-empty">
-              スケッチをマイギャラリーに保存すると、ここで見返せるよ。
+              {pitsuneLines.gallery.emptySketch}
             </p>
           )}
           {drawings.length > visibleCount && (
@@ -433,10 +434,8 @@ export function DrawingCollection({
           </div>
           <div className="gallery-photo-empty">
             <Pitsune pose="face" className="gallery-empty-pitsune" />
-            <h2>写真は撮影画面のマイギャラリーへ</h2>
-            <p>
-              撮影した写真は、撮影画面から開くマイギャラリーで確認できます。
-            </p>
+            <h2>{pitsuneLines.gallery.photoHeading}</h2>
+            <p>{pitsuneLines.gallery.photoGuide}</p>
           </div>
         </div>
       </div>

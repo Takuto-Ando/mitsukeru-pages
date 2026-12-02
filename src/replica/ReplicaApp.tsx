@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
 import { flushShareQueue, replicaShareDestination } from "../future/share";
@@ -816,7 +817,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                                 ...evaluation,
                                 passed: true,
                                 method: "completed",
-                                message: "スケッチができたね！",
+                                message: pitsuneLines.result.completed,
                               }
                             : evaluation,
                         );
@@ -851,7 +852,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                         passed: true,
                         status: "correct",
                         method: "self-confirmed",
-                        message: "見くらべて、確かめたね。",
+                        message: pitsuneLines.result.selfConfirmed,
                       })
                     }
                     onDone={() => void finishDrawing()}

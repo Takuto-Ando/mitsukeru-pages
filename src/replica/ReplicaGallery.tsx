@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { ZooCardSummary } from "../components/ZooCardSummary";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
 import {
@@ -654,7 +655,10 @@ export function ReplicaGallery({
             ))}
           </div>
           {!entries.some((entry) => entry[tab]) && (
-            <p className="sr-only">{tabs[tab]}はまだありません。</p>
+            <p className="sr-only">
+              {tabs[tab]}
+              {pitsuneLines.gallery.emptyTabSuffix}
+            </p>
           )}
         </div>
       </div>

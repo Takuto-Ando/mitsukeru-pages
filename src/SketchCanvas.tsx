@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import { BubbleLine } from "./components/BubbleLine";
 import { CardLettering } from "./components/CardLettering";
 import { useEffect, useId, useRef, useState } from "react";
@@ -228,13 +229,6 @@ export function SketchCanvas({
     ghost: false,
   });
   const ghostSrc = (scene.artworkOverride || artwork[scene.id])?.reference;
-  const CHEERS = [
-    "いいかんじ！",
-    "よく見てるね！",
-    "その調子！",
-    "すてきな線だね！",
-    "じっくり観察できてる！",
-  ];
   const [cheer, setCheer] = useState("");
   const cheerTimer = useRef<number | undefined>(undefined);
   const prevStrokeCount = useRef(strokes.length);
@@ -249,8 +243,11 @@ export function SketchCanvas({
     if (firstMark) firstStrokeCheered.current = true;
     setCheer(
       firstMark
-        ? "いい線だね！"
-        : CHEERS[Math.floor(strokes.length / 3 - 1) % CHEERS.length],
+        ? pitsuneLines.drawing.firstStrokeCheer
+        : pitsuneLines.drawing.cheers[
+            Math.floor(strokes.length / 3 - 1) %
+              pitsuneLines.drawing.cheers.length
+          ],
     );
     window.clearTimeout(cheerTimer.current);
     cheerTimer.current = window.setTimeout(() => setCheer(""), 2600);

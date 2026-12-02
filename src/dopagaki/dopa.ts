@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 // ドパガキ版のXP・レベル。
 // 観察データ本体の保存形式には一切触れない。localStorage の専用キーだけを使う。
 
@@ -60,16 +61,7 @@ export function addXp(amount: number): XpGain {
   return result;
 }
 
-export const PRAISES = [
-  "神ってる！",
-  "天才あらわる！",
-  "激アツ！目が離せない！",
-  "レジェンド級の観察力！",
-  "ピツネもびっくり！",
-  "その線、輝いてる！",
-  "動物園のスターだね！",
-  "もうプロの絵描きさん！",
-];
+export const PRAISES = pitsuneLines.dopa.praises;
 
 export function pickPraise(): string {
   return PRAISES[Math.floor(Math.random() * PRAISES.length)];

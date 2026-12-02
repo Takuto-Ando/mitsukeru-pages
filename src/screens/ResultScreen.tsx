@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { CardLettering } from "../components/CardLettering";
 import { CornerDownLeft, Zap } from "lucide-react";
 import { PitsuneIcon } from "../components/Pitsune";
@@ -64,12 +65,16 @@ export function ResultScreen({
   ) => void;
 }) {
   const passed = !!feedback?.passed;
-  let message = passed ? "上手に描けたね！" : "見えた形を確かめよう";
+  let message: string = passed
+    ? pitsuneLines.result.success
+    : pitsuneLines.result.checkShape;
   if (dopaMode) {
-    if (!passed) message = "見くらべよう！";
+    if (!passed) message = pitsuneLines.dopa.compare;
     else
       message =
-        feedback?.method === "self-confirmed" ? "気づけたね！" : "大発見！";
+        feedback?.method === "self-confirmed"
+          ? pitsuneLines.dopa.noticed
+          : pitsuneLines.dopa.discovered;
   }
   const fact = task.explanation.ecology || task.explanation.form;
   return (
@@ -101,7 +106,7 @@ export function ResultScreen({
       {dopaMode && passed && dopaPraise && (
         <p className="dopa-jackpot-banner">
           <Zap size={22} aria-hidden="true" />
-          <strong>大当たり！</strong>
+          <strong>{pitsuneLines.dopa.jackpot}</strong>
           <span>{dopaPraise}</span>
           <b>+50 XP</b>
         </p>
@@ -152,7 +157,7 @@ export function ResultScreen({
       />
       {!passed && (
         <div className="self-check">
-          <p>実物とお手本を見くらべて、気づいたところはあった？</p>
+          <p>{pitsuneLines.result.selfCheckQuestion}</p>
           <button className="primary" onClick={onConfirm}>
             見くらべて、確かめた！
           </button>

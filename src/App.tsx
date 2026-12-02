@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import { tutorialSurveyUrl } from "./research/tutorialSurvey";
 import { captureStudyDrawing, type StudyDrawing } from "./research/pairs";
 import { StudyPairView } from "./components/StudyPairView";
@@ -599,8 +600,8 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
       const { level, leveledUp } = addXp(50);
       celebrateDopa({
         kind: "jackpot",
-        title: "大当たり！",
-        sub: leveledUp ? `レベルアップ！ Lv.${level} 到達！` : praise,
+        title: pitsuneLines.dopa.jackpot,
+        sub: leveledUp ? pitsuneLines.dopa.levelUp(level) : praise,
         xp: 50,
       });
       return;
@@ -611,7 +612,7 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
       passed: true,
       status: "correct",
       method: "self-confirmed",
-      message: "見くらべて、確かめたね。",
+      message: pitsuneLines.result.selfConfirmed,
     });
     recordStudy("evaluation_completed", {
       method: "self-confirmed",
@@ -809,7 +810,7 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
                         status: "uncertain",
                         passed: false,
                         method: "comparison",
-                        message: "いま見えた姿を確かめよう。",
+                        message: pitsuneLines.result.checkObserved,
                       });
                       recordStudy("drawing_submitted", {
                         empty: true,

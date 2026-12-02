@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import type {
   Evaluation,
   Point,
@@ -68,11 +69,12 @@ export function evaluateObservation(
       automaticJudging: "horizontal-feature heuristic",
     },
   });
+  const { orientation } = pitsuneLines.result;
   if (!points.length)
     return result(
       "uncertain",
-      "まだ描かれていないよ。",
-      "見えた形を指で描いてみよう。",
+      orientation.noDrawing.message,
+      orientation.noDrawing.suggestion,
     );
   const extent = (axis: "x" | "y") => {
     const values = points.map((p) => p[axis]).sort((a, b) => a - b);
@@ -87,21 +89,21 @@ export function evaluateObservation(
   if (width < parameters.minWidth && height < parameters.minWidth)
     return result(
       "uncertain",
-      "小さな形が描けたね。横長に見えた？",
-      "見えた特徴を教えてね。",
+      orientation.small.message,
+      orientation.small.suggestion,
     );
   const aspect = width / Math.max(height, 1);
   if (aspect < parameters.verticalAspect)
     return result(
       "retry",
-      "縦と横、どちらに長いかな？",
-      "ヤギの目の黒いところを、もう一度見てみよう。",
+      orientation.vertical.message,
+      orientation.vertical.suggestion,
     );
   if (aspect >= parameters.minAspect && height >= parameters.minHeight)
-    return result("correct", "横長の特徴を見つけたね！", "");
+    return result("correct", orientation.horizontal, "");
   return result(
     "uncertain",
-    "横長に見えた？",
-    "線の形だけでは分からないので、見えた特徴を教えてね。",
+    orientation.uncertain.message,
+    orientation.uncertain.suggestion,
   );
 }

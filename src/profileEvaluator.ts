@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./content/pitsuneLines";
 import type { Stroke, Point, Evaluation } from "./types";
 import type { Scene } from "./content/scenes";
 import { featureCues } from "./content/featureCues";
@@ -184,7 +185,7 @@ export function evaluateFeatures(
     return {
       passed: false,
       status: "uncertain",
-      message: "見えた形を見くらべよう。",
+      message: pitsuneLines.result.compareObserved,
       suggestion: hint,
     };
   const points = samples(strokes);
@@ -213,7 +214,9 @@ export function evaluateFeatures(
     return {
       status: fits ? "correct" : "uncertain",
       passed: fits,
-      message: fits ? "特徴を見つけたね！" : "実物でも、こんな形に見えた？",
+      message: fits
+        ? pitsuneLines.result.foundFeature
+        : pitsuneLines.result.sameAsAnimal,
       suggestion: fits ? "" : hint,
       debug: {
         cue: cue.kind,
@@ -264,10 +267,10 @@ export function evaluateFeatures(
     passed: status === "correct",
     message:
       status === "correct"
-        ? "特徴を見つけたね！"
+        ? pitsuneLines.result.foundFeature
         : status === "retry"
-          ? "実物の形を、もう一度見てみよう。"
-          : "実物でも、こんな形に見えた？",
+          ? pitsuneLines.result.observeAnimalAgain
+          : pitsuneLines.result.sameAsAnimal,
     suggestion: status === "correct" ? "" : hint,
     debug: {
       cue: rule.kind,

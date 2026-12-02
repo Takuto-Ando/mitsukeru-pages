@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { ChevronRight, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { CardLettering } from "./CardLettering";
@@ -12,13 +13,18 @@ export function PhotoCelebration({
   taskId?: string;
   onContinue?: () => void;
 }) {
-  return <Celebration message="ステキな写真だね！" onContinue={onContinue} />;
+  return (
+    <Celebration
+      message={pitsuneLines.camera.photoCelebration}
+      onContinue={onContinue}
+    />
+  );
 }
 
 export function SketchCelebration({ onContinue }: { onContinue: () => void }) {
   return (
     <Celebration
-      message="上手に描けたね！"
+      message={pitsuneLines.result.success}
       purpose="sketch"
       onContinue={onContinue}
     />
@@ -131,7 +137,7 @@ export function ChallengeIntro({
     <section className="design3-challenge">
       <h1
         data-auto-advance={autoAdvance || undefined}
-        aria-label={`${title}を描いてみよう！`}
+        aria-label={`${title}${pitsuneLines.drawing.challengeSuffix}`}
       >
         {taskId === "giraffe" ? (
           <CardLettering
@@ -147,7 +153,7 @@ export function ChallengeIntro({
           </strong>
         )}
         <CardLettering
-          text="を描いてみよう！"
+          text={pitsuneLines.drawing.challengeSuffix}
           className="design3-challenge-prompt"
           src={assetPath("illustrations/pdf-design/challenge-prompt.svg")}
         />

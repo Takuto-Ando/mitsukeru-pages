@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { CardLettering } from "./CardLettering";
 import { BookOpen, Settings, Sparkles } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -143,7 +144,9 @@ export function HomeScreen({
           </p>
         )}
         <p>
-          ピツネの今日のおすすめは <strong>{todaysPick.name}</strong> だよ！
+          {pitsuneLines.home.recommendation.beforeAnimal}
+          <strong>{todaysPick.name}</strong>
+          {pitsuneLines.home.recommendation.afterAnimal}
         </p>
         <div>
           <button onClick={onCollection}>

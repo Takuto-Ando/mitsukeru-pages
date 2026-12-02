@@ -1,8 +1,5 @@
-import {
-  CardLettering,
-  tutorialHighlights,
-  tutorialLines,
-} from "../components/CardLettering";
+import { pitsuneLines, tutorialHighlights } from "../content/pitsuneLines";
+import { CardLettering } from "../components/CardLettering";
 import { Camera, ChevronRight, Pencil } from "lucide-react";
 import { assetPath } from "../content/artwork";
 import { TutorialProgress } from "../components/IntroFlow";
@@ -28,7 +25,7 @@ export function ReplicaIntro({
   modelDownload?: boolean;
 }) {
   const [action, color] = backgrounds[pose];
-  const lines = tutorialLines[modelDownload ? "cameraLoading" : pose];
+  const lines = pitsuneLines.tutorial[modelDownload ? "cameraLoading" : pose];
   const folder = "illustrations/pdf-design/";
   const ActionIcon =
     pose === "camera" ? Camera : pose === "easel" ? Pencil : ChevronRight;

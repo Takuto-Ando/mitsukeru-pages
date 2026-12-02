@@ -1,3 +1,4 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { CardLettering } from "../components/CardLettering";
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { ComponentProps } from "react";
@@ -51,8 +52,8 @@ export function DrawScreen({
   const hasHint = hintLevel > 0;
   const observationPrompt =
     task.id === "giraffe"
-      ? "舌をよく観察してみて！"
-      : task.part + "をよく観察してみて！";
+      ? pitsuneLines.drawing.observeTongue
+      : pitsuneLines.drawing.observePart(task.part);
   const hints = task.hints?.length ? task.hints : [task.hint];
   const canShowHint = hintLevel < hints.length;
   const feedbackMessage = useRef<HTMLDivElement>(null);
@@ -142,7 +143,9 @@ export function DrawScreen({
           ) : undefined
         }
         photoUrl={photo || undefined}
-        missionTitle={hasHint ? "もうすこし観察してみて！" : observationPrompt}
+        missionTitle={
+          hasHint ? pitsuneLines.drawing.observeAgain : observationPrompt
+        }
         landscapeReselect={reference}
         missionLettering={
           hasHint
@@ -363,7 +366,7 @@ export function FreeDrawScreen({
                   ?.answer ?? undefined)
               : undefined
           }
-          missionTitle="よ〜く観察してみて！"
+          missionTitle={pitsuneLines.drawing.freeDraw}
           canvasRef={canvas}
           strokes={drawing.present}
           canUndo={drawing.past.length > 0}
@@ -387,7 +390,7 @@ export function FreeDrawScreen({
         <>
           <div className="result-pitsune">
             <Pitsune pose="face" className="result-pitsune-face" />
-            <h1 className="pitsune-bubble">上手に描けたね！</h1>
+            <h1 className="pitsune-bubble">{pitsuneLines.result.success}</h1>
           </div>
           <img
             className="free-drawing-preview"

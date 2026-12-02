@@ -1,5 +1,6 @@
+import { pitsuneLines } from "../content/pitsuneLines";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CardLettering, tutorialLines } from "./CardLettering";
+import { CardLettering } from "./CardLettering";
 import { ChevronRight } from "lucide-react";
 import { Pitsune, type PitsunePose } from "./Pitsune";
 import "../styles/design3-entry.css";
@@ -93,7 +94,7 @@ function IntroPanel({
           <CardLettering
             text={message}
             src={entryLettering(lettering, "message")}
-            lines={tutorialLines[lettering]}
+            lines={pitsuneLines.tutorial[lettering]}
           />
         ) : (
           message
@@ -141,7 +142,7 @@ export function IntroFlow({
   return (
     <IntroPanel
       label="ピツネのあいさつ"
-      message={tutorialLines[current.pose].join(" ")}
+      message={pitsuneLines.tutorial[current.pose].join(" ")}
       pose={current.pose}
       artwork={current.pose}
       lettering={current.pose}
@@ -202,7 +203,7 @@ export function IntroLoadingScreen({
   return (
     <IntroPanel
       label="スケッチの準備中"
-      message="写真を見ながらスケッチを描いています。"
+      message={pitsuneLines.tutorial.loading.join("")}
       pose="easel"
       artwork="loading"
       lettering="loading"
@@ -232,7 +233,7 @@ export function TutorialEndScreen({
   return (
     <IntroPanel
       label="チュートリアル終了"
-      message={tutorialLines.finish.join(" ")}
+      message={pitsuneLines.tutorial.finish.join(" ")}
       pose="wave"
       artwork="wave"
       lettering="finish"

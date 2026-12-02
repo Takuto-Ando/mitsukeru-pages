@@ -1,3 +1,4 @@
+import { pitsuneLines } from "./pitsuneLines";
 import { kyotoDrafts } from "./kyotoCatalog";
 import type { Point } from "../types";
 import type { Artwork } from "./artwork";
@@ -49,7 +50,7 @@ const designs: Record<string, SketchDesign> = {
     },
     motion: { kind: "tongue", origin: { x: 326, y: 305 } },
     prompt: {
-      text: "舌をよく観察してみて！",
+      text: pitsuneLines.drawing.observeTongue,
       lettering: "illustrations/pdf-design/drawing-prompt-giraffe.svg",
     },
   },
