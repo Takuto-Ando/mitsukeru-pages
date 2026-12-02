@@ -180,7 +180,3 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
-
-.photo-picker-candidate-tag ruby[data-reading]::after {
-  opacity: 1;
-}

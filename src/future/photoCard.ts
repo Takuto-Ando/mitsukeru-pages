@@ -1,3 +1,5 @@
+import { canvasFont } from "../typography";
+
 /** Explicitly called only. Does not access a camera, save, upload or retain photos. */
 export interface PhotoCardInput {
   photo: Blob;
@@ -57,7 +59,7 @@ export async function composePhotoCard(input: PhotoCardInput): Promise<Blob> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("カードを作れませんでした。");
   await document.fonts?.ready;
-  const font = '28px "Zen Maru Gothic", sans-serif';
+  const font = canvasFont(28, 400);
   ctx.font = font;
   const lines: string[] = [];
   let line = "";
@@ -81,7 +83,7 @@ export async function composePhotoCard(input: PhotoCardInput): Promise<Blob> {
   ctx.lineWidth = 4;
   ctx.strokeRect(20, 20, 960, canvas.height - 40);
   ctx.fillStyle = "#277e78";
-  ctx.font = 'bold 40px "Zen Maru Gothic", sans-serif';
+  ctx.font = canvasFont(40, 700);
   ctx.fillText(input.animalName, 64, 90, 872);
   ctx.fillStyle = "#514638";
   ctx.font = font;
@@ -104,7 +106,7 @@ export async function composePhotoCard(input: PhotoCardInput): Promise<Blob> {
     lines.forEach((value, i) => ctx.fillText(value, 64, 1370 + i * 40));
   }
   ctx.fillStyle = "#277e78";
-  ctx.font = '24px "Zen Maru Gothic", sans-serif';
+  ctx.font = canvasFont(24, 400);
   ctx.fillText("ズーケッチ", 64, canvas.height - 32);
   return new Promise((resolve, reject) =>
     canvas.toBlob(

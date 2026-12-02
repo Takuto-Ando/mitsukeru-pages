@@ -2,6 +2,8 @@ import { FURIGANA_READINGS } from "./dictionary";
 import generated from "./generated-readings.json";
 
 const readings: Record<string, string> = { ...generated, ...FURIGANA_READINGS };
+const inProgressPrefix =
+  /(?:読み込み|読込|ダウンロード|準備|保存|確認|記録|観察|表示|取得|聞き取り)$/;
 
 export type FuriganaSegment = { text: string; reading?: string };
 
@@ -38,7 +40,11 @@ export function furiganaSegments(text: string): FuriganaSegment[] {
     }
     if (matched) {
       flush();
-      segments.push({ text: matched, reading: readings[matched] });
+      const reading =
+        matched === "中" && inProgressPrefix.test(text.slice(0, index))
+          ? "ちゅう"
+          : readings[matched];
+      segments.push({ text: matched, reading });
       index += matched.length;
     } else {
       buffer += text[index];

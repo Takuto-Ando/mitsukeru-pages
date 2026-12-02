@@ -5,6 +5,7 @@ import { drawingRegions, type Scene } from "../content/scenes";
 import type { Stroke } from "../types";
 import { getStrokeStyle } from "../drawing/styles";
 import { drawStamp } from "../drawing/stamps";
+import { canvasFont } from "../typography";
 
 async function embedded(path: string, height: number) {
   const response = await fetch(assetPath(path));
@@ -180,7 +181,7 @@ export async function composeObservationImages(
   c.fillRect(0, 0, pair.width, pair.height);
   if (document.fonts) await document.fonts.ready;
   c.fillStyle = "#514638";
-  c.font = '700 32px "Zen Maru Gothic", sans-serif';
+  c.font = canvasFont(32, 700);
   c.textAlign = "center";
   c.fillText("自分の絵", 600, 62);
   c.fillText("お手本", 1800, 62);
@@ -231,7 +232,8 @@ export async function composeCardPng(
       .join("\n");
     // Japanese wraps by grapheme, not by spaces. Measure with the actual local font.
     const measure = document.createElement("canvas").getContext("2d")!;
-    measure.font = '500 30px "Zen Maru Gothic", sans-serif';
+    const bodyFont = canvasFont(30, 500);
+    measure.font = bodyFont;
     const lines: string[] = [];
     let line = "";
     for (const char of Array.from(text)) {
@@ -254,23 +256,23 @@ export async function composeCardPng(
     ctx.strokeRect(18, 18, width - 36, canvas.height - 36);
     ctx.fillStyle = "#277e78";
     ctx.fillRect(18, 18, width - 36, 30);
-    ctx.font = '700 48px "Zen Maru Gothic", sans-serif';
+    ctx.font = canvasFont(48, 700);
     ctx.fillText(meta.animalName, margin, 118);
     ctx.fillStyle = "#514638";
-    ctx.font = '500 30px "Zen Maru Gothic", sans-serif';
+    ctx.font = bodyFont;
     ctx.fillText(meta.taskName, margin, 170, width - margin * 2);
     const date = new Date(meta.createdAt).toLocaleDateString("ja-JP");
-    ctx.font = '500 24px "Zen Maru Gothic", sans-serif';
+    ctx.font = canvasFont(24, 500);
     ctx.fillText("観察日 " + date, margin, 210);
     ctx.drawImage(art, 0, top, width, artHeight);
     ctx.fillStyle = "#e58c76";
     ctx.fillRect(margin, top + artHeight + 16, 56, 8);
     ctx.fillStyle = "#514638";
-    ctx.font = '500 30px "Zen Maru Gothic", sans-serif';
+    ctx.font = bodyFont;
     lines.forEach((value, i) =>
       ctx.fillText(value, margin, top + artHeight + 78 + i * 46),
     );
-    ctx.font = '700 22px "Zen Maru Gothic", sans-serif';
+    ctx.font = canvasFont(22, 700);
     ctx.fillStyle = "#277e78";
     ctx.fillText("ズーケッチ", margin, canvas.height - 42);
     ctx.strokeStyle = "#277e78";

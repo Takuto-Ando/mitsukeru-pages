@@ -49,7 +49,11 @@ export function SketchResultCardFooter({
         <DifficultyPill taskId={taskId} regionCount={regionCount} />
       </div>
       {summary && (
-        <ZooCardSummary className="sketch-result-card-copy" text={summary} />
+        <ZooCardSummary
+          className="sketch-result-card-copy"
+          text={summary}
+          fitLines
+        />
       )}
     </div>
   );

@@ -174,7 +174,10 @@ test("撮影・描画のセリフを強調し、京都市動物園と修正の�
   await expect(accent).toHaveCSS("color", "rgb(249, 168, 70)");
 
   await expect(page.locator(".camera-frame video")).toBeVisible();
-  await button(page, "シャッター").click();
+  const shutter = button(page, "シャッター");
+  const shutterBounds = (await shutter.boundingBox())!;
+  expect(shutterBounds.y + shutterBounds.height).toBeLessThanOrEqual(568);
+  await shutter.click();
   const labels = [
     button(page, "修正").locator("ruby[data-reading]"),
     page.locator('.design3-photo-card ruby[data-reading="きょうとし"]'),

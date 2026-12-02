@@ -1,3 +1,10 @@
+:root {
+  --d3-figma-paper: #fffaf0;
+  --d3-figma-orange: #f9a846;
+  --d3-figma-meadow: #dfe6c3;
+  --gallery-header-height: calc(84px + env(safe-area-inset-top));
+}
+
 .figma-shell.design3-shell {
   --d3-cream: #fff9ef;
   --d3-ground: #dfeacb;
@@ -394,7 +401,7 @@ body:has(.design3-shell) {
 }
 
 body:has(.design3-shell[data-screen="challenge"]) {
-  background: #f9a846;
+  background: var(--d3-figma-orange);
 }
 
 .design3-challenge h1 {
@@ -443,14 +450,14 @@ body:has(.design3-shell[data-screen="challenge"]) {
 /* Color and geometry shared by the Figma camera and drawing frames. */
 .figma-shell.design3-shell {
   --d3-cream: #fff9ef;
-  --d3-orange: #f9a846;
+  --d3-orange: var(--d3-figma-orange);
   --d3-green: #86a843;
-  --d3-ground: #dfe6c3;
+  --d3-ground: var(--d3-figma-meadow);
   --d3-brown: #835c3b;
 }
 
 body:has(.design3-shell) {
-  background: #fffaf0;
+  background: var(--d3-figma-paper);
 }
 
 .design3-camera .camera-pitsune {
@@ -1001,8 +1008,11 @@ body:has(.design3-shell) {
 }
 
 .bubble-line-text {
-  font-size: min(1em, calc(100cqi / var(--bubble-characters)));
-  white-space: nowrap;
+  display: block;
+  font-size: min(1em, max(0.75rem, calc(100cqi / var(--bubble-characters))));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .bubble-line-text[data-tight] {

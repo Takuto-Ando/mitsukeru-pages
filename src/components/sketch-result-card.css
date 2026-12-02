@@ -34,7 +34,7 @@
 }
 
 .sketch-result-card-footer {
-  padding: 14px 5px 0;
+  padding-top: 14px;
   color: #fffaf0;
 }
 
@@ -43,6 +43,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-inline: 5px;
 }
 
 .sketch-result-card-heading h2 {
@@ -87,15 +88,6 @@
 
 .sketch-result-card-heading .difficulty-icons img {
   width: min(28%, 19.61px);
-}
-
-.sketch-result-card-copy {
-  margin: 10px 0 0;
-}
-
-.sketch-result-card-copy .zoo-card-summary-line {
-  font-size: clamp(10px, 4.35cqi, 14px);
-  line-height: 1.9;
 }
 
 .replica-app .design3-result:has(.sketch-result-card) .result-pitsune {

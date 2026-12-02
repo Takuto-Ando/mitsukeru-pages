@@ -9,6 +9,12 @@ type AdobeFonts = {
   }): void;
 };
 
+export function canvasFont(size: number, weight: number) {
+  const root = document.documentElement;
+  const family = getComputedStyle(root).fontFamily;
+  return `${root.dataset.uiFont === "dnp" ? 600 : weight} ${size}px ${family}`;
+}
+
 export function loadLicensedTypography(projectId: string | undefined) {
   const kitId = projectId?.trim();
   const root = document.documentElement;

@@ -1,7 +1,43 @@
 .figma-shell.replica-app {
-  --d3-cream: #fffaf0;
+  --d3-cream: var(--d3-figma-paper);
   max-width: 402px;
   margin-inline: auto;
+}
+
+:root:has(.replica-app[data-variant="product"]) {
+  --screen-edge-top: var(--d3-figma-paper);
+  --screen-edge-bottom: var(--d3-figma-paper);
+  background-color: var(--screen-edge-top);
+  background-image: linear-gradient(
+    var(--screen-edge-top) 0 var(--screen-edge-split, 50%),
+    var(--screen-edge-bottom) var(--screen-edge-split, 50%) 100%
+  );
+}
+
+:root:has(.replica-app[data-variant="product"]) body {
+  background: inherit;
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="gallery"]) {
+  --screen-edge-top: var(--d3-figma-orange);
+  --screen-edge-split: var(--gallery-header-height);
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+  --screen-edge-top: var(--d3-figma-orange);
+  --screen-edge-bottom: var(--d3-figma-orange);
+}
+
+:root:has(
+  .replica-app[data-variant="product"]:is(
+      [data-screen="intro"],
+      [data-screen="tutorial-models"],
+      [data-screen="easel"],
+      [data-screen="loading"],
+      [data-screen="tutorial"]
+    )
+) {
+  --screen-edge-bottom: var(--d3-figma-meadow);
 }
 
 .replica-screen {
@@ -51,6 +87,26 @@
 
 .replica-app .camera-frame {
   overflow: hidden;
+}
+
+.replica-app[data-variant="product"] .replica-camera {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-frame {
+  min-height: min(245px, 40dvh);
+}
+
+.replica-app[data-variant="product"]
+  .replica-camera
+  :is(.camera-pitsune, .camera-controls) {
+  flex: none;
+}
+
+.replica-app[data-variant="product"] .replica-camera .camera-controls {
+  padding-bottom: max(7px, env(safe-area-inset-bottom));
 }
 
 .replica-camera-sample {
@@ -202,7 +258,7 @@
   letter-spacing: 0.015em;
 }
 
-.replica-app .design3-photo-review h1 ruby::after {
+.replica-app[data-variant="replica"] .design3-photo-review h1 ruby::after {
   font-size: max(10px, 0.56em);
   letter-spacing: 0.07em;
 }
@@ -257,7 +313,9 @@
   white-space: nowrap;
 }
 
-.replica-app .design3-photo-edit ruby[data-reading]::after {
+.replica-app[data-variant="replica"]
+  .design3-photo-edit
+  ruby[data-reading]::after {
   inset-block-end: calc(100% - 1px);
   --ruby-size: 6.5px;
   --ruby-aspect: 0.43;
@@ -371,10 +429,36 @@
   flex: none;
 }
 
+.replica-app[data-variant="product"] .design3-photo-meta {
+  margin-block-end: 0;
+}
+
 .replica-app[data-variant="product"]
-  :is(.design3-photo-fact, .replica-gallery-photo-fact, .result-fact)
+  :is(
+    .design3-photo-fact,
+    .replica-gallery-photo-fact,
+    .sketch-result-card-copy
+  ) {
+  margin: 11px 0 0;
+}
+
+.replica-app[data-variant="product"]
+  :is(
+    .design3-photo-fact,
+    .replica-gallery-photo-fact,
+    .sketch-result-card-copy
+  )
   .zoo-card-summary-line {
   line-height: 1.9;
+}
+
+.replica-app[data-variant="product"] .design3-photo-review .design3-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.replica-app[data-variant="product"] .design3-result .result-actions {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .replica-app .design3-photo-review .design3-actions .design3-pill,
@@ -382,6 +466,15 @@
   font-size: clamp(12px, 3.86vw, 15.49px);
   gap: clamp(3px, 1.25vw, 5px);
   white-space: nowrap;
+}
+
+.replica-app[data-variant="product"]
+  :is(.design3-actions .design3-pill, .result-actions .drawing-pill)
+  > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .replica-app

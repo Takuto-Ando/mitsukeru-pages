@@ -385,8 +385,8 @@
     calc(var(--entry-mascot-end) - var(--entry-message-end)) minmax(114px, 1fr);
   padding: 0 12px;
   background: linear-gradient(
-    #fffaf0 0 var(--entry-meadow),
-    #dfe6c3 var(--entry-meadow) 100%
+    var(--d3-figma-paper) 0 var(--entry-meadow),
+    var(--d3-figma-meadow) var(--entry-meadow) 100%
   );
 }
 

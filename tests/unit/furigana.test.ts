@@ -25,6 +25,25 @@ test("瞳孔は どうこう と読む", () => {
   expect(segments).toContainEqual({ text: "瞳孔", reading: "どうこう" });
 });
 
+test("進行中の「中」は ちゅう、場所を表す「中」は なか と読む", () => {
+  for (const text of [
+    "写真の読み込み中",
+    "モデルをダウンロード中…",
+    "スケッチの準備中",
+    "観察を保存中…",
+    "別の写真を確認中です。",
+  ]) {
+    expect(furiganaSegments(text)).toContainEqual({
+      text: "中",
+      reading: "ちゅう",
+    });
+  }
+  expect(furiganaSegments("水の中で休む")).toContainEqual({
+    text: "中",
+    reading: "なか",
+  });
+});
+
 test("かなだけの文はそのまま返る", () => {
   expect(furiganaSegments("ピツネと いっしょに かこう")).toEqual([
     { text: "ピツネと いっしょに かこう" },

@@ -104,6 +104,10 @@ test("ギャラリーのタブとマイページを固定し、写真とスケ�
   page,
 }) => {
   await savedGallery(page);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#f9a846",
+  );
   const header = page.locator(".replica-gallery .gallery-header");
   await expect(header).toHaveCSS("height", "84px");
   const headerBounds = (await header.boundingBox())!;

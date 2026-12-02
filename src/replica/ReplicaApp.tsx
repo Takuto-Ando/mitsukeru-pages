@@ -7,6 +7,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -151,6 +152,21 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     ? "zooketch-replica-tutorial-v1"
     : "zooketch-replica-tutorial-v2";
   const [screen, updateScreen] = useState<Screen>(legacy ? "splash" : "title");
+  useLayoutEffect(() => {
+    if (legacy) return;
+    const theme = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (!theme) return;
+    const previous = theme.content;
+    const top = getComputedStyle(document.documentElement)
+      .getPropertyValue("--screen-edge-top")
+      .trim();
+    if (top) theme.content = top;
+    return () => {
+      theme.content = previous;
+    };
+  }, [legacy, screen]);
   // Keep the current view painted while a newly opened screen downloads.
   const setScreen = useCallback((next: SetStateAction<Screen>) => {
     startTransition(() => updateScreen(next));

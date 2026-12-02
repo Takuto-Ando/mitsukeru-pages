@@ -5,7 +5,7 @@
   );
   isolation: isolate;
   overflow-x: clip;
-  background: #fffaf0;
+  background: var(--d3-figma-paper);
 }
 
 .design3-intro[data-tutorial-step]::before {
@@ -13,7 +13,7 @@
   z-index: -1;
   inset: calc(var(--entry-meadow) - 9px) -25% 0;
   border-radius: 50% 50% 0 0 / min(31.2cqw, 125px) min(31.2cqw, 125px) 0 0;
-  background: #dfe6c3;
+  background: var(--d3-figma-meadow);
   content: "";
   pointer-events: none;
 }
