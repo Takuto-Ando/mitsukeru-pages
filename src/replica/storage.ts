@@ -1,4 +1,9 @@
 import type { ReplicaRecord } from "./ReplicaGallery";
+import {
+  completionForNewAnimal,
+  sketchedAnimal,
+  type AreaCompletion,
+} from "./areaCompletion";
 
 const DATABASE_NAME = "zooketch-figma-replica";
 const STORE_NAME = "gallery";
@@ -121,30 +126,84 @@ export async function saveReplicaRecord(
 ) {
   if (!shareQueue)
     return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(record));
+  const { key } = await writeReplicaRecord(record, shareQueue);
+  return key;
+}
 
+export async function saveReplicaSketch(
+  record: ReplicaRecord,
+  shareQueue?: string,
+): Promise<AreaCompletion | undefined> {
+  const { completion } = await writeReplicaRecord(
+    record,
+    shareQueue,
+    sketchedAnimal(record),
+  );
+  return completion;
+}
+
+async function writeReplicaRecord(
+  record: ReplicaRecord,
+  shareQueue?: string,
+  sketchedGroupId?: string,
+) {
   const database = await openGallery();
   try {
-    return await new Promise<IDBValidKey>((resolve, reject) => {
+    return await new Promise<{
+      key: IDBValidKey;
+      completion?: AreaCompletion;
+    }>((resolve, reject) => {
       const transaction = database.transaction(
-        [STORE_NAME, SHARE_STORE],
+        shareQueue ? [STORE_NAME, SHARE_STORE] : STORE_NAME,
         "readwrite",
       );
-      const request = transaction.objectStore(STORE_NAME).put(record);
-      const outbox = transaction.objectStore(SHARE_STORE);
-      const lookup = outbox.get(record.id);
-      lookup.onsuccess = () => {
-        if (lookup.result) return;
-        // The sketch and its send marker commit together, even offline.
-        try {
-          outbox.put(pendingShare(record.id, shareQueue));
-        } catch (error) {
-          transaction.abort();
-          reject(error);
-        }
-      };
-      transaction.oncomplete = () => resolve(request.result);
+      const gallery = transaction.objectStore(STORE_NAME);
+      let write: IDBRequest<IDBValidKey>;
+      let completion: AreaCompletion | undefined;
+      function putRecord() {
+        write = gallery.put(record);
+        if (!shareQueue) return;
+        const outbox = transaction.objectStore(SHARE_STORE);
+        const lookup = outbox.get(record.id);
+        lookup.onsuccess = () => {
+          if (lookup.result) return;
+          // The sketch and its send marker commit together, even offline.
+          try {
+            outbox.put(pendingShare(record.id, shareQueue));
+          } catch (error) {
+            transaction.abort();
+            reject(error);
+          }
+        };
+      }
+      transaction.oncomplete = () => resolve({ key: write.result, completion });
       transaction.onabort = () => reject(transaction.error);
       transaction.onerror = () => reject(transaction.error);
+
+      if (!sketchedGroupId) {
+        putRecord();
+        return;
+      }
+      // Compare and write in the same transaction, so simultaneous saves
+      // can announce a newly completed area only once.
+      const otherAnimals = new Set<string>();
+      const scan = gallery.openCursor();
+      scan.onsuccess = () => {
+        const cursor = scan.result;
+        if (!cursor) {
+          completion = completionForNewAnimal(sketchedGroupId, otherAnimals);
+          putRecord();
+          return;
+        }
+        const previous = cursor.value as ReplicaRecord;
+        const groupId = sketchedAnimal(previous);
+        if (groupId === sketchedGroupId) {
+          putRecord();
+          return;
+        }
+        if (groupId && previous.id !== record.id) otherAnimals.add(groupId);
+        cursor.continue();
+      };
     });
   } finally {
     database.close();

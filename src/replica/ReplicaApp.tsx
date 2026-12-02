@@ -34,6 +34,8 @@ import { tutorialSurveyUrl } from "../research/tutorialSurvey";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
+import { AreaCelebration } from "./AreaCelebration";
+import type { AreaCompletion } from "./areaCompletion";
 import { ReplicaIntro } from "./ReplicaScreens";
 import {
   galleryPhotoLocation,
@@ -42,6 +44,7 @@ import {
   loadReplicaRecord,
   loadReplicaRecords,
   saveReplicaRecord,
+  saveReplicaSketch,
 } from "./storage";
 import "../styles/tokens.css";
 import "../styles/cards.css";
@@ -177,6 +180,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
   const [feedback, setFeedback] = useState<Evaluation>();
   const [sketchCelebrating, setSketchCelebrating] = useState(false);
+  const [areaCompletion, setAreaCompletion] = useState<AreaCompletion>();
+  const clearAreaCompletion = useCallback(
+    () => setAreaCompletion(undefined),
+    [],
+  );
   const [surveyUrl] = useState(() =>
     tutorialSurveyUrl(
       window.location.search,
@@ -561,12 +569,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         description: zooAnimalSummary(group.id),
         photoDescription: zooAnimalSummary(group.id),
       };
-      await saveReplicaRecord(
-        next,
-        legacy ? undefined : replicaShareDestination(),
-      );
+      let completion: AreaCompletion | undefined;
+      if (legacy) await saveReplicaRecord(next);
+      else
+        completion = await saveReplicaSketch(next, replicaShareDestination());
       if (!legacy) void flushShareQueue();
       if (!mounted.current) return;
+      if (completion) setAreaCompletion(completion);
       savedDrawing.current = drawing.present;
       renderGalleryRecord(next);
       if (advance) nextAfterResult();
@@ -843,7 +852,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     feedback={feedback}
                     tutorial={tutorial}
                     saving={saving}
-                    onRedraw={() => setScreen("draw")}
+                    onRedraw={() => {
+                      clearAreaCompletion();
+                      setScreen("draw");
+                    }}
                     unrestrictedDrawing={!legacy}
                     showComparisonModes={legacy}
                     onConfirm={() =>
@@ -899,6 +911,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
             </div>
           </Suspense>
         </main>
+        {!legacy && (
+          <AreaCelebration
+            completion={screen === "draw" ? undefined : areaCompletion}
+            onEnd={clearAreaCompletion}
+          />
+        )}
         {!legacy && startPreferencesOpen && (
           <Suspense fallback={null}>
             <StartPreferencesDialog

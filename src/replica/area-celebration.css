@@ -1,0 +1,65 @@
+.area-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.area-celebration-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.area-celebration-message {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(env(safe-area-inset-top) + 12px);
+  inset-inline: 16px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 6px 16px 8px;
+  border: 2px solid var(--color-teal);
+  border-radius: 16px;
+  color: var(--color-teal-ink);
+  background: var(--color-surface);
+  text-align: center;
+  font: 700 1rem/1.35 var(--font-body);
+  animation: area-celebration-in-out var(--area-celebration-duration) ease both;
+}
+
+.area-celebration-message[data-all-areas="true"] {
+  padding: 8px 20px 10px;
+  border-color: var(--color-mustard);
+  color: var(--color-ink);
+  font-size: 1.2rem;
+}
+
+.area-celebration-message strong {
+  display: block;
+  font-size: 1.15em;
+}
+
+@keyframes area-celebration-in-out {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  84% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area-celebration-confetti {
+    display: none;
+  }
+
+  .area-celebration-message {
+    animation: none;
+  }
+}
