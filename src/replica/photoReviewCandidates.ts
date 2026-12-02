@@ -1,4 +1,4 @@
-import { normalizeAnimalSearch } from "../content/animalNameSearch";
+import { matchesAnimalSearch } from "../content/animalNameSearch";
 import type { ObservationGroup } from "../content/groups";
 import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import type { Candidate } from "../recognition/labels";
@@ -26,7 +26,7 @@ export function matchPhotoCandidates(
     const name = figmaFlow
       ? choice?.name
       : (kyotoSpeciesById.get(speciesId ?? groupId)?.name ?? choice?.name);
-    return choice && name && normalizeAnimalSearch(name).includes(search)
+    return choice && name && matchesAnimalSearch(groupId, name, search)
       ? [{ groupId, speciesId, name }]
       : [];
   });

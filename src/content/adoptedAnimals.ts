@@ -1,46 +1,83 @@
+import type { Artwork } from "./artwork";
+import type { ObservationTask } from "./tasks";
+
+type PendingSketch = Pick<
+  ObservationTask,
+  "part" | "question" | "hint" | "hints" | "next" | "explanation"
+> & { artwork: Artwork };
+
 type AdoptedAnimal = {
   id: string;
   name: string;
   description: string;
   aliases?: readonly string[];
+  reading?: string;
+  area?: "アフリカの草原" | "ゾウの森";
+  silhouette?: string;
+  pendingSketch?: PendingSketch;
 };
+
+function awaitingSketch(name: string): PendingSketch {
+  // TODO: Fill the task, hints and explanation from the approved copy.
+  // TODO: Supply the incomplete/complete artwork and drawing geometry.
+  return {
+    part: "",
+    question: "",
+    hint: "",
+    hints: [],
+    next: "",
+    explanation: { name: "", form: "", ecology: "" },
+    artwork: { status: "awaiting", alt: name },
+  };
+}
 
 // These are the animals offered for a new observation. Existing records still
 // resolve their original group and task IDs through the full catalog.
+// Entries within each area follow the display order, from top left to bottom right.
 export const adoptedAnimals: readonly AdoptedAnimal[] = [
   {
     id: "meerkat",
     name: "ミーアキャット",
+    reading: "みーあきゃっと",
+    area: "ゾウの森",
+    pendingSketch: awaitingSketch("ミーアキャット"),
     description:
       "うしろ足で立って、まわりを見はるよ。\n地面に穴をほって、家族でくらしているよ。",
   },
   {
     id: "giraffe",
     name: "キリン",
+    area: "アフリカの草原",
     description:
       "動物の中でいちばん背が高いよ。\n長い首で、てきが近づいてくるのを見つけるよ。",
   },
   {
     id: "kyoto-h-cristata",
     name: "タテガミヤマアラシ",
+    reading: "たてがみやまあらし",
+    area: "アフリカの草原",
+    pendingSketch: awaitingSketch("タテガミヤマアラシ"),
     description:
       "せなかには、かたいトゲがたくさんあるよ。\nてきが近づくと、トゲを立てて身を守るよ。",
   },
   {
     id: "kyoto-g-eremita",
     name: "ホオアカトキ",
+    area: "アフリカの草原",
     description:
       "虫やカタツムリなどを食べる鳥だよ。\n高いがけに、仲間といっしょにすを作るよ。",
   },
   {
     id: "kyoto-n-meleagris",
     name: "ホロホロチョウ",
+    area: "アフリカの草原",
     description:
       "何百羽もの大きなむれでくらすことがあるよ。\nお父さんもお母さんも、ひなのお世話をするよ。",
   },
   {
     id: "kyoto-p-chilensis",
     name: "フラミンゴ",
+    area: "アフリカの草原",
     aliases: ["kyoto-p-ruber", "kyoto-p-roseus"],
     description:
       "湖などの水辺でくらす鳥だよ。\n曲がったくちばしで、水の中の小さな生き物を食べるよ。",
@@ -48,24 +85,32 @@ export const adoptedAnimals: readonly AdoptedAnimal[] = [
   {
     id: "fennec",
     name: "フェネック",
+    reading: "ふぇねっく",
+    area: "ゾウの森",
+    pendingSketch: awaitingSketch("フェネック"),
     description:
       "大きな耳から体の熱をにがすよ。\nさばくに穴をほって、暑さや寒さをしのぐよ。",
   },
   {
     id: "hippo",
     name: "カバ",
+    reading: "かば",
+    area: "アフリカの草原",
+    pendingSketch: awaitingSketch("カバ"),
     description:
       "昼は水の中や水辺でゆっくり休むよ。\n夜になると、陸に上がって草を食べるよ。",
   },
   {
     id: "elephant",
     name: "アジアゾウ",
+    area: "ゾウの森",
     description:
       "長い鼻を上手に使って、草や木の葉を食べるよ。\n1日に40〜50キログラムもの食べものを食べるよ。",
   },
   {
     id: "tapir",
     name: "アメリカバク",
+    area: "ゾウの森",
     description:
       "木の葉やくだもの、水草などを食べるよ。\n鼻を水の上に出して、上手に泳ぐことができるよ。",
   },

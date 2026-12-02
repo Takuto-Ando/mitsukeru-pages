@@ -23,6 +23,7 @@ import {
   PhotoCelebration,
   SketchCelebration,
 } from "../components/ChallengeIntro";
+import { adoptedAnimalById } from "../content/adoptedAnimals";
 import { adoptedGroups, groups } from "../content/groups";
 import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import { taskById } from "../content/tasks";
@@ -263,11 +264,16 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     selectedGroup && record?.groupId === selectedGroup.id && record.animalName
       ? { ...selectedGroup, name: record.animalName }
       : selectedGroup;
+  const sketchPending = chosen ? isSketchPending(chosen.id) : false;
   const group = chosen ?? choices[0];
   const task =
     (record?.taskId && taskById[record.taskId]) ||
     observationTaskFor(group.id, legacy ? undefined : preferences.difficulty) ||
     taskById.giraffe;
+
+  function isSketchPending(id: string) {
+    return !legacy && adoptedAnimalById.get(id)?.pendingSketch !== undefined;
+  }
 
   useEffect(() => {
     const send = () => {
@@ -434,13 +440,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       photo,
       photoLocation: photo ? galleryPhotoLocation : undefined,
       groupId: captured?.groupId,
-      taskId: captured
-        ? observationTaskFor(
-            captured.groupId,
-            legacy ? undefined : preferences.difficulty,
-            captured.taskId,
-          )?.id
-        : undefined,
+      taskId:
+        captured && !isSketchPending(captured.groupId)
+          ? observationTaskFor(
+              captured.groupId,
+              legacy ? undefined : preferences.difficulty,
+              captured.taskId,
+            )?.id
+          : undefined,
       samplePhoto: sample,
       animalName: captured?.name,
       photoDescription: captured
@@ -467,11 +474,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     if (!record) return;
     const details = {
       groupId: id,
-      taskId: observationTaskFor(
-        id,
-        legacy ? undefined : preferences.difficulty,
-        speciesId === "sheep" ? speciesId : undefined,
-      )?.id,
+      taskId: isSketchPending(id)
+        ? undefined
+        : observationTaskFor(
+            id,
+            legacy ? undefined : preferences.difficulty,
+            speciesId === "sheep" ? speciesId : undefined,
+          )?.id,
       animalName: legacy
         ? (kyotoSpeciesById.get(speciesId ?? "")?.name ?? selected.name)
         : selected.name,
@@ -730,6 +739,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       photoLocation={record?.photoLocation}
                       saved={photoSaved}
                       group={chosen}
+                      sketchPending={sketchPending}
                       choices={legacy ? choices : adoptedGroups}
                       figmaFlow={
                         !legacy && screen === "review"
@@ -741,6 +751,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       onSelect={selectCapturedAnimal}
                       onRetake={retakePhoto}
                       onConfirm={() => {
+                        if (!chosen || sketchPending) return;
                         recognitionInput.current = undefined;
                         setScreen(
                           legacy ? (tutorial ? "cheer" : "loading") : "easel",

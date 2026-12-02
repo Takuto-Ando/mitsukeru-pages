@@ -255,10 +255,14 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
 
   await chooseAnimal(page, "キリン");
   await chooseAnimal(page, "カバ");
+  const pendingSketch = button(page, "スケッチ準備中");
+  await expect(pendingSketch).toBeDisabled();
+  await expect(pendingSketch).toHaveCSS("opacity", "0.5");
+  await expect(reviewImage).toBeVisible();
   await expect
     .poll(() => savedObservations(page))
     .toMatchObject([
-      { groupId: "hippo", taskId: "hippo", photoLocation: "京都市動物園" },
+      { groupId: "hippo", taskId: undefined, photoLocation: "京都市動物園" },
     ]);
   expect((await savedObservations(page))[0].sketch).toBeUndefined();
 
@@ -535,4 +539,21 @@ test("カメラ権限が得られなくても下部の追加ボタンを使わ�
   await button(page, "シャッター").click();
   await expect(page.locator("[data-screen=review]")).toBeVisible();
   await expect(button(page, "描いてもらう")).toBeDisabled();
+  const pendingSketch = button(page, "スケッチ準備中");
+  const silhouette = page.locator(".replica-animal-silhouette");
+  for (const name of [
+    "カバ",
+    "タテガミヤマアラシ",
+    "ミーアキャット",
+    "フェネック",
+  ]) {
+    await chooseAnimal(page, name);
+    await expect(silhouette).toBeVisible();
+    await expect(pendingSketch).toBeDisabled();
+    await expect(pendingSketch).toHaveCSS("opacity", "0.5");
+  }
+
+  await chooseAnimal(page, "キリン");
+  await expect(silhouette).toHaveCount(0);
+  await expect(button(page, "描いてもらう")).toBeEnabled();
 });

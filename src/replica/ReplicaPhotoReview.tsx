@@ -1,12 +1,16 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
-import { Check, CornerDownLeft, Pencil, Search } from "lucide-react";
+import { Check, CornerDownLeft, PawPrint, Pencil, Search } from "lucide-react";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { PhotoRecognitionGuide } from "../components/ChallengeIntro";
 import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
-import { normalizeAnimalSearch } from "../content/animalNameSearch";
+import { adoptedAnimalById } from "../content/adoptedAnimals";
+import {
+  matchesAnimalSearch,
+  normalizeAnimalSearch,
+} from "../content/animalNameSearch";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
 import type { CameraCapture } from "./ReplicaCamera";
@@ -20,6 +24,7 @@ export function ReplicaPhotoReview({
   photoLocation,
   saved,
   group,
+  sketchPending,
   choices,
   figmaFlow,
   onSelect,
@@ -34,6 +39,7 @@ export function ReplicaPhotoReview({
   photoLocation?: string;
   saved: boolean;
   group?: ObservationGroup;
+  sketchPending: boolean;
   choices: ObservationGroup[];
   figmaFlow?: "tutorial" | "regular";
   onSelect: (id: string, speciesId?: string) => void;
@@ -70,7 +76,7 @@ export function ReplicaPhotoReview({
   );
   const matchingAnimals = choices.filter(
     ({ id, name }) =>
-      normalizeAnimalSearch(name).includes(search) &&
+      matchesAnimalSearch(id, name, search) &&
       !matchingCandidates.some(
         (candidate) => candidate.groupId === id && candidate.name === name,
       ),
@@ -92,6 +98,7 @@ export function ReplicaPhotoReview({
     closePicker();
   }
   const animalName = group?.name ?? "？？？？？";
+  const silhouette = group && adoptedAnimalById.get(group.id)?.silhouette;
   const photoHeading = photo
     ? saved
       ? figmaFlow
@@ -100,7 +107,11 @@ export function ReplicaPhotoReview({
       : "撮影した写真を確認する"
     : "観察する動物を選ぶ";
   const savedHeading = !!(figmaFlow && photo && saved);
-  const confirmLabel = figmaFlow ? "描いてもらう" : "ピツネに見せる";
+  const confirmLabel = sketchPending
+    ? "スケッチ準備中"
+    : figmaFlow
+      ? "描いてもらう"
+      : "ピツネに見せる";
   const file = (name: string) =>
     assetPath("illustrations/pdf-design/camera-review-" + name + ".svg");
   return (
@@ -141,10 +152,22 @@ export function ReplicaPhotoReview({
           </div>
         ) : (
           <div className="design3-photo-placeholder">
-            <img
-              alt=""
-              src={assetPath("illustrations/pdf-design/camera-placeholder.svg")}
-            />
+            {sketchPending && !silhouette ? (
+              <PawPrint
+                className="replica-animal-silhouette"
+                aria-hidden="true"
+                fill="currentColor"
+                size={72}
+              />
+            ) : (
+              <img
+                alt=""
+                src={assetPath(
+                  silhouette ??
+                    "illustrations/pdf-design/camera-placeholder.svg",
+                )}
+              />
+            )}
           </div>
         )}
         <div className="design3-photo-meta">
@@ -296,7 +319,8 @@ export function ReplicaPhotoReview({
         <button
           className="design3-pill replica-photo-confirm"
           aria-label={confirmLabel}
-          disabled={!group}
+          disabled={!group || sketchPending}
+          data-sketch-pending={sketchPending || undefined}
           onClick={onConfirm}
         >
           <img

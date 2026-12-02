@@ -149,6 +149,15 @@
   opacity: 0.25;
 }
 
+.replica-app[data-variant="product"]
+  .replica-photo-confirm[data-sketch-pending]:disabled {
+  opacity: 0.5;
+}
+
+.replica-animal-silhouette {
+  color: #826746;
+}
+
 .photo-picker-candidate {
   display: inline-flex;
   align-items: center;
