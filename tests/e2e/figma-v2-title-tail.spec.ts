@@ -15,7 +15,7 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
     return [0, 210, 330, 470, 740, 1530, 1680, 1820, 2160, 2860].map((time) => {
       for (const animation of animations) animation.currentTime = time;
       const outline = root.querySelector<SVGPathElement>(
-        ".title-tail-sway path:nth-of-type(2)",
+        ".title-tail-sway path:first-of-type",
       )!;
       const motion = outline.getScreenCTM()!;
       const length = outline.getTotalLength();
@@ -39,7 +39,8 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
           ),
         ),
         tailSway: style(".title-tail-sway").transform,
-        heading: Number(style(".design3-title-heading").opacity),
+        copy: Number(style(".design3-title-tagline").opacity),
+        heading: Number(style(".design3-title-heading h1").opacity),
         start: style(".design3-start").visibility,
         resume: style(".design3-continue").visibility,
         language: style(".design3-title-language").visibility,
@@ -62,7 +63,9 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
   expect(frames[4].tipGap).toBeLessThan(6);
   expect(frames[4].heading).toBe(0);
   expect(frames[5]).toMatchObject({ curve: 0, tail: 1, start: "hidden" });
+  expect(frames[5].copy).toBeGreaterThan(0);
   expect(frames[5].heading).toBeGreaterThan(0);
+  expect(frames[5].heading).toBeLessThan(frames[5].copy);
   expect(frames[6]).toMatchObject({ start: "visible", resume: "hidden" });
   expect(frames[7]).toMatchObject({ resume: "visible", language: "hidden" });
   expect(frames[8]).toMatchObject({ language: "visible" });

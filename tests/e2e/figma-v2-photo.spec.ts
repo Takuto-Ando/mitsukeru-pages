@@ -306,10 +306,11 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await expect.poll(flash).toMatchObject({
     animationName: "photo-card-flash",
     backgroundColor: "rgba(0, 0, 0, 0)",
-    boxShadow: expect.stringMatching(/23px 10px/),
+    boxShadow: expect.stringMatching(/27px 10px/),
     zIndex: "-2",
   });
   await expect(spark).toHaveCSS("animation-name", "photo-card-spark");
+  await expect(spark).toHaveCSS("width", "31px");
   const arrivalTiming = await photoCard.evaluate(async (card) => {
     const animations = card.getAnimations({ subtree: true });
     for (const animation of animations) animation.pause();
@@ -345,7 +346,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
       landSpark,
     };
   });
-  expect(arrivalTiming.distantScale).toBeLessThan(0.65);
+  expect(arrivalTiming.distantScale).toBeCloseTo(0.32, 2);
   expect(arrivalTiming.peakScale).toBeGreaterThan(1.02);
   expect(arrivalTiming.aspectRatio).toBeCloseTo(arrivalTiming.finalRatio, 5);
   expect(arrivalTiming.stop).toBeLessThan(450);
@@ -418,7 +419,10 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await page.getByRole("button", { name: /すべての動物/ }).click();
   const photos = page.getByRole("tab", { name: "写真", exact: true });
   await photos.click();
-  await expect(button(page, "フラミンゴの写真を見る")).toBeVisible();
+  await expect(button(page, "フラミンゴの写真を見る")).toHaveCount(0);
+  await expect(page.locator(".collection-grid [data-animal-id=kyoto-p-chilensis]"))
+    .toHaveClass(/album-silhouette/);
+  expect((await savedObservations(page))[0].photo).toMatch(/^data:image\/jpeg/);
 
   await button(page, "写真を撮る").click();
   await button(page, "シャッター").click();
@@ -553,7 +557,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
     page.locator(".collection-grid [data-animal-id=goat]"),
   ).toHaveClass(/album-silhouette/);
   expect(await slotIds()).toContain(completed.id);
-  await expect(button(page, "フラミンゴの写真を見る")).toBeVisible();
+  await expect(button(page, "フラミンゴの写真を見る")).toHaveCount(0);
   await button(page, "キリンの写真を見る").click();
   const detail = page.getByRole("dialog", {
     name: "キリンの写真",

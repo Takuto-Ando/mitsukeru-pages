@@ -154,7 +154,7 @@ function AlbumOverview({
                   highlights={remaining ? [`${remaining}種類！`] : ["コンプリート！"]}
                 />
               </span>
-              <ChevronRight aria-hidden="true" size={22} />
+              <ChevronRight aria-hidden="true" size={26} strokeWidth={2.8} />
             </button>
           </li>
         );
@@ -693,7 +693,8 @@ export function ReplicaGallery({
     [filterKey, records],
   );
   const activeEntry = (legacy ? entries : records).find(
-    (entry) => entry.id === selected && !!entry[detailTab],
+    (entry) =>
+      entry.id === selected && (legacy || entry.sketch) && entry[detailTab],
   );
   const oppositeTab = detailTab === "sketch" ? "photo" : "sketch";
   const paperFilterId = !legacy && tab === "sketch" ? `${id}-paper` : undefined;

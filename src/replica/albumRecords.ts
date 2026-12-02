@@ -25,7 +25,7 @@ export function albumTiles(
   const byAnimal = new Map(animalIds.map((id) => [id, [] as ReplicaRecord[]]));
   const unidentified: ReplicaRecord[] = [];
   const available = records
-    .filter((entry) => !!entry[tab])
+    .filter((entry) => entry.sketch && entry[tab])
     .sort(
       (a, b) =>
         b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),

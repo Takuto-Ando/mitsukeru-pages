@@ -42,14 +42,16 @@ async function expectTutorialCaption(page: Page) {
         clearance: Math.min(copy.top - dots.bottom, head.top - copy.bottom),
         offset: (copy.top + copy.bottom - dots.bottom - head.top) / 2,
         chrome: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-        outside: getComputedStyle(document.documentElement).backgroundColor,
+      outsideTop: getComputedStyle(document.documentElement).backgroundColor,
+      outsideBottom: getComputedStyle(document.body).backgroundColor,
       };
     },
   );
   expect(layout.clearance).toBeGreaterThan(0);
   expect(Math.abs(layout.offset)).toBeLessThan(1);
   expect(layout.chrome).toBe("#fffaf0");
-  expect(layout.outside).toBe("rgb(223, 230, 195)");
+  expect(layout.outsideTop).toBe("rgb(255, 250, 240)");
+  expect(layout.outsideBottom).toBe("rgb(223, 230, 195)");
 }
 
 async function expectPitsuneFace(
@@ -325,19 +327,18 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   ).toBeVisible();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => {
-    const motions = new Set([
-      "challenge-slide-up",
-      "celebration-fade-out",
-    ]);
     document.addEventListener("animationstart", (event) => {
-      if (motions.has(event.animationName))
-        document.documentElement.setAttribute(`data-${event.animationName}`, "played");
+      if (event.animationName !== "scene-fade-out" || !(event.target instanceof Element)) return;
+      if (event.target.matches(".design3-challenge"))
+        document.documentElement.dataset.challengeFadeOut = "played";
+      if (event.target.matches('[data-purpose="sketch"]'))
+        document.documentElement.dataset.celebrationFadeOut = "played";
     });
   });
   await button("描いてみる！").click();
   await expect(node("52-5984")).toBeVisible();
   await expect(page.locator(".design3-challenge")).toHaveCSS(
-    "animation-name", "challenge-slide-down",
+    "animation-name", "scene-fade-in",
   );
   await expect(
     node("52-5984").getByText("次は君の番だよ", { exact: false }),
@@ -356,7 +357,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   const canvas = page.getByTestId("canvas");
   await expect(node("43-1966")).toBeVisible();
   await expect(canvas).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-challenge-slide-up", "played");
+  await expect(page.locator("html")).toHaveAttribute("data-challenge-fade-out", "played");
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
   await expect(
     page.getByRole("slider", { name: "ペンの太さ" }),
@@ -367,10 +368,12 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("できた！").click();
   const celebration = page.locator('[data-purpose="sketch"]');
   await expect(celebration).toBeVisible();
-  await expect(celebration).toHaveCSS("animation-name", "celebration-fade-in");
+  await expect(celebration).toHaveCSS("animation-name", "scene-fade-in");
   await expect(canvas).toBeVisible();
   const starGroups = celebration.locator(".photo-celebration-stars");
   await expect(starGroups).toHaveCount(2);
+  await expect(starGroups.first()).toHaveCSS("animation-name", "sketch-stars-twinkle");
+  await expect(starGroups.first()).toHaveCSS("filter", "none");
   await expect(starGroups.first()).toHaveCSS("animation-delay", "0.1s");
   await expect(starGroups.last()).toHaveCSS("animation-delay", "0.1s");
   await button("スケッチの結果を見る").click();
@@ -537,7 +540,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   await profile.click();
   const settings = page.getByRole("dialog", { name: "せってい" });
   const settingsAction = settings.getByRole("button", { name: "体験に戻る" });
-  await expectLicensedTypeface(page, ".settings-dialog h2");
+  await expectLicensedTypeface(page, ".settings-done");
   const layoutBefore = await settingsAction.boundingBox();
   expect(layoutBefore).not.toBeNull();
   await expect(settingsAction.locator("ruby").first()).toBeVisible();

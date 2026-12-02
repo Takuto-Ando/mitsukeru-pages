@@ -898,6 +898,7 @@ body:has(.replica-app[data-variant="product"][data-screen="result"]),
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
+  padding-top: max(clamp(22px, 6.72vw, 27px), env(safe-area-inset-top));
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 

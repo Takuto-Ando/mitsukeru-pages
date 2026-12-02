@@ -32,6 +32,18 @@ import { currentSeason } from "./future/seasons";
 import { designCardViewport } from "./drawing/viewport";
 import type { Point, Stroke } from "./types";
 
+function insidePaper(
+  point: { clientX: number; clientY: number },
+  paper: DOMRect,
+) {
+  return (
+    point.clientX >= paper.left &&
+    point.clientX <= paper.right &&
+    point.clientY >= paper.top &&
+    point.clientY <= paper.bottom
+  );
+}
+
 const BLANK_SCENE: Scene = {
   id: "free-drawing",
   label: "自由に描くスケッチ",
@@ -953,9 +965,16 @@ export function SketchCanvas({
                   moveBrushRing(event);
                 if (active.current !== event.pointerId) return;
                 const rect = event.currentTarget.getBoundingClientRect();
+                const paper = event.currentTarget
+                  .closest(".drawing-paper")!
+                  .getBoundingClientRect();
                 const samples = event.nativeEvent.getCoalescedEvents?.() || [];
                 const events = samples.length ? samples : [event];
                 for (const sample of events) {
+                  if (!insidePaper(sample, paper)) {
+                    finish();
+                    return;
+                  }
                   const position = point(sample, rect);
                   if (activeTool.current === "eraser") eraseAt(position);
                   else append(position);
@@ -964,7 +983,11 @@ export function SketchCanvas({
               }}
               onPointerUp={(event) => {
                 if (active.current !== event.pointerId) return;
-                if (activeTool.current === "pen") append(point(event));
+                const paper = event.currentTarget
+                  .closest(".drawing-paper")!
+                  .getBoundingClientRect();
+                if (activeTool.current === "pen" && insidePaper(event, paper))
+                  append(point(event));
                 finish();
               }}
               onPointerCancel={(event) => {

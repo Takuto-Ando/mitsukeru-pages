@@ -176,7 +176,6 @@
 
   .replica-app[data-variant="product"]
     :is(
-      .camera-pitsune .pitsune-bubble,
       .result-pitsune-face,
       .mission-pitsune-face
     ) {
@@ -191,20 +190,25 @@
     animation: none;
   }
 
+  .replica-app[data-variant="product"] .camera-pitsune .pitsune-bubble,
+  .replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot {
+    animation: none;
+  }
+
   .replica-app[data-variant="product"] .design3-challenge {
-    animation: challenge-slide-down 400ms cubic-bezier(0.22, 0.73, 0.29, 1) both;
+    animation: scene-fade-in 340ms ease-out both;
   }
 
   .replica-app[data-variant="product"] .design3-challenge[data-leaving] {
-    animation: challenge-slide-up var(--scene-exit) cubic-bezier(0.44, 0, 0.7, 0.27) both;
+    animation: scene-fade-out var(--scene-exit) ease-in both;
   }
 
   .replica-app[data-variant="product"] .design3-photo-celebration[data-purpose="sketch"] {
-    animation: celebration-fade-in 240ms ease-out both;
+    animation: scene-fade-in 300ms ease-out both;
   }
 
   .replica-app[data-variant="product"] .design3-photo-celebration[data-purpose="sketch"][data-leaving] {
-    animation: celebration-fade-out var(--scene-exit) ease-in both;
+    animation: scene-fade-out var(--scene-exit) ease-in both;
   }
 
   .challenge-background::before {
@@ -212,19 +216,11 @@
   }
 }
 
-@keyframes challenge-slide-down {
-  from { transform: translateY(-100%); }
-}
-
-@keyframes challenge-slide-up {
-  to { transform: translateY(-100%); }
-}
-
-@keyframes celebration-fade-in {
+@keyframes scene-fade-in {
   from { opacity: 0; }
 }
 
-@keyframes celebration-fade-out {
+@keyframes scene-fade-out {
   to { opacity: 0; }
 }
 

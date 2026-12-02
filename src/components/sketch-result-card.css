@@ -173,6 +173,11 @@
   background: #fff;
 }
 
+.replica-app[data-variant="product"] .sketch-result-card-heading
+  .difficulty-label.card-lettering .card-lettering-text {
+  line-height: 1;
+}
+
 .comparison-overlay[data-wait-for-art] * {
   animation-play-state: paused;
 }

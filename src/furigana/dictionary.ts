@@ -112,6 +112,7 @@ export const FURIGANA_READINGS: Record<string, string> = {
   手本: "てほん",
   名前: "なまえ",
   言葉: "ことば",
+  言語: "げんご",
   意味: "いみ",
   理由: "りゆう",
   質問: "しつもん",

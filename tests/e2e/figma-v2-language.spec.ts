@@ -70,6 +70,9 @@ for (const copy of languages) {
       page.getByRole("button", { name, exact: true });
     await page.goto("./");
     await button("Language").click();
+    const languageDialog = page.getByRole("dialog");
+    await expect(languageDialog.getByRole("heading").locator("ruby[data-reading='げんご']")).toHaveCount(1);
+    await expect(languageDialog.getByRole("button", { name: "简体中文" }).locator("ruby")).toHaveCount(0);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: copy.option })
@@ -105,6 +108,11 @@ for (const copy of languages) {
       page.getByRole("dialog", { name: copy.settings }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
+    if (copy.code === "en")
+      await expect(page.locator(".camera-pitsune .bubble-line-text")).toHaveCSS(
+        "font-size",
+        /^(16|17|18|19|20)[\d.]*px$/,
+      );
     await button(copy.shutter).click();
     await button(copy.edit).click();
     await page.getByRole("searchbox", { name: copy.search }).fill(copy.animal);

@@ -150,6 +150,7 @@ const chromeColors: Partial<Record<Screen, string>> = {
   easel: "#fffaf0",
   tutorial: "#fffaf0",
   gallery: "#f9a846",
+  challenge: "#f9a846",
 };
 
 const introSteps = [
@@ -464,9 +465,16 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     setError("");
   }
 
-  function restartCamera() {
-    resetCapture();
-    setScreen("camera");
+  function restartCamera({
+    fromTitle = false,
+    showExample = false,
+  }: { fromTitle?: boolean; showExample?: boolean } = {}) {
+    startTransition(() => {
+      resetCapture();
+      setResumeEntry(fromTitle && !legacy);
+      setFramedExample(showExample);
+      updateScreen("camera");
+    });
   }
 
   function beginTutorial() {
@@ -481,8 +489,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   function continueToCamera() {
     setStartPreferencesOpen(false);
     setTutorial(false);
-    restartCamera();
-    setResumeEntry(!legacy);
+    restartCamera({ fromTitle: true });
   }
 
   async function retakePhoto() {
@@ -496,8 +503,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
           await discardReplicaPhoto(record.id);
       }
       if (!mounted.current || activeCapture.current !== record.id) return;
-      restartCamera();
-      setFramedExample(!!record.samplePhoto);
+      restartCamera({ showExample: !!record.samplePhoto });
     } catch {
       if (mounted.current && activeCapture.current === record.id)
         setError("写真を取り消せませんでした。もう一度試してね。");
@@ -1084,8 +1090,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   records={records}
                   legacy={legacy}
                   deviceSaveEnabled={preferences.deviceSaveEnabled}
-                  onBack={restartCamera}
-                  onCamera={restartCamera}
+                  onBack={() => restartCamera()}
+                  onCamera={() => restartCamera()}
                   onSettings={
                     legacy
                       ? undefined
@@ -1097,7 +1103,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                 />
               )}
               {screen === "free" && (
-                <FreeDrawScreen fixedPortrait onDone={restartCamera} />
+                <FreeDrawScreen fixedPortrait onDone={() => restartCamera()} />
               )}
             </div>
           </Suspense>

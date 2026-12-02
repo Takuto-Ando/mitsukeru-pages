@@ -222,6 +222,12 @@ for (const scenario of scenarios) {
       "position",
       "static",
     );
+    const centeredDifficulty = await row.locator(".difficulty-pill").evaluate((pill) => {
+      const label = pill.querySelector(".card-lettering-text")!.getBoundingClientRect();
+      const box = pill.getBoundingClientRect();
+      return (label.top + label.bottom - box.top - box.bottom) / 2;
+    });
+    expect(Math.abs(centeredDifficulty)).toBeLessThan(1);
     const motion = result.getByTestId("figma-animal-motion");
     await expect(motion).toHaveAttribute("data-motion", scenario.motion);
     await expect(motion.locator("[stroke-dasharray]")).toHaveCount(0);
@@ -359,6 +365,13 @@ for (const scenario of scenarios) {
           return [transform.a, transform.d];
         });
       const originalScale = await scale();
+      const beakY = () => caught.evaluate((worm) =>
+        new DOMPoint().matrixTransform((worm as SVGGraphicsElement).getScreenCTM()!).y,
+      );
+      const raised = await beakY();
+      await result.locator(".comparison-stage").screenshot({
+        path: testInfo.outputPath("ibis-before-dig.png"),
+      });
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(topsoil).toHaveCSS("opacity", "1");
       await seek(1450);
@@ -369,6 +382,11 @@ for (const scenario of scenarios) {
       for (const [i, component] of (await scale()).entries())
         expect(component).toBeCloseTo(originalScale[i], 5);
       await expect(emerging).toHaveCSS("opacity", "0");
+      await seek(2646);
+      expect(await beakY()).toBeGreaterThan(raised + 22);
+      await result.locator(".comparison-stage").screenshot({
+        path: testInfo.outputPath("ibis-deep-dig.png"),
+      });
       await seek(2790);
       await expect(topsoil).toHaveCSS("opacity", "0");
       await expect(emerging).toHaveCSS("opacity", "1");
@@ -444,7 +462,22 @@ for (const scenario of scenarios) {
       const { width, borderColor, backgroundColor } = getComputedStyle(node);
       return { width, borderColor, backgroundColor };
     });
+    await result.evaluate((section) => {
+      const check = () => {
+        if (section.querySelector(".sketch-result-card-heading h2")?.textContent?.includes("キリンの") &&
+            !section.dataset.testGiraffeTitle) {
+          document.documentElement.dataset.giraffeFlashed = "true";
+        }
+      };
+      section.dataset.testGiraffeTitle = section
+        .querySelector(".sketch-result-card-heading h2")?.textContent?.includes("キリンの") ? "true" : "";
+      new MutationObserver(check).observe(section, {
+        childList: true, subtree: true, characterData: true,
+      });
+    });
     await button("写真を撮る").click();
+    await expect(result).toBeHidden();
+    await expect(page.locator("html")).not.toHaveAttribute("data-giraffe-flashed");
     await button("アルバム").click();
     await button("すべての動物").click();
     await button(`${scenario.animal}のスケッチを見る`).click();

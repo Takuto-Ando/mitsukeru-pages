@@ -536,6 +536,10 @@ body:has(.design3-shell) {
   .photo-celebration-stars {
     animation: photo-stars-spread 300ms var(--stars-delay) ease-out both;
   }
+
+  .design3-photo-celebration[data-purpose="sketch"] .photo-celebration-stars {
+    animation: sketch-stars-twinkle 870ms var(--stars-delay) ease-out both;
+  }
 }
 
 @keyframes pitsune-breathe {
@@ -557,6 +561,25 @@ body:has(.design3-shell) {
 @keyframes photo-stars-spread {
   from { opacity: 0; transform: translateX(var(--stars-start)); }
   to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sketch-stars-twinkle {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--stars-start), 0, 0) scale(0.78);
+  }
+  33% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  58% {
+    opacity: 0.57;
+    transform: scale(1);
+  }
+  76%, 100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .live-animal-overlay {
@@ -623,10 +646,18 @@ body:has(.design3-shell) {
 }
 
 .bubble-line-text {
-  font-size: min(1em, calc(100cqi / var(--bubble-characters)));
+  display: block;
+  line-height: inherit;
   white-space: nowrap;
 }
 
 .bubble-line-text[data-tight] {
+  font-size: min(1em, calc(105cqi / var(--bubble-characters)));
   letter-spacing: -0.05em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replica-app[data-variant="product"] .bubble-line-text {
+    animation: card-fade-up 340ms ease-out both;
+  }
 }

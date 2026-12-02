@@ -74,7 +74,7 @@ function Celebration({
             className="photo-celebration-stars"
             data-side={side}
             src={assetPath(
-              `illustrations/pdf-design/pitsune-cheer-stars-${side}.svg`,
+              `illustrations/pdf-design/pitsune-${purpose === "sketch" ? "sketch" : "cheer"}-stars-${side}.svg`,
             )}
           />
         ))}

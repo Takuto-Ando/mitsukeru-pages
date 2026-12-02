@@ -50,7 +50,10 @@ export function annotateChildren<T>(type: unknown, props: T): T {
     !textElements.has(type) ||
     !props ||
     typeof props !== "object" ||
-    !("children" in props)
+    !("children" in props) ||
+    ("lang" in props &&
+      typeof props.lang === "string" &&
+      !/^ja(?:-|$)/i.test(props.lang))
   ) {
     return props;
   }

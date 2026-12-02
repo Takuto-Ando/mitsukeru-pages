@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { assetPath } from "../content/artwork";
 import "./title-artwork.css";
 
@@ -30,6 +31,7 @@ const dotsBelow = "M230.4903 862.4141C153 1160 162 1410 145 1755";
 const dotsRight = "M436.2814 631.6002C629 577 1044 565 1550 600";
 
 export function TitleArtwork() {
+  const [trailDrawn, setTrailDrawn] = useState(false);
   return (
     <svg
       className="title-artwork"
@@ -53,20 +55,15 @@ export function TitleArtwork() {
             stroke="white"
             strokeWidth="54"
             pathLength={1}
+            onAnimationEnd={() => setTrailDrawn(true)}
           />
         </mask>
-        <filter
-          id="title-tail-shadow"
-          x="-20%"
-          y="-20%"
-          width="140%"
-          height="145%"
-        >
-          <feGaussianBlur stdDeviation="7.5" />
-        </filter>
       </defs>
       <g fill="none" stroke="#f9a846" strokeWidth="16" strokeLinecap="round">
-        <g mask="url(#title-trail-mask)">
+        <g
+          className="title-trail"
+          mask={trailDrawn ? undefined : "url(#title-trail-mask)"}
+        >
           <path d={dotsBelow} strokeDasharray="8 43" strokeDashoffset="-39" />
           <path className="title-dot" d={titleDots} />
           <path
@@ -85,22 +82,17 @@ export function TitleArtwork() {
       </g>
       <g className="title-tail-travel">
         <g className="title-tail-sway">
-          <g transform="matrix(0.164521 0.986373 0.986373 -0.164521 57.698 -73.21)">
-            <path
-              d={tailPaths[0]}
-              fill="#000"
-              opacity=".15"
-              filter="url(#title-tail-shadow)"
-              transform="translate(4 -0.67)"
-            />
-            <path d={tailPaths[0]} fill="#f9a846" />
-            <path d={tailPaths[1]} fill="#feebcd" />
-            <path
-              d={tailPaths[2]}
-              fill="#835c3b"
-              stroke="#835c3b"
-              strokeWidth="1.06359"
-            />
+          <g className="title-tail-paint">
+            <g transform="matrix(0.164521 0.986373 0.986373 -0.164521 57.698 -73.21)">
+              <path d={tailPaths[0]} fill="#f9a846" />
+              <path d={tailPaths[1]} fill="#feebcd" />
+              <path
+                d={tailPaths[2]}
+                fill="#835c3b"
+                stroke="#835c3b"
+                strokeWidth="1.06359"
+              />
+            </g>
           </g>
         </g>
       </g>

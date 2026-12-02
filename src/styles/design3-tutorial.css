@@ -66,7 +66,3 @@
   padding-block-start: 30.5dvh;
   background: rgb(190 133 50 / 82%);
 }
-
-.design3-photo-celebration[data-purpose="sketch"] .photo-celebration-stars {
-  filter: brightness(0) invert(1) sepia(0.12);
-}

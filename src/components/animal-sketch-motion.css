@@ -198,24 +198,24 @@
 
   @keyframes ibis-dig-pose {
     0%,
-    10%,
-    91%,
-    100% {
-      transform: translateY(9px) skewY(-3deg);
+    8% {
+      transform: translateY(-39px) skewY(13deg);
     }
-    21% {
-      transform: translateY(4px) skewY(2deg);
+    18% {
+      transform: translateY(-13px) skewY(4deg);
     }
-    26% {
-      transform: none;
+    25% {
+      transform: translateY(-29px) skewY(10deg);
     }
-    34% {
-      transform: translateY(9px) skewY(-4deg);
+    35% {
+      transform: translateY(3px) skewY(0deg);
     }
     41% {
-      transform: skewY(2deg);
+      transform: translateY(-13px) skewY(5deg);
     }
-    44%,
+    49% {
+      transform: translateY(11px) skewY(-2deg);
+    }
     57% {
       transform: none;
     }
@@ -225,16 +225,34 @@
     82% {
       transform: translateY(5px) skewY(-2deg);
     }
+    91%,
+    100% {
+      transform: translateY(9px) skewY(-3deg);
+    }
   }
 
   @keyframes ibis-open-soil {
     0%,
-    25% {
+    12% {
       opacity: 1;
+      transform: translateY(0);
     }
-    48%,
+    19%, 28% {
+      opacity: 1;
+      transform: translateY(calc(var(--ibis-cut-depth) * 0.28));
+    }
+    36%, 41% {
+      opacity: 1;
+      transform: translateY(calc(var(--ibis-cut-depth) * 0.66));
+    }
+    46% {
+      opacity: 1;
+      transform: translateY(var(--ibis-cut-depth));
+    }
+    47%,
     100% {
       opacity: 0;
+      transform: translateY(var(--ibis-cut-depth));
     }
   }
 

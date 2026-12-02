@@ -158,13 +158,14 @@ test("アルバムのタブを固定し、写真とスケッチの枠を揃え�
 
   await button(page, "マイアルバムに戻る").click();
   await button(page, "せってい").click();
-  await expect(page.getByRole("dialog", { name: "せってい" })).toBeVisible();
+  const settings = page.getByRole("dialog", { name: "せってい" });
+  await expect(settings).toBeVisible();
   await button(page, "端末に保存 ON").click();
   await expect(button(page, "端末に保存 OFF")).toHaveAttribute(
     "aria-pressed",
     "false",
   );
-  await button(page, "設定を閉じる").click();
+  await settings.getByRole("button", { name: "体験に戻る", exact: true }).click();
   await expect(button(page, "せってい")).toBeFocused();
   await button(page, "アフリカの草原").click();
   await page.getByRole("tab", { name: "写真", exact: true }).click();
@@ -245,6 +246,11 @@ test("アルバムの場所別進捗を重複で増やさず、左右スワイ�
   await expect(button(page, "すべての動物")).toHaveAccessibleDescription(
     /1\/30.*29/s,
   );
+  const areaButton = button(page, "アフリカの草原");
+  await expect(areaButton.locator("svg")).toHaveAttribute("stroke-width", "2.8");
+  expect(await areaButton.locator(".album-overview-meta").evaluate(
+    (meta) => parseFloat(getComputedStyle(meta).fontSize),
+  )).toBeGreaterThan(12.5);
   await button(page, "ネコのこみち").click();
   await expect(panel.locator(".gallery-slot")).toHaveCount(3);
   await expect(album.locator(".album-count")).toHaveText("0/3");
@@ -505,6 +511,8 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
 test("ギャラリーの一覧と詳細でカードを立体的に切り替える", async ({ page }) => {
   await savedGallery(page);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 250, 240)");
   await expect(page.locator("html")).toHaveCSS(
     "background-image",
     /linear-gradient\(rgb\(249, 168, 70\).*rgb\(255, 250, 240\)/,

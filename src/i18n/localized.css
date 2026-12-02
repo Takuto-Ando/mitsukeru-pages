@@ -43,9 +43,20 @@
 }
 
 :root[lang="en"] .replica-app .design3-intro-message .card-lettering-text {
-  font-size: clamp(17px, 5.25cqw, 21.5px);
+  font-size: clamp(19px, 5.8cqw, 23.5px);
   letter-spacing: 0;
-  line-height: 1.55;
+  line-height: 1.4;
+}
+
+:root[lang="en"] .replica-app .design3-intro[data-entry-lettering="finish"]
+  .design3-intro-message .card-lettering-text {
+  font-size: clamp(19px, 5.6cqw, 22.5px);
+  line-height: 1.45;
+}
+
+:root[lang="en"] .replica-app .design3-intro .entry-caption-line:nth-child(2) {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 :root[lang="en"] .replica-app .design3-title-language {
@@ -68,9 +79,13 @@
   font-size: 14px;
 }
 
-:root[lang="en"] .replica-app .bubble-line-text {
+:root[lang="en"] .replica-app .pitsune-bubble {
+  font-size: clamp(16px, 4.85vw, 20px);
+}
+
+:root[lang="en"] .replica-app .bubble-line-text[data-tight] {
   /* The Latin text needs less horizontal space per character than Japanese. */
-  font-size: min(1em, calc(165cqi / var(--bubble-characters)));
+  font-size: min(1em, calc(232cqi / var(--bubble-characters)));
 }
 
 :root[lang="en"] .replica-app[data-variant="product"] .observation-card-description {

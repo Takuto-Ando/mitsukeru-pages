@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("課題は背景ごとスライドし、同じ吹き出しのふりがなは高さがそろう", async ({
+test("課題はフェードで出入りし、背景と吹き出しの位置が安定する", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -22,6 +22,12 @@ test("課題は背景ごとスライドし、同じ吹き出しのふりがな�
     "animation-name",
     "resume-camera-in",
   );
+  const prompt = page.locator(".camera-pitsune .bubble-line-text");
+  await expect(prompt).not.toHaveAttribute("data-tight");
+  await expect(prompt).toHaveCSS("letter-spacing", "normal");
+  await expect(prompt).toHaveCSS("animation-name", "card-fade-up");
+  expect(await prompt.evaluate((node) => getComputedStyle(node).fontSize))
+    .toBe(await prompt.evaluate((node) => getComputedStyle(node.closest(".pitsune-bubble")!).fontSize));
   await button("シャッター").click();
   await button("修正").click();
   await button("キリン").click();
@@ -30,25 +36,33 @@ test("課題は背景ごとスライドし、同じ吹き出しのふりがな�
 
   const challenge = page.locator(".design3-challenge");
   await expect(challenge).toBeVisible();
-  const displacement = await challenge.evaluate(async (node) => {
-    const slide = node.getAnimations()[0];
-    slide.pause();
-    await slide.ready;
+  const fade = await challenge.evaluate(async (node) => {
+    const animation = node.getAnimations()[0];
+    animation.pause();
+    await animation.ready;
     const describe = (selector: string) =>
       node.querySelector(selector)!.getBoundingClientRect();
-    slide.currentTime = 200;
-    const moving = [describe("h1").top, describe(".challenge-background").top];
-    slide.currentTime = 400;
+    animation.currentTime = 100;
+    const initial = [describe("h1").top, describe(".challenge-background").top];
+    const middleOpacity = Number(getComputedStyle(node).opacity);
+    animation.currentTime = 340;
     const background = describe(".challenge-background");
     return {
-      heading: moving[0] - describe("h1").top,
-      background: moving[1] - background.top,
+      heading: initial[0] - describe("h1").top,
+      background: initial[1] - background.top,
+      middleOpacity,
+      finalOpacity: Number(getComputedStyle(node).opacity),
       fullWidth: Math.abs(background.width - innerWidth) < 1,
     };
   });
-  expect(displacement.heading).toBeLessThan(-2);
-  expect(displacement.heading).toBeCloseTo(displacement.background, 0);
-  expect(displacement.fullWidth).toBe(true);
+  expect(fade.heading).toBeCloseTo(0, 0);
+  expect(fade.background).toBeCloseTo(0, 0);
+  expect(fade.middleOpacity).toBeGreaterThan(0);
+  expect(fade.middleOpacity).toBeLessThan(1);
+  expect(fade.finalOpacity).toBe(1);
+  expect(fade.fullWidth).toBe(true);
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const background = challenge.locator(".challenge-background");
   await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const pattern = () =>
@@ -71,10 +85,10 @@ test("課題は背景ごとスライドし、同じ吹き出しのふりがな�
     size: ["80px 80px"],
     offset: "0px 0px, 40px 40px",
   });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  expect((await pattern()).animation).toBe("none");
   await button("課題を確認してつぎへ").click();
+  await expect(challenge).toHaveCSS("animation-name", "scene-fade-out");
   await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const ruby = page.locator(".mission-pitsune-row ruby[data-reading]");
   expect(await ruby.count()).toBeGreaterThan(1);
   expect(

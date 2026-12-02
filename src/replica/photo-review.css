@@ -320,7 +320,7 @@
     z-index: -2;
     inset: 0 -7px -7px 0;
     border-radius: inherit;
-    box-shadow: 0 0 23px 10px #ffe2a3;
+    box-shadow: 0 0 27px 10px #ffe2a3;
     opacity: 0;
     pointer-events: none;
     content: "";
@@ -338,7 +338,7 @@
 
   .photo-card-sparks i {
     position: absolute;
-    width: var(--spark-size, 24px);
+    width: var(--spark-size, 31px);
     aspect-ratio: 1;
     background: var(--spark-color, #ffd565);
     clip-path: polygon(
@@ -367,28 +367,28 @@
     left: 1%;
     --spark-x: -19px;
     --spark-y: -3px;
-    --spark-size: 15px;
+    --spark-size: 19px;
   }
   .photo-card-sparks i:nth-child(3) {
     top: 3%;
     right: -2%;
     --spark-x: 12px;
     --spark-y: -17px;
-    --spark-size: 32px;
+    --spark-size: 42px;
   }
   .photo-card-sparks i:nth-child(4) {
     top: 17%;
     right: 0;
     --spark-x: 14px;
     --spark-y: -2px;
-    --spark-size: 17px;
+    --spark-size: 22px;
   }
   .photo-card-sparks i:nth-child(5) {
     bottom: 21%;
     left: 0;
     --spark-x: -18px;
     --spark-y: 12px;
-    --spark-size: 19px;
+    --spark-size: 25px;
   }
   .photo-card-sparks i:nth-child(6) {
     bottom: 29%;
@@ -405,7 +405,7 @@
 @keyframes photo-card-arrive {
   0% {
     opacity: 0;
-    transform: translateY(23px) scale(0.52);
+    transform: translate3d(0, 34px, 0) scale(0.32);
   }
   18% {
     opacity: 1;

@@ -343,6 +343,7 @@ function IbisDig({
     `L${holeOpening + 27} ${soilTop}Z`,
   ].join(" ");
   const style = {
+    "--ibis-cut-depth": `${holeDepth + 16}px`,
     "--ibis-emerge-x": `${tip.x}px`,
     "--ibis-emerge-y": `${soilTop + holeDepth + 12}px`,
     "--ibis-catch-x": `${tip.x}px`,

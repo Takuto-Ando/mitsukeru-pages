@@ -453,9 +453,9 @@
   display: grid;
   width: 100%;
   min-height: 100px;
-  grid-template-rows: 37px 20px auto;
+  grid-template-rows: 37px 20px 1fr;
   align-content: start;
-  padding: 10px 53px 9px clamp(16px, 7.96vw, 32px);
+  padding: 10px 53px 7px clamp(16px, 7.96vw, 32px);
   text-align: start;
   background: #fffaf0;
   color: #835c3b;
@@ -475,7 +475,7 @@
 
 .album-area-button > svg {
   position: absolute;
-  inset: 50% 22px auto auto;
+  inset: 50% clamp(12px, 4.1vw, 16.5px) auto auto;
   transform: translateY(-50%);
   color: #86a843;
 }
@@ -499,12 +499,18 @@
 
 .album-overview-meta {
   display: flex;
-  gap: 0 12px;
+  align-self: end;
+  gap: 0 clamp(5px, 2.98vw, 12px);
   flex-wrap: wrap;
-  margin-block-start: 5.5px;
+  margin-block-start: 9px;
   margin-inline-start: 3px;
-  font-size: clamp(10.4px, 2.89vw, 11.6px);
-  line-height: 1.4;
+  margin-inline-end: -27px;
+  font-size: clamp(11px, 3.23vw, 13px);
+  line-height: 1.25;
+}
+
+.replica-app[data-variant="product"] .album-area-button ruby[data-reading]::after {
+  inset-block-end: calc(100% + 1px);
 }
 
 .album-overview-meta .pitsune-text-highlight {

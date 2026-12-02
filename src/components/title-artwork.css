@@ -11,15 +11,26 @@
   translate: -50%;
 }
 
+.title-tail-paint {
+  filter: drop-shadow(0 4px 7.5px rgb(0 0 0 / 15%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-trail {
+    mask: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .design3-title:has(.title-artwork) {
     --title-pen-start: 480ms;
     --title-pen-duration: 690ms;
     --title-tail-settle: 115ms;
-    --title-heading-start: calc(
+    --title-copy-start: calc(
       var(--title-pen-start) + var(--title-pen-duration) +
         var(--title-tail-settle) + 25ms
     );
+    --title-heading-start: calc(var(--title-copy-start) + 190ms);
   }
 
   .title-trail-reveal {
@@ -47,28 +58,34 @@
 
   .title-tail-sway {
     transform-origin: 315px 93px;
-    animation: title-tail-idle 4.4s calc(var(--title-heading-start) - 25ms)
+    will-change: transform;
+    animation: title-tail-idle 4.4s calc(var(--title-copy-start) - 25ms)
       ease-in-out infinite;
   }
 
-  .design3-title:has(.title-artwork) .design3-title-heading {
-    animation: title-heading-pop 465ms var(--title-heading-start)
+  .design3-title:has(.title-artwork) .design3-title-tagline {
+    animation: title-heading-pop 270ms var(--title-copy-start)
+      cubic-bezier(0.22, 0.7, 0.27, 1) both;
+  }
+
+  .design3-title:has(.title-artwork) .design3-title-heading h1 {
+    animation: title-heading-pop 390ms var(--title-heading-start)
       cubic-bezier(0.22, 0.7, 0.27, 1) both;
   }
 
   .design3-title:has(.title-artwork)
     :is(.design3-title-actions > button, .design3-title-language) {
     animation: title-control-in 285ms
-      calc(var(--title-heading-start) + var(--title-control-delay, 320ms))
+      calc(var(--title-heading-start) + var(--title-control-delay, 130ms))
       cubic-bezier(0.2, 0.75, 0.3, 1) both;
   }
 
   .design3-continue {
-    --title-control-delay: 425ms;
+    --title-control-delay: 235ms;
   }
 
   .design3-title-language {
-    --title-control-delay: 530ms;
+    --title-control-delay: 340ms;
   }
 
   :root[lang="ja"][data-ui-font="loading"]

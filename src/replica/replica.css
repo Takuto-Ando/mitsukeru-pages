@@ -39,13 +39,16 @@
 
 .settings-dialog[data-product] {
   width: min(90%, 364px);
+  gap: 14px;
   border: 0;
-  border-radius: 28px;
-  background: var(--observation-dialog-paper);
+  border-radius: 0;
+  background: transparent;
 }
 
-.settings-dialog[data-product] .settings-heading h2 {
-  color: #86a843;
+.settings-dialog[data-product] .settings-content {
+  padding-block: 20px;
+  border-radius: 28px;
+  background: var(--observation-dialog-paper);
 }
 
 .replica-app[data-variant="product"] :is(button, a, summary) {
@@ -71,6 +74,7 @@
 }
 
 .settings-dialog[data-product] .settings-done {
+  margin: 0 18px;
   border: 0;
   border-radius: 999px;
   background: var(--observation-dialog-orange);
@@ -499,42 +503,41 @@
 }
 
 /* Match browser overscroll and the outer gutters to each screen's edges. */
-:root:has(.replica-app[data-variant="product"]),
-body:has(.replica-app[data-variant="product"]) {
-  background-color: #fffaf0;
+:root:has(.replica-app[data-variant="product"]) {
+  --edge-top: #fffaf0;
+  --edge-bottom: var(--edge-top);
+  --edge-split: 0px;
+  --edge-color: linear-gradient(
+    var(--edge-top) 0 var(--edge-split),
+    var(--edge-bottom) var(--edge-split)
+  );
+  background: var(--edge-color) var(--edge-top);
 }
 
-:root:has(.replica-app[data-variant="product"] .design3-intro),
-body:has(.replica-app[data-variant="product"] .design3-intro) {
+body:has(.replica-app[data-variant="product"]) {
+  background: var(--edge-color) var(--edge-bottom);
+}
+
+:root:has(.replica-app[data-variant="product"] .design3-intro) {
   --entry-meadow: calc(500px + 0.43 * clamp(-175px, 100dvh - 730px, 144px));
-  background: #dfe6c3 linear-gradient(
-    #fffaf0 0 var(--entry-meadow),
-    #dfe6c3 var(--entry-meadow)
-  ) fixed;
+  --edge-bottom: #dfe6c3;
+  --edge-split: var(--entry-meadow);
 }
 
 .replica-app[data-variant="product"] .design3-intro {
   min-height: max(100dvh, 100svh);
 }
 
-:root:has(.replica-app[data-variant="product"] [data-album-view="overview"]),
-body:has(.replica-app[data-variant="product"] [data-album-view="overview"]) {
-  background: #f9a846;
+:root:has(.replica-app[data-variant="product"] [data-album-view]),
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+  --edge-top: #f9a846;
 }
 
-:root:has(.replica-app[data-variant="product"] [data-album-view="collection"]),
-body:has(.replica-app[data-variant="product"] [data-album-view="collection"]) {
-  background: #fffaf0 linear-gradient(
-    #f9a846 0 calc(76px + env(safe-area-inset-top)),
-    #fffaf0 calc(76px + env(safe-area-inset-top))
-  ) fixed;
+:root:has(.replica-app[data-variant="product"] [data-album-view="collection"]) {
+  --edge-bottom: #fffaf0;
+  --edge-split: calc(76px + env(safe-area-inset-top));
 }
 
-body:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
-  background: #fffaf0;
-}
-
-:root:has(.replica-app[data-variant="product"][data-screen="result"]),
-body:has(.replica-app[data-variant="product"][data-screen="result"]) {
-  background: #fff9ef;
+:root:has(.replica-app[data-variant="product"][data-screen="result"]) {
+  --edge-top: #fff9ef;
 }

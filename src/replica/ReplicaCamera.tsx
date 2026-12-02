@@ -590,12 +590,7 @@ export function ReplicaCamera({
         />
         <p className="pitsune-bubble">
           {sample && sampleVisible ? (
-            <CardLettering
-              className="camera-prompt-art replica-found-art"
-              src={assetPath("replica-assets/camera-found.svg")}
-              text="キリンがいるよ！"
-              highlights={["キリン"]}
-            />
+            <BubbleLine text="キリンがいるよ！" highlights={["キリン"]} />
           ) : animal ? (
             <BubbleLine
               text={`${animal.name}がいるよ！`}
