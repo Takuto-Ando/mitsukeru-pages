@@ -65,6 +65,7 @@ function IntroPanel({
   pose,
   children,
   loading = false,
+  loadingComplete,
   artwork,
   lettering,
   progress,
@@ -74,6 +75,7 @@ function IntroPanel({
   pose: PitsunePose;
   children?: ReactNode;
   loading?: boolean;
+  loadingComplete?: boolean;
   artwork?: "wave" | "book" | "camera" | "loading" | "easel";
   lettering?: EntryLettering;
   progress?: number;
@@ -100,7 +102,10 @@ function IntroPanel({
         )}
       </p>
       {artwork === "loading" ? (
-        <picture className="design3-intro-picture">
+        <picture
+          className="design3-intro-picture"
+          data-loading-complete={loadingComplete}
+        >
           <source
             media="(prefers-reduced-motion: reduce)"
             srcSet={assetPath("figma/entry/loading.svg")}
@@ -124,6 +129,14 @@ function IntroPanel({
         />
       ) : (
         <Pitsune pose={pose} className="design3-intro-pitsune" />
+      )}
+      {loadingComplete !== undefined && (
+        <img
+          className="design3-loading-reveal"
+          hidden={!loadingComplete}
+          src={assetPath("illustrations/pdf-design/pitsune-cheer.svg")}
+          alt=""
+        />
       )}
       {progress && <TutorialProgress step={progress} />}
       {children}
@@ -199,6 +212,25 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
 export function IntroLoadingScreen({
   onContinue,
 }: { onContinue?: () => void } = {}) {
+  const [complete, setComplete] = useState(false);
+  const continueRef = useRef(onContinue);
+  continueRef.current = onContinue;
+  const autoAdvance = !!onContinue;
+
+  useEffect(() => {
+    if (!autoAdvance) return;
+    if (!complete) {
+      const timer = window.setTimeout(() => setComplete(true), 1800);
+      return () => window.clearTimeout(timer);
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      continueRef.current?.();
+      return;
+    }
+    const timer = window.setTimeout(() => continueRef.current?.(), 460);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvance, complete]);
+
   return (
     <IntroPanel
       label="スケッチの準備中"
@@ -207,13 +239,14 @@ export function IntroLoadingScreen({
       artwork="loading"
       lettering="loading"
       loading
+      loadingComplete={autoAdvance ? complete : undefined}
     >
       {onContinue && (
         <button
           type="button"
           className="design3-challenge-tap"
           aria-label="スケッチの準備を確認してつぎへ"
-          onClick={onContinue}
+          onClick={() => setComplete(true)}
         />
       )}
     </IntroPanel>

@@ -420,7 +420,6 @@ export function ReplicaGallery({
   useEffect(() => {
     const list = panel.current;
     if (
-      legacy ||
       tab !== "photo" ||
       !list ||
       !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
@@ -437,11 +436,29 @@ export function ReplicaGallery({
       },
       { root: list, threshold: 0.2 },
     );
+    function observePhoto(image: HTMLImageElement) {
+      const card = image.closest(".collection-card:not([data-photo-sparkle])");
+      if (card) observer.observe(card);
+    }
+    function onPhotoLoad(event: Event) {
+      const image = event.target;
+      if (
+        image instanceof HTMLImageElement &&
+        image.matches(".replica-photo-tile")
+      )
+        observePhoto(image);
+    }
+    list.addEventListener("load", onPhotoLoad, true);
     list
-      .querySelectorAll(".collection-card:not([data-photo-sparkle])")
-      .forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
-  }, [legacy, records, tab]);
+      .querySelectorAll<HTMLImageElement>(".replica-photo-tile")
+      .forEach((image) => {
+        if (image.complete && image.naturalWidth > 0) observePhoto(image);
+      });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener("load", onPhotoLoad, true);
+    };
+  }, [entries, tab]);
 
   useEffect(() => {
     const modal = dialog.current;
@@ -608,11 +625,6 @@ export function ReplicaGallery({
               entry[tab] ? (
                 <article
                   className="collection-card"
-                  data-photo-sparkle={
-                    legacy && tab === "photo" && entry.animalName === "キリン"
-                      ? true
-                      : undefined
-                  }
                   key={entry.id}
                   data-record-id={entry.id}
                 >

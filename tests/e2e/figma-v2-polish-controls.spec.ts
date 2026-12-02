@@ -108,6 +108,18 @@ test("キリンとヤギでペン色が変わり、太さ変更中だけ画面�
     await speech.evaluate((text) => getComputedStyle(text).fontSize),
   ).not.toBe("0px");
   await expect(tip()).toHaveAttribute("fill", penColorsFor("goat")[0]);
+  await expect(button(page, "2本目のペン")).toHaveCount(0);
+  await button(page, "ペン").click();
+  const palette = page.getByRole("group", { name: "カラー", exact: true });
+  await expect(palette.getByRole("button", { pressed: true })).toHaveCount(1);
+  await palette.getByRole("button", { name: "カラー 2", exact: true }).click();
+  await expect(palette).toBeHidden();
+  await expect(tip()).toHaveAttribute("fill", penColorsFor("goat")[1]);
+  await button(page, "ペン").click();
+  await expect(palette.getByRole("button", { pressed: true })).toHaveAttribute(
+    "aria-label",
+    "カラー 2",
+  );
   await openDrawing(page, "キリン");
   await expect(tip()).toHaveAttribute("fill", "#6b5c7a");
   expect(penColorsFor("goat")[0]).not.toBe("#6b5c7a");

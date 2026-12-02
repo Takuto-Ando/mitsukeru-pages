@@ -4,7 +4,7 @@ import { expect, test, type Page } from "./fixtures";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function savedGallery(page: Page, oldPaper = false) {
+async function savedGallery(page: Page, oldPaper = false, firstPhoto?: string) {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     Object.defineProperty(navigator, "mediaDevices", {
@@ -19,8 +19,12 @@ async function savedGallery(page: Page, oldPaper = false) {
     });
   });
   await page.goto("./");
-  const seed = { oldPaper, region: taskById.giraffe.scene.regions[0] };
-  await page.evaluate(async ({ oldPaper, region }) => {
+  const seed = {
+    oldPaper,
+    firstPhoto,
+    region: taskById.giraffe.scene.regions[0],
+  };
+  await page.evaluate(async ({ oldPaper, firstPhoto, region }) => {
     const image = new URL("replica-assets/giraffe-example.png", location.href)
       .href;
     const blob = await (await fetch(image)).blob();
@@ -71,7 +75,7 @@ async function savedGallery(page: Page, oldPaper = false) {
           store.put({
             id: `gallery-round3-${i}`,
             createdAt: new Date(Date.UTC(2026, 10, 20, i)).toISOString(),
-            photo,
+            photo: i === 13 ? (firstPhoto ?? photo) : photo,
             sketch: sketchImages[i % sketchImages.length],
             groupId: "giraffe",
             taskId: "giraffe",
@@ -206,12 +210,24 @@ test("描いた範囲を含めて保存済みスケッチの紙色を白にす�
 
 test("写真一覧ではスクロールで現れた写真も同じ演出で光る", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await savedGallery(page);
+  let finishPhoto!: () => void;
+  const pendingPhoto = new Promise<void>((resolve) => (finishPhoto = resolve));
+  await page.route("**/delayed-gallery-photo.png", async (route) => {
+    await pendingPhoto;
+    await route.fulfill({ path: "public/replica-assets/giraffe-example.png" });
+  });
+  await savedGallery(page, false, "delayed-gallery-photo.png");
   const cards = page.getByRole("tabpanel").locator(".collection-card");
   await expect(cards.first()).not.toHaveAttribute("data-photo-sparkle", "true");
   await page.getByRole("tab", { name: "写真", exact: true }).click();
   const first = cards.first();
   const last = cards.last();
+  try {
+    await expect(cards.nth(1)).toHaveAttribute("data-photo-sparkle", "true");
+    await expect(first).not.toHaveAttribute("data-photo-sparkle", "true");
+  } finally {
+    finishPhoto();
+  }
   await expect(first).toHaveAttribute("data-photo-sparkle", "true");
   await expect(last).not.toHaveAttribute("data-photo-sparkle", "true");
   for (const card of [first, last]) {

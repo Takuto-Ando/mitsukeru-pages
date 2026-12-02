@@ -326,14 +326,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     const next =
       screen === "cheer"
         ? "easel"
-        : screen === "loading" || (screen === "easel" && (legacy || !tutorial))
+        : screen === "loading" || (screen === "easel" && legacy)
           ? "challenge"
           : undefined;
     if (!next) return;
-    const delay = legacy ? (screen === "cheer" ? 1200 : 950) : 1800;
+    const delay = screen === "cheer" ? 1200 : 950;
     const timer = window.setTimeout(() => advanceScreen(screen, next), delay);
     return () => window.clearTimeout(timer);
-  }, [advanceScreen, legacy, screen, tutorial]);
+  }, [advanceScreen, legacy, screen]);
 
   const showResult = useCallback(() => {
     setSketchCelebrating(false);

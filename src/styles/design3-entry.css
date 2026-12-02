@@ -446,6 +446,56 @@
   display: contents;
 }
 
+.design3-intro-picture[data-loading-complete] {
+  grid-area: 2 / 1;
+  align-self: end;
+  display: grid;
+  place-items: center;
+  width: min(86cqw, 325px, 54dvh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.design3-intro-picture[data-loading-complete] > .design3-intro-original {
+  grid-area: 1 / 1;
+  width: 90%;
+  align-self: center;
+}
+
+.design3-intro-picture[data-loading-complete="true"] > .design3-intro-original {
+  visibility: hidden;
+}
+
+.design3-loading-reveal {
+  grid-area: 2 / 1;
+  align-self: end;
+  z-index: 1;
+  width: min(67.5cqw, 255px, 42dvh);
+  margin-bottom: min(10cqw, 38px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .design3-loading-reveal {
+    animation: loading-pitsune-pop 460ms ease-out both;
+  }
+}
+
+@keyframes loading-pitsune-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24%) scale(0.68);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-9%) scale(1.05);
+  }
+  to {
+    transform: none;
+  }
+}
+
 .design3-intro[data-figma-art] .design3-intro-next {
   align-self: start;
   margin-top: var(--entry-action-gap);

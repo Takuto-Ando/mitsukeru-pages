@@ -632,7 +632,13 @@ export function SketchCanvas({
   const isFreeDrawing = template === "blank";
   const penActive = !erase && !fillMode;
   const penSlots =
-    missionTitle && !isFreeDrawing ? ([0, 1] as const) : ([0] as const);
+    missionTitle && !isFreeDrawing && !observationTools
+      ? ([0, 1] as const)
+      : ([0] as const);
+  const paletteColors =
+    observationTools && initialPenColors
+      ? [...new Set([...initialPenColors, ...BRUSH_COLORS])]
+      : BRUSH_COLORS;
   function togglePalette(trigger: HTMLButtonElement, open = !paletteOpen) {
     paletteTrigger.current = trigger;
     setPaletteOpen(open);
@@ -1155,7 +1161,7 @@ export function SketchCanvas({
             aria-label="カラー"
             hidden={!paletteOpen}
           >
-            {BRUSH_COLORS.map((color, index) => (
+            {paletteColors.map((color, index) => (
               <button
                 key={color}
                 type="button"
