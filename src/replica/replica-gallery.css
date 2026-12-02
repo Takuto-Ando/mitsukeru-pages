@@ -438,7 +438,8 @@
 .album-overview {
   min-height: 0;
   margin: 0;
-  padding: 3px var(--album-side) calc(108px + env(safe-area-inset-bottom));
+  padding: 3px var(--album-side)
+    calc(var(--gallery-camera-size) + var(--gallery-camera-bottom) + 8px);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;

@@ -251,6 +251,16 @@ test("アルバムの場所別進捗を重複で増やさず、左右スワイ�
   expect(await areaButton.locator(".album-overview-meta").evaluate(
     (meta) => parseFloat(getComputedStyle(meta).fontSize),
   )).toBeGreaterThan(12.5);
+  const originalViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 402, height: 730 });
+  const overview = album.locator(".album-overview");
+  await overview.evaluate((list) => { list.scrollTop = list.scrollHeight; });
+  const [lastArea, camera] = await Promise.all([
+    button(page, "おとぎの国").boundingBox(),
+    button(page, "写真を撮る").boundingBox(),
+  ]);
+  expect(lastArea!.y + lastArea!.height).toBeLessThan(camera!.y);
+  await page.setViewportSize(originalViewport);
   await button(page, "ネコのこみち").click();
   await expect(panel.locator(".gallery-slot")).toHaveCount(3);
   await expect(album.locator(".album-count")).toHaveText("0/3");

@@ -1,4 +1,6 @@
 .drawing-collection.gallery-screen {
+  --gallery-camera-size: clamp(80px, 25.4vw, 102px);
+  --gallery-camera-bottom: calc(26px + env(safe-area-inset-bottom));
   min-height: 100dvh;
   padding: 0;
   border: 0;
@@ -301,14 +303,14 @@
     calc((100vw - 460px) / 2 + 13px),
     env(safe-area-inset-right)
   );
-  bottom: calc(26px + env(safe-area-inset-bottom));
+  bottom: var(--gallery-camera-bottom);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 9px;
-  width: clamp(80px, 25.4vw, 102px);
-  height: clamp(80px, 25.4vw, 102px);
+  width: var(--gallery-camera-size);
+  height: var(--gallery-camera-size);
   padding: 0;
   border-radius: 50%;
   background: var(--d3-green);
