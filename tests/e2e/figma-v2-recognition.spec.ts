@@ -55,6 +55,15 @@ function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
+async function confirmCapturedPhoto(page: Page) {
+  const toast = page.getByRole("status").filter({ hasText: "写真をアルバムに保存したよ！" });
+  await expect(toast).toHaveCount(0);
+  await button(page, "修正").click();
+  await button(page, "キリン").click();
+  await button(page, "描いてもらう").click();
+  await expect(toast).toBeVisible();
+}
+
 async function useMockCamera(page: Page, waitForPermission = false) {
   await page.addInitScript(
     ({ photo, waitForPermission }) => {
@@ -144,12 +153,8 @@ test("カメラと撮影・写真の保存は失敗しても同じ画面から�
     "写真を保存できませんでした。続けて描くことはできます。",
   );
   await button(page, "もう一度試す").click();
-  await expect(
-    page
-      .locator(".replica-album-toast")
-      .filter({ hasText: "写真をアルバムに保存したよ！" }),
-  ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await confirmCapturedPhoto(page);
 });
 
 test("チュートリアルの見本写真からもカメラへの再試行で実写に復帰できる", async ({
@@ -179,11 +184,7 @@ test("チュートリアルの見本写真からもカメラへの再試行で�
   await retry.click();
   await expect(page.getByLabel("動物を映すカメラ")).toBeVisible();
   await button(page, "シャッター").click();
-  await expect(
-    page
-      .locator(".replica-album-toast")
-      .filter({ hasText: "写真をアルバムに保存したよ！" }),
-  ).toBeVisible();
+  await confirmCapturedPhoto(page);
 });
 
 test("ライブ認識を再試行し、白い枠だけの候補は撮影後の動物名として確定しない", async ({
@@ -426,10 +427,10 @@ test("クマの白枠を維持しながら、種識別の準備後にレッサ�
     "レッサーパンダがいるよ！",
   );
   await expect(page.locator(".replica-camera-tracking")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-test-live-images",
-    "2",
-  );
+  // The live camera keeps sampling even while this assertion runs.
+  expect(await page.locator("html").evaluate((root) =>
+    Number((root as HTMLElement).dataset.testLiveImages),
+  )).toBeGreaterThanOrEqual(3);
   await button(page, "シャッター").click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-test-review-images",
@@ -1170,15 +1171,19 @@ test("低負荷端末では検出間隔を広げ、ズームでWorkerを作り�
   expect(idle.at(-1)! - idle.at(-2)!).toBeGreaterThanOrEqual(1450);
 
   await emit("test:hidden");
-  await expect.poll(async () => (await report()).stops).toBe(1);
   const framesWhenHidden = (await report()).frames.length;
   await page.waitForTimeout(850);
   expect((await report()).frames.length).toBe(framesWhenHidden);
   await emit("test:hidden");
-  await expect.poll(async () => (await report()).starts).toBe(2);
   await expect
     .poll(async () => (await report()).frames.length)
     .toBeGreaterThan(framesWhenHidden);
+  // A short background interval reuses the warmed session. Longer inactivity releases it.
+  expect((await report()).starts).toBe(1);
+  await page.clock.install();
+  await emit("test:hidden");
+  await page.clock.fastForward(31_000);
+  await expect.poll(async () => (await report()).stops).toBe(1);
 });
 
 test("最初の切り出しで誤認識しても、次の読み取りを確認してから名前を更新する", async ({
@@ -1274,7 +1279,7 @@ async function verifySpeciesSwitch(page: Page, moveBox: boolean) {
                 : "fennec";
               const finish = () => {
                 const result =
-                  weak && reading !== 1 && reading !== 3
+                  weak && reading !== 1 && reading !== 2
                     ? { status: "unknown" }
                     : {
                         status: "candidates",
@@ -1398,9 +1403,9 @@ test("白枠があって候補が割れたときは、判定中と撮影で確�
   await expect(root).toHaveAttribute("data-test-jitter-readings", "1");
   await expect(bubble).toHaveText("動物の名前を調べているよ！");
   for (const [index, species] of [
-    "kyoto-a-fulgens",
-    "fennec",
-    undefined,
+    "kyoto-a-fulgens", // focused crop
+    undefined, // full frame has no confident reading
+    "fennec", // contained focus disagrees with the cropped focus
     undefined,
     undefined,
     undefined,
