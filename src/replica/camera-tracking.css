@@ -96,25 +96,26 @@
 }
 
 .design3-camera .camera-controls[data-album-controls] .camera-side-button {
-  --camera-side-center-offset: 1.175px;
   width: 52px;
   min-width: 44px;
   min-height: 69px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 43px 26px;
-  place-content: start center;
+  justify-items: center;
+  align-content: start;
   padding: 10px 0 0;
   gap: 0;
+  translate: 1.175px;
 }
 
 .design3-camera .camera-controls[data-album-controls]
   .camera-side-button:has(.camera-settings-icon) {
-  --camera-side-center-offset: 0.58px;
+  translate: 0.58px;
 }
 
 .design3-camera .camera-controls[data-album-controls] .camera-album-icon {
   width: 46.45px;
   height: 46.45px;
-  translate: var(--camera-side-center-offset);
 }
 
 .design3-camera .camera-controls[data-album-controls] .camera-settings-icon {
@@ -125,8 +126,7 @@
 .design3-camera .camera-controls[data-album-controls] .camera-side-label {
   display: grid;
   place-items: center;
-  width: 52px;
+  width: max-content;
   height: 26px;
   font-size: 12.77px;
-  translate: calc(var(--camera-side-center-offset) + 1.5px);
 }

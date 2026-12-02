@@ -577,6 +577,44 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   expect(uploads).toBe(0);
 });
 
+for (const tutorial of [false, true]) {
+  test(`撮影画面のアイコンの真下にラベルが並ぶ（${tutorial ? "チュートリアル" : "通常"}）`, async ({
+    page,
+  }) => {
+    await mockTutorialModels(page);
+    await useTestCamera(page, !tutorial);
+    await page.goto("./");
+    const steps = tutorial
+      ? ["はじめから", "決定！", "こんにちは！", "やってみる！", "撮ってみる！"]
+      : ["つづきから"];
+    for (const name of steps) await button(page, name).click();
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 820 });
+      for (const name of ["アルバム", "せってい"]) {
+        const geometry = await button(page, name).evaluate(async (control) => {
+          const icon = control.querySelector("img")!;
+          await icon.decode();
+          await document.fonts.ready;
+          const bounds = icon.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(
+            control.querySelector(".camera-side-label")!,
+          );
+          const text = range.getBoundingClientRect();
+          return {
+            offset: Math.abs(
+              text.x + text.width / 2 - bounds.x - bounds.width / 2,
+            ),
+            below: text.top >= bounds.bottom,
+          };
+        });
+        expect(geometry.offset, name).toBeLessThanOrEqual(0.5);
+        expect(geometry.below, name).toBe(true);
+      }
+    }
+  });
+}
+
 test("チュートリアルで未検出なら撮影直後に動物を修正でき、写真を保存する", async ({
   page,
 }) => {
