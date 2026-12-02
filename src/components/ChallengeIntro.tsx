@@ -132,11 +132,14 @@ export function ChallengeIntro({
   autoAdvance?: boolean;
   sceneMotion?: boolean;
 }) {
-  const { translate } = useUiLanguage();
+  const { language, translate } = useUiLanguage();
   const title = challengeTitle(taskId, animal, part);
+  const characters = Array.from(translate(title)).length;
+  const widthInEm =
+    language === "en" ? Math.max(1, characters * 0.62) : characters;
 
   const titleSize = {
-    "--challenge-title-size": `calc(min(82vw, 328px) / ${Array.from(translate(title)).length})`,
+    "--challenge-title-size": `calc(min(82vw, 328px) / ${widthInEm})`,
   } as CSSProperties;
   const { leaving, leave } = useExitMotion(onStart, sceneMotion ? sceneExitMs : 0);
 
@@ -152,6 +155,9 @@ export function ChallengeIntro({
       data-leaving={leaving || undefined}
       style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
     >
+      {sceneMotion && (
+        <div className="challenge-background" aria-hidden="true" />
+      )}
       <h1
         data-auto-advance={autoAdvance || undefined}
         aria-label={`${title}を描いてみよう！`}

@@ -307,7 +307,7 @@ body {
   touch-action: manipulation;
 }
 .figma-shell button:focus-visible {
-  outline: 3px solid #ed9873;
+  outline: 3px solid var(--focus-ring, #ed9873);
   outline-offset: 4px;
 }
 /* Drawing and completion share one viewport, scene and mask; no independent fitting. */

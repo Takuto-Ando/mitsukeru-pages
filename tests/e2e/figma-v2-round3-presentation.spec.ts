@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("課題の背景だけが動き、同じ吹き出しのふりがなは高さがそろう", async ({
+test("課題は背景ごとスライドし、同じ吹き出しのふりがなは高さがそろう", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -18,6 +18,10 @@ test("課題の背景だけが動き、同じ吹き出しのふりがなは高�
     page.getByRole("button", { name, exact: true });
   await page.goto("./");
   await button("つづきから").click();
+  await expect(page.locator(".replica-screen[data-resume-entry]")).toHaveCSS(
+    "animation-name",
+    "resume-camera-in",
+  );
   await button("シャッター").click();
   await button("修正").click();
   await button("キリン").click();
@@ -26,8 +30,29 @@ test("課題の背景だけが動き、同じ吹き出しのふりがなは高�
 
   const challenge = page.locator(".design3-challenge");
   await expect(challenge).toBeVisible();
+  const displacement = await challenge.evaluate(async (node) => {
+    const slide = node.getAnimations()[0];
+    slide.pause();
+    await slide.ready;
+    const describe = (selector: string) =>
+      node.querySelector(selector)!.getBoundingClientRect();
+    slide.currentTime = 200;
+    const moving = [describe("h1").top, describe(".challenge-background").top];
+    slide.currentTime = 400;
+    const background = describe(".challenge-background");
+    return {
+      heading: moving[0] - describe("h1").top,
+      background: moving[1] - background.top,
+      fullWidth: Math.abs(background.width - innerWidth) < 1,
+    };
+  });
+  expect(displacement.heading).toBeLessThan(-2);
+  expect(displacement.heading).toBeCloseTo(displacement.background, 0);
+  expect(displacement.fullWidth).toBe(true);
+  const background = challenge.locator(".challenge-background");
+  await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
   const pattern = () =>
-    page.locator("body").evaluate((element) => {
+    background.evaluate((element) => {
       const style = getComputedStyle(element, "::before");
       return {
         animation: style.animationName,
@@ -42,7 +67,7 @@ test("課題の背景だけが動き、同じ吹き出しのふりがなは高�
     animation: "sketch-pattern-drift",
     opacity: "0.11",
     pointer: "none",
-    position: "fixed",
+    position: "absolute",
     size: ["80px 80px"],
     offset: "0px 0px, 40px 40px",
   });

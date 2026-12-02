@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { X, BookOpenText } from "lucide-react";
 import { RecognitionPreparation } from "./RecognitionPreparation";
 import { OfflineStatus } from "../offline/OfflineStatus";
@@ -15,6 +15,17 @@ import {
   pendingShareCount,
   saveShareConfig,
 } from "../future/share";
+
+function isSettingsBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const { left, right, top, bottom } =
+    event.currentTarget.getBoundingClientRect();
+  const { clientX, clientY } = event;
+  return (
+    clientX < left || clientX >= right || clientY < top || clientY >= bottom
+  );
+}
+
 export function SettingsDialog({
   open,
   onClose,
@@ -37,6 +48,7 @@ export function SettingsDialog({
   onTutorial?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
   const wasOpen = useRef(false);
   const [share, setShare] = useState(loadShareConfig);
   const [pending, setPending] = useState(pendingShareCount);
@@ -66,6 +78,15 @@ export function SettingsDialog({
       aria-labelledby="settings-title"
       onCancel={onClose}
       onClose={onClose}
+      onPointerDown={(event) => {
+        pressedBackdrop.current =
+          product && event.button === 0 && isSettingsBackdrop(event);
+      }}
+      onClick={(event) => {
+        const dismiss = pressedBackdrop.current && isSettingsBackdrop(event);
+        pressedBackdrop.current = false;
+        if (dismiss) onClose();
+      }}
     >
       <div className="settings-heading">
         <h2 id="settings-title">{product ? "せってい" : "設定"}</h2>

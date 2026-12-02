@@ -12,7 +12,7 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
     await Promise.all(animations.map((animation) => animation.ready));
     const style = (selector: string) =>
       getComputedStyle(root.querySelector(selector)!);
-    return [210, 740, 1530, 1680, 1820, 2160, 2860].map((time) => {
+    return [0, 210, 330, 470, 740, 1530, 1680, 1820, 2160, 2860].map((time) => {
       for (const animation of animations) animation.currentTime = time;
       const outline = root.querySelector<SVGPathElement>(
         ".title-tail-sway path:nth-of-type(2)",
@@ -29,7 +29,7 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
         .getPointAtLength(curve.getTotalLength() * (1 - curveOffset))
         .matrixTransform(curve.getScreenCTM()!);
       return {
-        dot: parseFloat(style(".title-dot").strokeDasharray),
+        trail: parseFloat(style(".title-trail-reveal").strokeDashoffset),
         curve: curveOffset,
         tail: Number(style(".title-tail-travel").opacity),
         tailLeft: Math.min(...tailPoints.map((p) => p.x)) - scene.left,
@@ -47,23 +47,26 @@ test("トップの点線、しっぽ、タイトル、ボタンを順番に描�
     });
   });
   expect(frames[0]).toMatchObject({
-    dot: 1,
+    trail: 1,
     curve: 1,
     tail: 0,
     heading: 0,
     start: "hidden",
   });
-  expect(frames[1].curve).toBeLessThan(1);
-  expect(frames[1].tail).toBe(1);
-  expect(frames[1].tailLeft).toBeGreaterThan(0);
-  expect(frames[1].tipGap).toBeLessThan(6);
-  expect(frames[1].heading).toBe(0);
-  expect(frames[2]).toMatchObject({ curve: 0, tail: 1, start: "hidden" });
-  expect(frames[2].heading).toBeGreaterThan(0);
-  expect(frames[3]).toMatchObject({ start: "visible", resume: "hidden" });
-  expect(frames[4]).toMatchObject({ resume: "visible", language: "hidden" });
-  expect(frames[5]).toMatchObject({ language: "visible" });
-  expect(frames[6].tailSway).not.toBe(frames[5].tailSway);
+  expect(frames[1].trail).toBeLessThan(frames[0].trail);
+  expect(frames[2].trail).toBeLessThan(frames[1].trail);
+  expect(frames[3]).toMatchObject({ trail: 0, curve: 1, tail: 0 });
+  expect(frames[4].curve).toBeLessThan(1);
+  expect(frames[4].tail).toBe(1);
+  expect(frames[4].tailLeft).toBeGreaterThan(0);
+  expect(frames[4].tipGap).toBeLessThan(6);
+  expect(frames[4].heading).toBe(0);
+  expect(frames[5]).toMatchObject({ curve: 0, tail: 1, start: "hidden" });
+  expect(frames[5].heading).toBeGreaterThan(0);
+  expect(frames[6]).toMatchObject({ start: "visible", resume: "hidden" });
+  expect(frames[7]).toMatchObject({ resume: "visible", language: "hidden" });
+  expect(frames[8]).toMatchObject({ language: "visible" });
+  expect(frames[9].tailSway).not.toBe(frames[8].tailSway);
 });
 
 test("初期画面の原稿の寸法を保ち、画面外へ模様が続く", async ({ page }) => {
@@ -72,7 +75,8 @@ test("初期画面の原稿の寸法を保ち、画面外へ模様が続く", as
   const language = page.getByRole("button", { name: "Language", exact: true });
   await expect(language).toBeEnabled();
   const art = page.locator(".title-artwork");
-  await expect(art.locator(".title-dot")).toHaveCount(7);
+  await expect(art.locator(".title-dot")).toHaveAttribute("d", /^(?:[^M]*M){7}[^M]*$/);
+  await expect(art.locator(".title-trail-reveal")).toHaveCount(1);
 
   for (const height of [874, 730]) {
     await page.setViewportSize({ width: 402, height });

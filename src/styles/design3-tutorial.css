@@ -3,6 +3,16 @@
     calc(547px + 0.43 * var(--entry-height-delta)),
     calc(100dvh - 114px)
   );
+  --tutorial-progress-top: max(
+    calc(env(safe-area-inset-top) + 10px),
+    calc(122px + 0.33 * (100dvh - 874px))
+  );
+  --tutorial-caption-center: calc(
+    (
+      var(--tutorial-progress-top) + 10px + var(--entry-mascot-end) -
+        var(--entry-mascot-width) * var(--entry-mascot-ratio)
+    ) / 2
+  );
   isolation: isolate;
   overflow-x: clip;
   background: #fffaf0;
@@ -18,17 +28,21 @@
   pointer-events: none;
 }
 
-body:has(.replica-app[data-variant="product"] .design3-intro[data-tutorial-step]) {
-  --tutorial-meadow-edge: calc(525px + 0.43 * clamp(-175px, 100dvh - 730px, 144px));
-  background: linear-gradient(#fffaf0 0 var(--tutorial-meadow-edge), #dfe6c3 0);
+.design3-intro[data-tutorial-step] .design3-intro-original {
+  aspect-ratio: calc(1 / var(--entry-mascot-ratio));
+}
+
+.replica-app[data-variant="product"]
+  .design3-intro[data-tutorial-step]
+  .design3-intro-message {
+  position: absolute;
+  inset: var(--tutorial-caption-center) 12px auto;
+  translate: 0 -50%;
 }
 
 .design3-tutorial-progress {
   position: absolute;
-  inset-block-start: max(
-    calc(env(safe-area-inset-top) + 10px),
-    calc(33dvh - 165px)
-  );
+  inset-block-start: var(--tutorial-progress-top);
   inset-inline-start: 50%;
   display: flex;
   gap: 7.5px;

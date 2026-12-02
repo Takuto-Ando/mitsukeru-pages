@@ -8,6 +8,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -133,6 +134,14 @@ type Screen =
   | "gallery"
   | "free";
 
+const chromeColors: Partial<Record<Screen, string>> = {
+  intro: "#fffaf0",
+  "tutorial-models": "#fffaf0",
+  easel: "#fffaf0",
+  tutorial: "#fffaf0",
+  gallery: "#f9a846",
+};
+
 const introSteps = [
   { pose: "wave", node: "29-683" },
   { pose: "book", node: "36-778" },
@@ -163,6 +172,32 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     ? "zooketch-replica-tutorial-v1"
     : "zooketch-replica-tutorial-v2";
   const [screen, updateScreen] = useState<Screen>(legacy ? "splash" : "title");
+  const [resumeEntry, setResumeEntry] = useState(false);
+  useLayoutEffect(() => {
+    if (legacy) return;
+    const chromeColor = chromeColors[screen];
+    if (!chromeColor) return;
+    const theme = document.querySelector('meta[name="theme-color"]');
+    if (!theme) return;
+    const previous = theme.getAttribute("content");
+    theme.setAttribute("content", chromeColor);
+    return () => {
+      if (previous) theme.setAttribute("content", previous);
+    };
+  }, [legacy, screen]);
+  useEffect(() => {
+    if (legacy) return;
+    const root = document.documentElement;
+    const pointer = () => root.setAttribute("data-pointer-focus", "");
+    const keyboard = () => root.removeAttribute("data-pointer-focus");
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", keyboard, true);
+    return () => {
+      document.removeEventListener("pointerdown", pointer, true);
+      document.removeEventListener("keydown", keyboard, true);
+      keyboard();
+    };
+  }, [legacy]);
   // Keep the current view painted while a newly opened screen downloads.
   const setScreen = useCallback((next: SetStateAction<Screen>) => {
     startTransition(() => updateScreen(next));
@@ -403,6 +438,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
 
   function resetCapture() {
+    setResumeEntry(false);
     activeCapture.current = undefined;
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
@@ -436,6 +472,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     setStartPreferencesOpen(false);
     setTutorial(false);
     restartCamera();
+    setResumeEntry(!legacy);
   }
 
   async function retakePhoto() {
@@ -779,7 +816,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   : screen
               }
               className="replica-screen"
-              data-first-intro={screen === "intro" && introPage === 0 || undefined}
+              data-first-intro={
+                (screen === "intro" && introPage === 0) || undefined
+              }
+              data-resume-entry={(camera && resumeEntry) || undefined}
             >
               {screen === "splash" && (
                 <SplashScreen onDone={() => setScreen("title")} />

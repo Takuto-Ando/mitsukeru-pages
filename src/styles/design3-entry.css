@@ -364,6 +364,8 @@
 
 .design3-intro[data-figma-art] {
   color: #835c3b;
+  --entry-mascot-width: min(67.5cqw, 255px, 54dvh * 0.85);
+  --entry-mascot-ratio: calc(300 / 255);
   --entry-height-delta: clamp(-175px, calc(100dvh - 730px), 144px);
   --entry-message-end: calc(187px + 0.43 * var(--entry-height-delta));
   --entry-mascot-end: calc(547px + 0.43 * var(--entry-height-delta));
@@ -413,7 +415,7 @@
   grid-row: 2;
   align-self: end;
   display: block;
-  width: min(67.5cqw, 255px, 54dvh * 0.85);
+  width: var(--entry-mascot-width);
   height: auto;
 }
 
@@ -421,13 +423,21 @@
   translate: min(0.9cqw, 3.5px);
 }
 
+.design3-intro[data-figma-art="book"] {
+  --entry-mascot-width: min(65.9cqw, 249px, 54dvh * 0.822);
+  --entry-mascot-ratio: calc(303 / 249);
+}
+
 .design3-intro[data-figma-art="book"] .design3-intro-original {
-  width: min(65.9cqw, 249px, 54dvh * 0.822);
   translate: min(4.6cqw, 18.5px);
 }
 
+.design3-intro[data-figma-art="camera"] {
+  --entry-mascot-width: min(64.6cqw, 243.9px, 54dvh * 0.807);
+  --entry-mascot-ratio: calc(302.1 / 243.9);
+}
+
 .design3-intro[data-figma-art="camera"] .design3-intro-original {
-  width: min(64.6cqw, 243.9px, 54dvh * 0.807);
   translate: min(4.2cqw, 17px);
 }
 
@@ -481,8 +491,9 @@
   object-fit: contain;
 }
 
-.design3-intro[data-figma-art="easel"] .design3-intro-original {
-  width: min(86cqw, 325px, 54dvh * 1.177);
+.design3-intro[data-figma-art="easel"] {
+  --entry-mascot-width: min(86cqw, 325px, 54dvh * 1.177);
+  --entry-mascot-ratio: calc(276.104 / 325);
 }
 
 .design3-survey-actions {

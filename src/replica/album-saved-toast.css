@@ -1,7 +1,10 @@
 .replica-album-toast {
   position: fixed;
   z-index: 10;
-  inset-block-start: calc(max(clamp(16px, 6.22vw, 25px), env(safe-area-inset-top)) + 6px);
+  inset-block-start: max(
+    clamp(12px, 4.98vw, 20px),
+    calc(env(safe-area-inset-top) + 2px)
+  );
   inset-inline-start: 50%;
   translate: -50% 0;
   display: flex;
@@ -39,7 +42,8 @@
     opacity: 0;
     animation-timing-function: cubic-bezier(0.18, 0.75, 0.3, 1);
   }
-  13%, 84% {
+  20%,
+  93% {
     transform: translateY(0);
     opacity: 1;
     animation-timing-function: ease-in;

@@ -91,6 +91,13 @@ for (const copy of languages) {
     await expect(page.locator("ruby")).toHaveCount(0);
     await button(copy.start).click();
     await expect(page.getByRole("dialog", { name: copy.age })).toBeVisible();
+    if (copy.code === "en") {
+      await expect(page.locator(".design3-title-language")).toHaveCSS(
+        "font-size",
+        /^(11|12|13)[\d.]*px$/,
+      );
+      await expect(page.locator(".observation-start-panel > p")).toHaveCSS("font-size", "13px");
+    }
     await button(copy.close).click();
     await button(copy.resume).click();
     await button(copy.settings).click();
@@ -119,6 +126,8 @@ for (const copy of languages) {
     await expect(
       page.getByRole("heading", { name: copy.albumHeading }),
     ).toBeVisible();
+    if (copy.code === "en")
+      await expect(page.locator(".album-overview-meta").first()).toHaveCSS("font-size", "12px");
     await button(copy.area).click();
     await button(copy.openCard).click();
     await expect(

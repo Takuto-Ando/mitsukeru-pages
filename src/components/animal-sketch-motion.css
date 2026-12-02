@@ -11,7 +11,7 @@
 }
 
 .ibis-dig-pose {
-  transform: translateY(20px) skewY(-7deg);
+  transform: translateY(9px) skewY(-3deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -198,34 +198,32 @@
 
   @keyframes ibis-dig-pose {
     0%,
-    10% {
-      transform: translateY(20px) skewY(-7deg);
+    10%,
+    91%,
+    100% {
+      transform: translateY(9px) skewY(-3deg);
     }
     21% {
-      transform: translateY(3px) skewY(4deg) scale(1.025, 1.035);
+      transform: translateY(4px) skewY(2deg);
     }
     26% {
       transform: none;
     }
     34% {
-      transform: translateY(12px) skewY(-5deg) scale(0.985, 0.992);
+      transform: translateY(9px) skewY(-4deg);
     }
     41% {
-      transform: translateY(2px) skewY(2.7deg) scale(1.018, 1.025);
+      transform: skewY(2deg);
     }
     44%,
     57% {
       transform: none;
     }
     73% {
-      transform: translateY(31px) skewY(-11.5deg) scale(1.025, 0.985);
+      transform: translateY(16px) skewY(-5deg);
     }
     82% {
-      transform: translateY(12px) skewY(-5deg) scale(1.01, 1.02);
-    }
-    91%,
-    100% {
-      transform: translateY(20px) skewY(-7deg);
+      transform: translateY(5px) skewY(-2deg);
     }
   }
 

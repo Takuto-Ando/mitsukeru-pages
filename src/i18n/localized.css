@@ -42,10 +42,14 @@
   position: static;
 }
 
-:root[lang="en"] .replica-app .design3-intro .card-lettering-text {
-  font-size: clamp(13px, 4.45vw, 18px);
+:root[lang="en"] .replica-app .design3-intro-message .card-lettering-text {
+  font-size: clamp(17px, 5.25cqw, 21.5px);
   letter-spacing: 0;
   line-height: 1.55;
+}
+
+:root[lang="en"] .replica-app .design3-title-language {
+  font-size: clamp(11px, calc(13 * var(--title-unit)), 13px);
 }
 
 :root:not([lang="ja"]) .replica-app .design3-intro .entry-caption-line {
@@ -56,7 +60,24 @@
   width: min(85%, 230px);
 }
 
+:root[lang="en"] .replica-app .observation-start-panel > p {
+  font-size: clamp(13px, 3.7vw, 15px);
+}
+
+:root[lang="en"] .replica-app .camera-controls[data-album-controls] .camera-side-label {
+  font-size: 14px;
+}
+
+:root[lang="en"] .replica-app .bubble-line-text {
+  /* The Latin text needs less horizontal space per character than Japanese. */
+  font-size: min(1em, calc(165cqi / var(--bubble-characters)));
+}
+
+:root[lang="en"] .replica-app[data-variant="product"] .observation-card-description {
+  font-size: clamp(12px, 3.6vw, 14.5px);
+}
+
 :root[lang="en"] .replica-app .replica-gallery .album-overview-meta {
-  font-size: clamp(10px, 2.86vw, 11.5px);
+  font-size: clamp(12px, 3.45vw, 14px);
   column-gap: 8px;
 }

@@ -30,7 +30,7 @@ button:disabled {
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--color-mustard);
+  outline: 3px solid var(--focus-ring, var(--color-mustard));
   outline-offset: 3px;
 }
 button:active:not(:disabled) {

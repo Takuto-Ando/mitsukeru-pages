@@ -35,6 +35,7 @@ import {
   figmaSketchCardStyle,
 } from "../content/figmaSketchCards";
 import { designCardViewport, type SceneViewport } from "../drawing/viewport";
+import type { Scene } from "../content/scenes";
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
@@ -260,6 +261,18 @@ async function prepareGalleryShare(
   if (!response.ok) throw Error("Unable to read gallery image");
   const image = await response.blob();
   const name = albumRecordName(entry) ?? "動物";
+  if (tab === "sketch") {
+    const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
+    const crop = scene && albumSketchViewport(scene, entry.sketchViewport);
+    let png = image;
+    if (crop) {
+      const { cropSketchPng } = await import("../notebook/images");
+      png = await cropSketchPng(image, crop, scene.frameHeight || 400);
+    }
+    return new File([png], `ズーケッチ-${name}-スケッチ.png`, {
+      type: "image/png",
+    });
+  }
   if (tab === "photo" && !entry.samplePhoto) {
     const extension = image.type === "image/png" ? "png" : "jpg";
     return new File(
@@ -269,16 +282,11 @@ async function prepareGalleryShare(
     );
   }
   const { composeCardPng } = await import("../notebook/images");
-  const task = entry.taskId ? taskById[entry.taskId] : undefined;
   const card = await composeCardPng(image, {
     animalName: name,
-    taskName:
-      tab === "sketch" && task
-        ? challengeTitle(task.id, name, task.part)
-        : tabs[tab],
+    taskName: tabs[tab],
     createdAt: entry.createdAt,
     explanation: { form: entrySummary(entry, tab) ?? "" },
-    imageViewport: tab === "sketch" ? entry.sketchViewport : undefined,
   });
   return new File([card], `ズーケッチ-${name}-${tabs[tab]}.png`, {
     type: "image/png",
@@ -348,6 +356,23 @@ function SketchPaperFilter({ id }: { id: string }) {
   );
 }
 
+function albumSketchViewport(scene: Scene, saved?: SceneViewport) {
+  const view =
+    saved ??
+    (scene.id !== "giraffe-horns" ? designCardViewport(scene) : undefined);
+  if (!view) return undefined;
+  const sceneHeight = scene.frameHeight || 400;
+  const width = Math.min(view.width, 600);
+  const height = Math.min(view.height, sceneHeight);
+  // The tongue artwork starts inside its old SVG mask.
+  const x =
+    scene.id === "giraffe"
+      ? view.x
+      : Math.max(0, Math.min(view.x, 600 - width));
+  const y = Math.max(0, Math.min(view.y, sceneHeight - height));
+  return { ...view, x, y, width, height };
+}
+
 function Sketch({
   entry,
   paperFilterId,
@@ -356,11 +381,7 @@ function Sketch({
   paperFilterId?: string;
 }) {
   const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
-  const viewport =
-    entry.sketchViewport ??
-    (scene && scene.id !== "giraffe-horns"
-      ? designCardViewport(scene)
-      : undefined);
+  const viewport = scene && albumSketchViewport(scene, entry.sketchViewport);
   const paperFilter = paperFilterId ? `url("#${paperFilterId}")` : undefined;
   if (!scene || (!viewport && !paperFilter)) {
     return (
@@ -373,18 +394,13 @@ function Sketch({
       />
     );
   }
-  // Keep the paper card crop inside the saved image at every screen width.
-  const sceneWidth = 600;
   const sceneHeight = scene.frameHeight || 400;
-  const width = Math.min(viewport?.width ?? sceneWidth, sceneWidth);
-  const height = Math.min(viewport?.height ?? sceneHeight, sceneHeight);
-  // The tongue card starts on the Figma art's left edge and extends a
-  // little past the saved image at the right. Shifting it left exposes paper.
-  const x =
-    scene.id === "giraffe" && viewport
-      ? viewport.x
-      : Math.max(0, Math.min(viewport?.x ?? 0, sceneWidth - width));
-  const y = Math.max(0, Math.min(viewport?.y ?? 0, sceneHeight - height));
+  const { x, y, width, height } = viewport ?? {
+    x: 0,
+    y: 0,
+    width: 600,
+    height: sceneHeight,
+  };
   return (
     <svg
       className="replica-sketch-image"
@@ -394,7 +410,7 @@ function Sketch({
     >
       <image
         href={entry.sketch}
-        width={sceneWidth}
+        width={600}
         height={sceneHeight}
         filter={paperFilter}
       />

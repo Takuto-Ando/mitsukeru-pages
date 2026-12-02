@@ -693,9 +693,27 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
     ]);
   await expect(page.locator("[data-screen=review]")).toBeVisible();
   await expect(button(page, "描いてもらう")).toBeEnabled();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await button(page, "描いてもらう").click();
   const toast = page.getByRole("status").filter({ hasText: "写真をアルバムに保存したよ！" });
   await expect(toast).toBeVisible();
+  const motion = await toast.evaluate(async (element) => {
+    const animation = element.getAnimations()[0];
+    animation.pause();
+    await animation.ready;
+    const sample = (time: number) => {
+      animation.currentTime = time;
+      return element.getBoundingClientRect().top;
+    };
+    const positions = [330, 520, 2418, 2550].map(sample);
+    animation.currentTime = 0;
+    animation.play();
+    return positions;
+  });
+  expect(motion[0]).toBeLessThan(motion[1] - 1);
+  expect(motion[1]).toBeLessThanOrEqual(20);
+  expect(motion[2]).toBeCloseTo(motion[1], 0);
+  expect(motion[3]).toBeLessThan(motion[2] - 40);
   await button(page, "描いてみる！").click();
   await expect(page.locator("[data-screen=challenge]")).toBeVisible();
   await expect(toast).toBeVisible();

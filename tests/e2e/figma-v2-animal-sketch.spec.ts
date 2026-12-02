@@ -353,6 +353,12 @@ for (const scenario of scenarios) {
           return [0, 100].map((y) => new DOMPoint(0, y).matrixTransform(transform).x);
         });
       const previousLeft = await leftEdge();
+      const scale = () =>
+        pose.evaluate((element) => {
+          const transform = (element as SVGGraphicsElement).getCTM()!;
+          return [transform.a, transform.d];
+        });
+      const originalScale = await scale();
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(topsoil).toHaveCSS("opacity", "1");
       await seek(1450);
@@ -360,6 +366,8 @@ for (const scenario of scenarios) {
         await pose.evaluate((element) => getComputedStyle(element).transform),
       ).not.toEqual(olderPose);
       for (const x of await leftEdge()) expect(x).toBeCloseTo(previousLeft[0], 3);
+      for (const [i, component] of (await scale()).entries())
+        expect(component).toBeCloseTo(originalScale[i], 5);
       await expect(emerging).toHaveCSS("opacity", "0");
       await seek(2790);
       await expect(topsoil).toHaveCSS("opacity", "0");

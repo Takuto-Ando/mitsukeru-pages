@@ -30,6 +30,28 @@ async function expectLicensedTypeface(page: Page, selector: string) {
   expect(adobeFace).toBe(true);
 }
 
+async function expectTutorialCaption(page: Page) {
+  const layout = await page.locator(".design3-intro[data-tutorial-step]").evaluate(
+    (scene) => {
+      const rect = (selector: string) =>
+        scene.querySelector(selector)!.getBoundingClientRect();
+      const copy = rect(".design3-intro-message");
+      const dots = rect(".design3-tutorial-progress");
+      const head = rect(".design3-intro-original");
+      return {
+        clearance: Math.min(copy.top - dots.bottom, head.top - copy.bottom),
+        offset: (copy.top + copy.bottom - dots.bottom - head.top) / 2,
+        chrome: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+        outside: getComputedStyle(document.documentElement).backgroundColor,
+      };
+    },
+  );
+  expect(layout.clearance).toBeGreaterThan(0);
+  expect(Math.abs(layout.offset)).toBeLessThan(1);
+  expect(layout.chrome).toBe("#fffaf0");
+  expect(layout.outside).toBe("rgb(223, 230, 195)");
+}
+
 async function expectPitsuneFace(
   button: Locator,
   addedGap: number,
@@ -234,6 +256,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     });
     await expect(progress.locator("span")).toHaveCount(5);
     await expect(progress.locator("[data-reached]")).toHaveCount(index + 1);
+    await expectTutorialCaption(page);
     await expect(button(choice).locator(".intro-action-icon")).toBeVisible();
     await button(choice).click();
   }
@@ -266,6 +289,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(page.locator(".design3-photo-celebration")).toHaveCount(0);
   await expect(page.locator(".photo-animal-bubble")).toHaveCount(0);
   await expect(node("276-3499")).toBeVisible();
+  await expectTutorialCaption(page);
   const tutorialLines = node("276-3499").locator(".entry-caption-line");
   await expect(tutorialLines).toHaveText([
     "動物を よーく観察 して、",
@@ -274,6 +298,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(tutorialLines.nth(1)).toBeVisible();
+  await expectTutorialCaption(page);
   const fitsOneLine = await tutorialLines.nth(1).evaluate(async (line) => {
     await document.fonts.ready;
     const range = document.createRange();
@@ -311,7 +336,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   });
   await button("描いてみる！").click();
   await expect(node("52-5984")).toBeVisible();
-  await expect(page.locator(".design3-challenge h1")).toHaveCSS(
+  await expect(page.locator(".design3-challenge")).toHaveCSS(
     "animation-name", "challenge-slide-down",
   );
   await expect(
@@ -369,6 +394,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expectPitsuneFace(button("つぎへ"), 0, [249, 168, 70, 255]);
   await button("つぎへ").click();
   await expect(node("43-1269")).toBeVisible();
+  await expectTutorialCaption(page);
   await expect(node("43-1269").locator(".entry-caption-line")).toHaveText([
     "スケッチは アルバム に保存したよ！",
     "コンプリートを目指して出発しよう！",

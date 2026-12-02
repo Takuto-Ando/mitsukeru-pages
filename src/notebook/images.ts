@@ -216,6 +216,46 @@ export interface CardMetadata {
   explanation: { form: string; ecology?: string };
   imageViewport?: SceneViewport;
 }
+
+export async function cropSketchPng(
+  image: Blob,
+  view: SceneViewport,
+  frameHeight: number,
+) {
+  const url = URL.createObjectURL(image);
+  try {
+    const art = await loadImage(url);
+    const sx = art.naturalWidth / 600;
+    const sy = art.naturalHeight / frameHeight;
+    const [aspectWidth, aspectHeight] = view.aspectRatio.split("/").map(Number);
+    const aspect =
+      aspectWidth > 0 && aspectHeight > 0
+        ? aspectWidth / aspectHeight
+        : view.width / view.height;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(view.width * sx));
+    canvas.height = Math.max(1, Math.round(canvas.width / aspect));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("画像を描けませんでした。");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(
+      art,
+      view.x * sx,
+      view.y * sy,
+      view.width * sx,
+      view.height * sy,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    return await png(canvas);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // Frozen notebook PNGs stay unchanged. Cards wrap those images at export time.
 export async function composeCardPng(
   image: Blob,

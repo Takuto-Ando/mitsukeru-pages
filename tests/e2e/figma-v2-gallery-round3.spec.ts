@@ -425,6 +425,11 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
       configurable: true,
       value: async (data: ShareData) => {
         const file = data.files?.[0];
+        if (file?.type === "image/png") {
+          const bytes = new DataView(await file.arrayBuffer());
+          document.documentElement.dataset.galleryImageSize =
+            `${bytes.getUint32(16)}x${bytes.getUint32(20)}`;
+        }
         document.documentElement.dataset.galleryNativeShare = [
           file?.name,
           file?.type,
@@ -438,6 +443,12 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     "data-gallery-native-share",
     /^ズーケッチ-アミメキリン-スケッチ\.png\|image\/png\|(true|unavailable)$/,
   );
+  const [savedWidth, savedHeight] = (
+    await page.locator("html").getAttribute("data-gallery-image-size")
+  )!.split("x").map(Number);
+  expect(savedWidth).toBeLessThan(387);
+  expect(savedHeight).toBeLessThan(516);
+  expect(savedWidth / savedHeight).toBeCloseTo(308 / 348, 2);
 
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
@@ -469,6 +480,7 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     "data-gallery-native-share",
     /^zooketch-photo-2026-11-20\.png\|image\/png\|(true|unavailable)$/,
   );
+  await expect(page.locator("html")).toHaveAttribute("data-gallery-image-size", "387x516");
   await page.evaluate(() => {
     Object.defineProperty(navigator, "canShare", { value: () => false });
   });
@@ -492,7 +504,31 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
 
 test("ギャラリーの一覧と詳細でカードを立体的に切り替える", async ({ page }) => {
   await savedGallery(page);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
+  await expect(page.locator("html")).toHaveCSS(
+    "background-image",
+    /linear-gradient\(rgb\(249, 168, 70\).*rgb\(255, 250, 240\)/,
+  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const collection = page.locator('[data-album-view="collection"]');
+  await expect(collection).toHaveCSS(
+    "animation-name", "album-slide-in",
+  );
+  await expect(page.locator(".replica-gallery-panel .collection-grid")).toHaveCSS("animation-name", "none");
+  await collection.evaluate((section) =>
+    Promise.all(section.getAnimations().map((animation) => animation.finished)),
+  );
+  const tile = button(page, "アミメキリンのスケッチを見る");
+  const tileBounds = (await tile.boundingBox())!;
+  await page.mouse.move(tileBounds.x + tileBounds.width / 2, tileBounds.y + tileBounds.height / 2);
+  await page.mouse.down();
+  await expect(tile.locator("..")).toHaveCSS("scale", "0.975");
+  await expect(tile).toHaveCSS("scale", "none");
+  await page.mouse.up();
+  const openedSketch = page.getByRole("dialog", { name: "アミメキリンのスケッチ" });
+  await expect(openedSketch).toHaveAttribute("data-album-entering", "");
+  await expect(openedSketch.locator(".sketch-result-card-footer")).toHaveCSS("opacity", "1");
+  await openedSketch.getByRole("button", { name: "一覧に戻る" }).click();
   await page.getByRole("tab", { name: "写真", exact: true }).click();
   await expect(
     page.getByRole("tabpanel").locator(".collection-open").first(),
@@ -500,7 +536,7 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await button(page, "アミメキリンの写真を見る").click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
   await expect(photo).toHaveAttribute("data-album-entering", "");
-  await expect(photo.locator(".replica-gallery-photo-metadata")).toHaveCSS("opacity", "0");
+  await expect(photo.locator(".replica-gallery-photo-metadata")).toHaveCSS("opacity", "1");
   await expect(photo).not.toHaveAttribute("data-album-entering");
   const tilt = photo.locator(".album-card-tilt");
   const bounds = (await tilt.boundingBox())!;

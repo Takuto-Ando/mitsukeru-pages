@@ -1,21 +1,21 @@
-body:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+.replica-app[data-variant="product"] .design3-challenge {
+  background: transparent;
   isolation: isolate;
 }
 
-.figma-shell.replica-app[data-variant="product"][data-screen="challenge"],
-.replica-app[data-variant="product"] .design3-challenge {
-  background: transparent;
-}
-
-.replica-app[data-variant="product"] .design3-challenge {
-  position: relative;
-}
-
-body:has(
-    .replica-app[data-variant="product"][data-screen="challenge"]
-  )::before {
-  position: fixed;
+.challenge-background {
+  position: absolute;
   z-index: -1;
+  inset: 0 auto 0 50%;
+  width: 100vw;
+  translate: -50% 0;
+  background: #f9a846;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.challenge-background::before {
+  position: absolute;
   inset: -64px;
   content: "";
   pointer-events: none;
@@ -34,7 +34,7 @@ body:has(
 
 @media (prefers-reduced-motion: no-preference) {
   .design3-shell
-    button:not(:disabled, .shutter-button, .design3-challenge-tap):active,
+    button:not(:disabled, .shutter-button, .design3-challenge-tap, .collection-open, .sketch-replay-trigger):active,
   .design3-shell a.design3-intro-next:active {
     scale: 0.96;
   }
@@ -43,6 +43,16 @@ body:has(
   .design3-shell a.design3-intro-next {
     transition-property: transform, scale, background, box-shadow;
     transition-duration: 160ms;
+  }
+
+  .replica-app[data-variant="product"] :is(.collection-card, .sketch-result-card) {
+    transition: scale 160ms ease-out;
+  }
+
+  .replica-app[data-variant="product"] :is(.collection-card, .sketch-result-card):has(
+    :is(.collection-open, .sketch-replay-trigger):active
+  ) {
+    scale: 0.975;
   }
 
   .design3-intro .entry-caption-line {
@@ -181,11 +191,11 @@ body:has(
     animation: none;
   }
 
-  .replica-app[data-variant="product"] .design3-challenge > :is(h1, .difficulty-pill) {
+  .replica-app[data-variant="product"] .design3-challenge {
     animation: challenge-slide-down 400ms cubic-bezier(0.22, 0.73, 0.29, 1) both;
   }
 
-  .replica-app[data-variant="product"] .design3-challenge[data-leaving] > :is(h1, .difficulty-pill) {
+  .replica-app[data-variant="product"] .design3-challenge[data-leaving] {
     animation: challenge-slide-up var(--scene-exit) cubic-bezier(0.44, 0, 0.7, 0.27) both;
   }
 
@@ -197,19 +207,17 @@ body:has(
     animation: celebration-fade-out var(--scene-exit) ease-in both;
   }
 
-  body:has(
-      .replica-app[data-variant="product"][data-screen="challenge"]
-    )::before {
+  .challenge-background::before {
     animation: sketch-pattern-drift 5.6s ease-in-out infinite alternate;
   }
 }
 
 @keyframes challenge-slide-down {
-  from { opacity: 0; transform: translateY(-90px); }
+  from { transform: translateY(-100%); }
 }
 
 @keyframes challenge-slide-up {
-  to { opacity: 0; transform: translateY(-105px); }
+  to { transform: translateY(-100%); }
 }
 
 @keyframes celebration-fade-in {
