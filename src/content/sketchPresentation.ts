@@ -168,6 +168,7 @@ const designs: Record<string, SketchDesign> = {
   },
   "giraffe-horns": {
     inkLayer: "above",
+    motion: { kind: "charge" },
     hintArtwork: giraffeHornsHint,
     geometry: { answerAsset: giraffeHornsHint },
     artwork: {
