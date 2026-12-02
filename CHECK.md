@@ -17,7 +17,7 @@
 | 研究同意・イベント・比較描画 | IndexedDB `zooketch.observation-notebook` の `settings` に同意と `study-pair:*`、`researchEvents` にイベント。同意後に記録する。比較は前後の PNG data URL と評価。 | DB v1、行に版なし | 同意・イベントは各数百 B 程度。PNG 各 100–500 kB の例で前後1組の Base64 部分は約 267 kB–1.33 MB。 |
 | アンケート・クイズ | 本体チュートリアルのアンケートは設定時に外部 Google フォームへ遷移し、回答をアプリ内に保存しない。将来機能のアンケートは回答4項目をメモリに持ち、明示のコールバックへ渡す。クイズも本体未接続。 | 将来機能の回答、JSON 書き出しは v1 | 将来機能は ID・日時・回答を含め1件あたり数百 B。外部フォームの容量は監査対象外。 |
 | 将来機能のプロフィール・当日プラン | localStorage `zooketch-profiles-v1`（名前・ID、選択中 ID）、`zooketch-myday-v1`（UTC 日付、動物 ID 配列）。 | キーの v1 | 1プロフィールまたは1動物につき数十 B 程度＋名前・ID の長さ。 |
-| 認識モデル・オフライン素材 | Cache API。`zooketch-detection-yolox-nano-coco-0.1.1rc0`、`zooketch-bioclip-v1`、`zooketch-shell-<base>-<hash>`。 | モデル名、キャッシュ名、リリースハッシュ | YOLOX 3,659,407 B、BioCLIP 87,384,964 B。通常ビルドの必須キャッシュ対象ファイルは417件、20,175,716 B。任意取得の1件は159,852 B。 |
+| 認識モデル・オフライン素材 | Cache API。`zooketch-detection-yolox-nano-coco-0.1.1rc0`、`zooketch-bioclip-v1`、`zooketch-shell-<base>-<hash>`。 | モデル名、キャッシュ名、リリースハッシュ | YOLOX 3,659,407 B、BioCLIP 87,384,964 B。通常ビルドの必須キャッシュ対象ファイルは417件、20,175,689 B。任意取得の1件は159,852 B。 |
 | ユーザーが書き出したファイル | 通常版はギャラリーから1件ずつ共有・保存。旧版は PNG とノートの JSON バックアップをファイルへ書き出す。研究ログは JSON/CSV。 | ノート JSON は v1 | ノート JSON は500件・50 MiB まで。インポート時の画像は1枚8 MiBまで。ノート v1 の書き出しには録音・筆設定・プロフィール ID が入らない。 |
 
 主な実装は [ReplicaApp](src/replica/ReplicaApp.tsx)、[ギャラリー DB](src/replica/storage.ts)、[観察ノート DB](src/notebook/storage.ts)、[共有](src/future/share.ts)、[研究記録](src/research/study.ts)、[画像生成](src/notebook/images.ts)、[バックアップ](src/notebook/backup.ts)。
@@ -29,7 +29,7 @@
 3. **破損からの復旧**。ギャラリーは不正型の日時・線・表示用フィールドをそのまま読んでおり、一覧のソートや再生で例外になるケースがあった。読み出し時にレコードごとに確認し、壊れた日時や線は日付不明・画像表示にフォールバックする。画像を参照する文字列が取れない行は一覧から外し、影響があれば画面で知らせる。読み出しは元レコードを更新しない。エンコード済み画像そのもののデコード検査や、旧ノートの IndexedDB 行単位の復旧は未対応。旧版では、壊れた下書きのキー全体を保存し直して上書きする挙動を止めた。旧 localStorage の作品移行が失敗しても、現行の旧版 IndexedDB が読める場合はノートの読み書きを続ける。
 4. **画像の容量**。撮影 JPEG はリサイズ・圧縮済みだが、Base64 の文字数は元バイナリの約4/3になり、写真とスケッチの両方にかかる。例として JPEG 200 kB＋PNG 300 kB の作品100件で、元画像50 MBに対して Base64 部分が約66.7 MB。座標・塗りつぶしマスク、共有メタデータ、キャッシュがさらに加わる。旧ノートはバイナリ保存だが、比較 PNG に自分の絵とお手本が重複する。圧縮後の画像サイズは絵柄・色数・カメラ画像に依存し、上表の仮定値は実機撮影の集計値ではない。
 
-IndexedDB と Cache API の実効容量や自動消去はブラウザ、端末空き容量、保存コンテキストに依存する。WebKit では上限超過時の書き込み失敗やオリジン単位の消去があり得る。Safari と Capacitor アプリ、公開オリジンが異なる場合はそれぞれの保存領域を使う。同一端末でも別の入口だけでデータが移るとは限らない。 [WebKit の保存ポリシー](https://webkit.org/blog/14403/updates-to-storage-policy/)、[Chrome のストレージ解説](https://web.dev/articles/storage-for-the-web)、[開発手順](docs/DEVELOPMENT.md)
+IndexedDB と Cache API の実効容量や自動消去はブラウザ、端末空き容量、保存コンテキストに依存する。WebKit では上限超過時の書き込み失敗やオリジン単位の消去があり得る。Safari と Capacitor アプリ、公開オリジンが異なる場合はそれぞれの保存領域を使う。同じオリジンの通常版ギャラリーと旧版の観察ノートは別の DB に保存する。 [WebKit の保存ポリシー](https://webkit.org/blog/14403/updates-to-storage-policy/)、[Chrome のストレージ解説](https://web.dev/articles/storage-for-the-web)、[開発手順](docs/DEVELOPMENT.md)
 
 ## 形式変更を伴う移行案
 
