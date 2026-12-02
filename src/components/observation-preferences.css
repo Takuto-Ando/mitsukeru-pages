@@ -108,6 +108,30 @@
   justify-content: center;
 }
 
+.settings-dialog[data-product] .observation-preferences {
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.settings-dialog[data-product] .observation-preferences > * {
+  grid-column: 1 / -1;
+}
+
+.settings-dialog[data-product] .observation-preference-row {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.settings-dialog[data-product] .observation-preference-row > button {
+  position: relative;
+  justify-content: center;
+  padding-inline: 26px;
+}
+
+.settings-dialog[data-product] .observation-age-row > button > svg {
+  position: absolute;
+  inset-inline-end: 8px;
+}
+
 .observation-age-list {
   display: grid;
   max-height: min(40dvh, 184px);

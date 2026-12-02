@@ -1,24 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="167" height="189" viewBox="0 0 167 189">
-  <!-- Silhouette from the existing illustrations/whole/macaque-complete.svg artwork. -->
-  <defs>
-    <filter id="silhouette">
-      <feFlood flood-color="#7B7B7B" />
-      <feComposite in2="SourceAlpha" operator="in" />
-    </filter>
-  </defs>
-  <g opacity="0.14" filter="url(#silhouette)">
-    <svg x="27.50" y="47.94" width="112.00" height="93.13" viewBox="154.00 187.50 344.56 286.50">
-      <g transform="translate(0 100) scale(1)">
-        <path d="M172 122Q300 65 428 122L440 289Q415 334 376 305L375 366L340 366L327 298L273 298L260 366L225 366L225 305Q185 331 160 285Z" fill="#ae8156" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M414 132Q458 85 482 124Q508 166 470 185L432 165" fill="#d6a37d" stroke="#665b50" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-        <ellipse cx="465" cy="141" rx="10" ry="14" fill="#665b50" />
-        <circle cx="462" cy="136" r="3" fill="white" />
-        <path d="M287 285Q304 342 330 365" fill="none" stroke="#665b50" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      </g>
-      <path d="M220 468L264 468M337 468L380 468" fill="none" stroke="#665b50" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <g transform="translate(0 100) scale(1)">
-        <path d="M285 190Q200 130 190 220Q190 285 285 260ZM315 190Q400 130 410 220Q410 285 315 260Z" fill="#c97c76" stroke="#665b50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-      </g>
-    </svg>
-  </g>
+<!-- Figma 733:4886, original silhouette outside the all-animals album frame. -->
+<svg width="54" height="74" viewBox="0 0 54 74" fill="none" xmlns="http://www.w3.org/2000/svg" x="57" y="62">
+<path opacity="0.14" d="M45.3934 71.4018C37.9343 75.5298 33.628 70.7146 31.3015 70.9684C30.6 71.0466 29.6702 74.4555 25.4399 73.783C16.1785 72.3112 5.73369 74.5486 3.77067 68.731L1.59212 62.2726C-3.26999 47.8649 3.47062 30.1752 15.4706 20.236C14.7331 18.4427 16.3813 15.869 15.8552 14.3464C15.272 12.8281 13.6365 11.8616 13.7337 10.0514C13.8478 7.95362 15.7643 7.24096 17.5202 6.80532C20.4278 2.31575 24.2925 0.0931597 29.723 0.00222631C34.6021 -0.0781334 38.7605 2.01545 40.9623 6.5304C41.9069 7.02947 43.6501 7.29592 44.0305 8.0826C44.5714 9.20341 44.8102 11.4006 43.9671 12.2952C41.1081 15.3298 47.0162 19.3266 39.591 25.3642C43.1113 30.1498 40.882 36.7161 42.6992 41.6159C43.9755 45.0566 47.4832 47.1628 47.4494 52.1155C47.4282 55.4695 48.0051 60.4708 49.6448 63.6049C51.967 65.2691 54.9866 68.0648 52.5122 71.1481C50.9972 73.0387 47.3944 71.6768 45.3934 71.4018ZM42.6802 66.2842C42.6781 64.1103 41.63 62.0611 40.1319 60.1367C38.9359 61.7059 38.2597 63.8798 39.4388 65.2036C40.0643 65.9036 41.3448 66.1425 42.6802 66.2842Z" fill="#7B7B7B"/>
+</svg>
 </svg>

@@ -180,13 +180,13 @@
   padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;
-  background: #d9d9d9;
+  background: #f0f0f0;
   color: #5790bb;
 }
 
 .drawing-tools .drawing-tool-options button[aria-pressed="true"] {
   border-color: var(--d3-orange);
-  background: #d9d9d9;
+  background: #f0f0f0;
   color: #5790bb;
 }
 
@@ -720,6 +720,10 @@
   margin-bottom: -8px;
 }
 
+.replica-app[data-variant="product"] .design3-result .result-pitsune {
+  translate: 0 5px;
+}
+
 .design3-draw .mission-sketch[data-layout="portrait"] .mission-pitsune-face,
 .design3-result .result-pitsune-face {
   flex-basis: min(24vw, 95px);
@@ -796,7 +800,7 @@
   width: clamp(44px, 13.3cqi, 50px);
   min-height: clamp(44px, 13.3cqi, 50px);
   border: 0;
-  background: #d9d9d9;
+  background: #f0f0f0;
 }
 
 .design3-draw:not(.design3-free-draw)
@@ -804,7 +808,7 @@
   .drawing-tool-options
   button[aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--d3-orange);
-  background: #d9d9d9;
+  background: #f0f0f0;
 }
 
 .design3-draw:not(.design3-free-draw)

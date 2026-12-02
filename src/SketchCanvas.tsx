@@ -40,7 +40,7 @@ const BLANK_SCENE: Scene = {
 };
 
 const BRUSH_WIDTHS = [2.5, 4, 7, 11];
-const OBSERVATION_BRUSH_WIDTHS = [8, 12, 17, 27];
+const OBSERVATION_BRUSH_WIDTHS = [8, 12, 17, 22, 27];
 const BRUSH_COLORS = [
   "#6b5c7a",
   "#977baf",
@@ -139,7 +139,7 @@ export function SketchCanvas({
   const [drawing, setDrawing] = useState(false),
     [erase, setErase] = useState(false),
     [brushWidth, setBrushWidth] = useState(
-      () => brushWidths[observationTools ? 0 : 2],
+      () => brushWidths[2],
     );
   const [selectedPen, setSelectedPen] = useState<0 | 1>(0);
   const defaultPen =

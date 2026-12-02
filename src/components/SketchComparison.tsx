@@ -144,14 +144,17 @@ export function SketchComparison({
     <UserSketchLines
       strokes={visible}
       height={height}
-      replayKey={replayOnStage ? 0 : replayKey}
+      replayKey={compactCard || replayOnStage ? 0 : replayKey}
     />
   );
   const userClip = unrestrictedDrawing ? undefined : `url(#${clip})`;
   const authoredMotion = presentation?.motion;
   const drawingMotion = animateDrawingFor
-    ? (authoredMotion?.kind ?? celebrationFor(animateDrawingFor).kind)
+    ? (authoredMotion?.kind ??
+      (compactCard ? undefined : celebrationFor(animateDrawingFor).kind))
     : undefined;
+  const hasStageReplay = replayOnStage && completed && mode === "drawing" &&
+    (!compactCard || !!(authoredMotion || animalMotion));
   const drawingPivot = drawingMotion
     ? (authoredMotion?.origin ??
       celebrationOrigin(
@@ -410,7 +413,7 @@ export function SketchComparison({
               </span>
             </div>
           )}
-          {replayOnStage && completed && mode === "drawing" && (
+          {hasStageReplay && (
             <button
               type="button"
               className="sketch-replay-trigger"

@@ -80,9 +80,25 @@ test("最初はタイトルのモジュールだけを読み込み、撮影の�
     await waitForCamera;
     await route.continue();
   });
+  const kitId = process.env.VITE_ADOBE_FONTS_KIT_ID;
+  let releaseFont!: () => void;
+  const waitForFont = new Promise<void>((resolve) => (releaseFont = resolve));
+  if (kitId) {
+    await page.route(`https://use.typekit.net/${kitId}.js`, async (route) => {
+      await waitForFont;
+      await route.abort();
+    });
+  }
   try {
-    await page.goto("./");
+    await page.goto("./", { waitUntil: "domcontentloaded" });
     const start = page.getByRole("button", { name: "つづきから", exact: true });
+    if (kitId) {
+      await expect(page.locator("html")).toHaveAttribute("data-ui-font", "loading");
+      // Exceed the warm-up delay while keeping the UI font request pending.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 900)));
+      expect(requests.filter((request) => deferred.test(request))).toEqual([]);
+      releaseFont();
+    }
     await expect(start).toBeVisible();
     expect(requests.filter((request) => deferred.test(request))).toEqual([]);
 
@@ -98,6 +114,7 @@ test("最初はタイトルのモジュールだけを読み込み、撮影の�
       page.getByRole("button", { name: "シャッター" }),
     ).toBeVisible();
   } finally {
+    releaseFont();
     releaseCamera();
   }
 });

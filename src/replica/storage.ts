@@ -128,6 +128,27 @@ export function loadReplicaRecord(
   return inStore(STORE_NAME, "readonly", (gallery) => gallery.get(id));
 }
 
+/** A retake only removes the uncompleted capture, never a saved sketch. */
+export async function discardReplicaPhoto(id: string): Promise<void> {
+  const database = await openGallery();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      const gallery = transaction.objectStore(STORE_NAME);
+      const request = gallery.get(id);
+      request.onsuccess = () => {
+        const record = request.result as ReplicaRecord | undefined;
+        if (record?.photo && !record.sketch) gallery.delete(id);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
 /** Update metadata without recreating a failed capture or overwriting its photo. */
 export async function identifyReplicaPhoto(
   id: string,

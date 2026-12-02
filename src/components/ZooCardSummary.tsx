@@ -19,7 +19,7 @@ export function ZooCardSummary({
       ".zoo-card-summary-line-text",
     );
     const fit = () => {
-      const available = summary.getBoundingClientRect().width;
+      const available = summary.clientWidth;
       for (const line of lines) fitTextLine(line, available);
     };
     fit();

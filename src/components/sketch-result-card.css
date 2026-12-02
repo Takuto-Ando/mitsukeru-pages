@@ -137,8 +137,9 @@
 
 /* A finished sketch is the same card on the result screen and in the album. */
 .replica-app[data-variant="product"] .sketch-comparison-card.sketch-result-card {
+  position: relative;
   container-type: inline-size;
-  width: min(100%, calc(100vw - 2 * var(--album-side)), 346.5px);
+  width: min(100%, var(--observation-card-width));
   min-height: 0;
   aspect-ratio: 346.5 / 498.5;
   padding: clamp(11px, 3.48vw, 14px);

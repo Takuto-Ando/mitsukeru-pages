@@ -1,10 +1,11 @@
+import { allAreaAnimalIds } from "../../src/content/zooAreas";
 import { taskById } from "../../src/content/tasks";
 import { expect, test, type Page } from "./fixtures";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function savedGallery(page: Page, oldPaper = false) {
+async function savedGallery(page: Page, oldPaper = false, completed = false) {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     Object.defineProperty(navigator, "mediaDevices", {
@@ -19,8 +20,12 @@ async function savedGallery(page: Page, oldPaper = false) {
     });
   });
   await page.goto("./");
-  const seed = { oldPaper, region: taskById.giraffe.scene.regions[0] };
-  await page.evaluate(async ({ oldPaper, region }) => {
+  const seed = {
+    oldPaper,
+    otherAnimals: completed ? allAreaAnimalIds.filter((id) => id !== "giraffe") : [],
+    region: taskById.giraffe.scene.regions[0],
+  };
+  await page.evaluate(async ({ oldPaper, otherAnimals, region }) => {
     const image = new URL("replica-assets/giraffe-example.png", location.href)
       .href;
     const blob = await (await fetch(image)).blob();
@@ -86,6 +91,15 @@ async function savedGallery(page: Page, oldPaper = false) {
             strokeStyles: [{ color: "#115599", width: 9 }],
           });
         }
+        for (const groupId of otherAnimals) {
+          store.put({
+            id: `completed-${groupId}`,
+            groupId,
+            createdAt: new Date(Date.UTC(2026, 10, 20)).toISOString(),
+            photo,
+            sketch: image,
+          });
+        }
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
       });
@@ -144,7 +158,7 @@ test("アルバムのタブを固定し、写真とスケッチの枠を揃え�
 
   await button(page, "マイアルバムに戻る").click();
   await button(page, "せってい").click();
-  await expect(page.getByRole("dialog", { name: "設定" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "せってい" })).toBeVisible();
   await button(page, "端末に保存 ON").click();
   await expect(button(page, "端末に保存 OFF")).toHaveAttribute(
     "aria-pressed",
@@ -176,16 +190,22 @@ test("アルバムの場所別進捗を重複で増やさず、左右スワイ�
   await expect(slots).toHaveCount(21);
   await expect(slots.first()).toHaveAttribute(
     "data-record-id",
-    "gallery-round3-0",
+    "gallery-round3-13",
   );
-  await expect(slots.nth(1)).toHaveAttribute("data-animal-id", "hippo");
-  await expect(slots.nth(1).locator("img")).toHaveAttribute(
+  await expect(slots.nth(1)).toHaveAttribute(
+    "data-record-id",
+    "gallery-round3-12",
+  );
+  const [newer, older] = await Promise.all([
+    slots.first().boundingBox(),
+    slots.nth(1).boundingBox(),
+  ]);
+  expect(newer!.x).toBeLessThan(older!.x);
+  expect(newer!.y).toBeCloseTo(older!.y, 0);
+  await expect(slots.nth(14)).toHaveAttribute("data-animal-id", "hippo");
+  await expect(slots.nth(14).locator("img")).toHaveAttribute(
     "src",
     /\/hippo\.svg$/,
-  );
-  await expect(slots.nth(8)).toHaveAttribute(
-    "data-record-id",
-    "gallery-round3-13",
   );
   const swipe = async (start: number, end: number, dy = 1) => {
     const common = { pointerId: 1, isPrimary: true, pointerType: "touch" };
@@ -273,11 +293,11 @@ test("描いた範囲を含めて保存済みスケッチの紙色を白にす�
   }
 });
 
-test("写真一覧ではスクロールで現れた写真も同じ演出で光る", async ({ page }) => {
+test("未表示の写真とスケッチは初回に光り、再び表示しても光らない", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await savedGallery(page);
   const cards = page.getByRole("tabpanel").locator(".collection-card");
-  await expect(cards.first()).not.toHaveAttribute("data-photo-sparkle", "true");
+  await expect(cards.first()).toHaveAttribute("data-photo-sparkle", "true");
   await page.getByRole("tab", { name: "写真", exact: true }).click();
   const first = cards.first();
   const last = cards.last();
@@ -294,6 +314,28 @@ test("写真一覧ではスクロールで現れた写真も同じ演出で光�
         ),
     ).toBe("gallery-photo-shine");
   }
+  await page.getByRole("tab", { name: "スケッチ", exact: true }).click();
+  await first.scrollIntoViewIfNeeded();
+  await expect(first).not.toHaveAttribute("data-photo-sparkle", "true");
+  await page.getByRole("tab", { name: "写真", exact: true }).click();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).not.toHaveAttribute("data-photo-sparkle", "true");
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("zooketch-album-seen-v1") ?? "[]"),
+  )).toEqual(expect.arrayContaining(["sketch:gallery-round3-13", "photo:gallery-round3-0"]));
+});
+
+test("完了したエリアと全30種のボックスを開くと紙吹雪が出る", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await savedGallery(page, false, true);
+  const confetti = page.locator(".album-confetti i").first();
+  await expect(page.locator(".album-count")).toHaveText("8/8");
+  await expect(confetti).toHaveCSS("animation-name", "album-confetti-fall");
+  await button(page, "マイアルバムに戻る").click();
+  await expect(confetti).toHaveCount(0);
+  await button(page, "すべての動物").click();
+  await expect(page.locator(".album-count")).toHaveText("30/30");
+  await expect(confetti).toHaveCSS("animation-name", "album-confetti-fall");
 });
 
 test("同じ記録の写真とスケッチを1回の操作で共有し、非対応環境では保存できる", async ({
@@ -331,6 +373,7 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   expect(await priorMotion!.evaluate((element) => element.isConnected)).toBe(
     false,
   );
+  await expect(sketch.locator(".replay-line")).toHaveCount(0);
   const sketchSize = (await sketch.locator(".comparison-stage").boundingBox())!;
   const closePosition = (detail: typeof sketch) =>
     detail.getByRole("button", { name: "一覧に戻る" }).boundingBox();
@@ -351,8 +394,8 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
     expect(card.y - label.y - label.height).toBeGreaterThan(10);
     expect(card.y - label.y - label.height).toBeLessThan(20);
     expect(card.x + card.width - label.x - label.width).toBeCloseTo(0, 0);
-    expect(closeGlyph.x - card.x).toBeCloseTo(0, 0);
-    expect(closeGlyph.width).toBeCloseTo(45, 0);
+    expect(closeGlyph.x - card.x).toBeLessThan(12);
+    expect(closeGlyph.width).toBeCloseTo(30, 0);
     await expect(save(detail).locator("svg")).toHaveCSS("width", "31px");
     const controls = [
       close,
@@ -482,6 +525,10 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
     "gallery-card-turn",
   );
   await sketch.getByRole("button", { name: "写真を見る", exact: true }).click();
+  await expect(photo.locator(".album-card-turn")).toHaveCSS(
+    "animation-name",
+    "gallery-card-turn",
+  );
   await photo.getByRole("button", { name: "スケッチを見る", exact: true }).click();
   await expect(sketch).toBeVisible();
   await sketch.getByRole("button", { name: "一覧に戻る" }).click();

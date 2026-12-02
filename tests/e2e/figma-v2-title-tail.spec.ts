@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 test.use({ reducedMotion: "no-preference" });
 
-test("トップの尻尾は画像の読み込み中や画面の回転でも元の比率と大きさを保つ", async ({
+test("トップの尻尾は画像の読み込み中や画面の回転でも元の比率を保って画面に収まる", async ({
   page,
 }) => {
   let releaseImage!: () => void;
@@ -32,9 +32,9 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
         width,
         height,
         expectedWidth: Math.min(
-          titleContentWidth * 0.97,
-          363,
-          101 + innerHeight * 0.4,
+          titleContentWidth * 0.88,
+          330,
+          (parseFloat(titleStyle.paddingTop) - 20) / 1.3,
         ),
       };
     });
@@ -55,8 +55,8 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
     const { width, height, expectedWidth } = await size();
     expect(Math.abs(width - expectedWidth)).toBeLessThan(1);
     expect(height / width).toBeCloseTo(365.978 / 362.806, 2);
-    expect(width).toBeLessThanOrEqual(363);
-    expect(height).toBeLessThanOrEqual(366);
+    expect(width).toBeLessThanOrEqual(330);
+    expect(height).toBeLessThanOrEqual(333);
   }
 
   const motionSamples = await tail.evaluate((image) => {
@@ -70,13 +70,21 @@ test("トップの尻尾は画像の読み込み中や画面の回転でも元�
     return [0, 1540, 2992].map((time) => {
       sway.currentTime = time;
       const transform = new DOMMatrix(getComputedStyle(image).transform);
+      const bounds = image.getBoundingClientRect();
+      const title = image.closest(".design3-title")!.getBoundingClientRect();
       return {
+        staysInFrame:
+          bounds.top >= title.top - 1 && bounds.left >= title.left - 1 &&
+          bounds.right <= title.right + 1 && bounds.bottom < title.bottom,
         scale: Math.hypot(transform.a, transform.b),
         angle: Math.atan2(transform.b, transform.a),
       };
     });
   });
-  for (const { scale } of motionSamples) expect(scale).toBeCloseTo(1, 4);
+  for (const { scale, staysInFrame } of motionSamples) {
+    expect(scale).toBeCloseTo(1, 4);
+    expect(staysInFrame).toBe(true);
+  }
   expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[1].angle, 2);
   expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[2].angle, 2);
 });

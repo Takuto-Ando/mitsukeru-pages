@@ -238,14 +238,14 @@
     0%,
     44% {
       opacity: 0;
-      transform: translate(160px, 520px) rotate(15deg);
+      transform: translate(var(--ibis-emerge-x), var(--ibis-emerge-y)) rotate(15deg);
     }
     47% {
       opacity: 1;
-      transform: translate(160px, 510px) rotate(-16deg);
+      transform: translate(var(--ibis-emerge-x), calc(var(--ibis-emerge-y) - 10px)) rotate(-16deg);
     }
     51% {
-      transform: translate(167px, 502px) rotate(8deg);
+      transform: translate(calc(var(--ibis-emerge-x) + 7px), calc(var(--ibis-emerge-y) - 18px)) rotate(8deg);
     }
     57% {
       opacity: 1;

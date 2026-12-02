@@ -174,7 +174,7 @@ button .card-lettering-text {
   .design3-title-tagline
   .card-lettering-text {
   color: #835c3b;
-  font-size: min(5.022cqw, 20.19px);
+  font-size: min(5.022vw, 20.186px);
   line-height: 1;
   letter-spacing: 0.05em;
   translate: 0 2px;
@@ -192,10 +192,17 @@ button .card-lettering-text {
   .design3-intro[data-entry-lettering="finish"]
   .card-lettering-text {
   color: #835c3b;
-  font-size: min(5.706cqw, 21.57px);
+  font-size: min(5.35cqw, 20.25px);
   line-height: 2.08;
   letter-spacing: 0;
   text-wrap: nowrap;
+}
+
+.replica-app[data-variant="product"]
+  .design3-intro[data-entry-lettering="finish"]
+  .design3-intro-next
+  .card-lettering-text {
+  color: #fffaf0;
 }
 
 .replica-app[data-variant="product"]

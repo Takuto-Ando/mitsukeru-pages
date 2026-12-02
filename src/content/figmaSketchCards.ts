@@ -65,7 +65,7 @@ const motionArt: Partial<Record<string, readonly string[]>> = {
     "guineafowl-feet",
     "guineafowl-result",
   ].map(figmaArt),
-  "kyoto-g-eremita": ["ibis-result-bird", "ibis-soil", "ibis-worm"].map(
+  "kyoto-g-eremita": ["ibis-result-bird", "ibis-worm"].map(
     figmaArt,
   ),
 };

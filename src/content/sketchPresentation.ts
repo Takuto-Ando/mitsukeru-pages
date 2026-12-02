@@ -155,14 +155,17 @@ const designs: Record<string, SketchDesign> = {
     "guineafowl-hide",
     [85, 305, 286, 202],
   ),
-  "kyoto-g-eremita": figmaPart(
-    "ibis",
-    "ホオアカトキの嘴",
-    "嘴をよく観察してみて！",
-    "behind",
-    "ibis-dig",
-    ibisBeakGuide,
-  ),
+  "kyoto-g-eremita": {
+    ...figmaPart(
+      "ibis",
+      "ホオアカトキの嘴",
+      "嘴をよく観察してみて！",
+      "behind",
+      "ibis-dig",
+      ibisBeakGuide,
+    ),
+    penWood: "#ffdab9",
+  },
   "giraffe-horns": {
     inkLayer: "above",
     hintArtwork: giraffeHornsHint,
@@ -229,6 +232,7 @@ const taskColors: Record<string, PenColors> = {
   "giraffe-hoof": ["#a97d4f", "#6a4c39"],
   "kyoto-p-chilensis": ["#f8ebdc", "#504944"],
   "kyoto-n-meleagris": ["#fffaf0", "#dde7f6"],
+  "kyoto-g-eremita": ["#c3524e", "#7e3b38"],
   "giraffe-horns": ["#ad8253", "#936539"],
 };
 

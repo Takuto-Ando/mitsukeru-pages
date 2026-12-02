@@ -1,3 +1,4 @@
+import { zooAreas } from "../../src/content/zooAreas";
 import { expect, test, type Page } from "./fixtures";
 
 // C3: rapid repeated operations on the capture/review flow must not create
@@ -85,11 +86,7 @@ test("シャッターを連打しても写真は1件だけ保存される", asyn
     element.click();
     element.click();
   });
-  await expect(
-    page
-      .locator(".replica-album-toast")
-      .filter({ hasText: "写真をアルバムに保存したよ！" }),
-  ).toBeVisible();
+  await expect(page.locator(".replica-album-toast")).toHaveCount(0);
   await expect.poll(async () => (await savedObservations(page)).length).toBe(1);
 });
 
@@ -99,12 +96,8 @@ test("候補を繰り返し選び直しても記録は1件で最後の選択が�
   await useTestCamera(page);
   await openCamera(page);
   await button(page, "シャッター").click();
-  await expect(
-    page
-      .locator(".replica-album-toast")
-      .filter({ hasText: "写真をアルバムに保存したよ！" }),
-  ).toBeVisible();
-  for (const name of ["キリン", "カバ", "キリン"]) {
+  await expect(page.locator(".replica-album-toast")).toHaveCount(0);
+  for (const name of ["キリン", "ホオアカトキ", "キリン"]) {
     await button(page, "修正").click();
     await button(page, name).click();
   }
@@ -116,7 +109,7 @@ test("候補を繰り返し選び直しても記録は1件で最後の選択が�
     .toEqual(["giraffe"]);
 });
 
-test("認識未確定や同じ動物の追加撮影でエリア達成数を重複させない", async ({
+test("撮り直した写真は残らず、修正したときはメーターが動く", async ({
   page,
 }) => {
   await useTestCamera(page);
@@ -142,15 +135,59 @@ test("認識未確定や同じ動物の追加撮影でエリア達成数を重�
     .toBe("giraffe");
 
   await button(page, "撮りなおす").click();
+  await expect.poll(async () => (await savedObservations(page)).length).toBe(0);
   await button(page, "シャッター").click();
   await expect(unknown).toBeVisible();
   await expect(page.locator(".replica-area-progress-count")).toHaveText("？/？");
   await expect(meter).not.toHaveAttribute("aria-valuenow", /\d/);
   await pickGiraffe();
-  await expect(meter.locator("[data-grow]")).toHaveCount(0);
+  await expect(meter.locator("span")).toHaveAttribute("data-grow", "true");
   await expect
     .poll(async () =>
       (await savedObservations(page)).map(({ groupId }) => groupId),
     )
-    .toEqual(["giraffe", "giraffe"]);
+    .toEqual(["giraffe"]);
+});
+
+test("エリアで未撮影だった最後の動物に名前を付けると紙吹雪が出る", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await useTestCamera(page);
+  await openCamera(page);
+  await button(page, "シャッター").click();
+  await expect.poll(async () => (await savedObservations(page)).length).toBe(1);
+  await page.evaluate(async (groups) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("zooketch-figma-replica", 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction("gallery", "readwrite");
+        for (const groupId of groups) {
+          transaction.objectStore("gallery").put({
+            id: `earlier-${groupId}`,
+            createdAt: "2026-12-01T08:00:00.000Z",
+            groupId,
+            photo: "/replica-assets/giraffe-example.png",
+          });
+        }
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  }, zooAreas.find(({ id }) => id === "savanna")!.animalIds.filter((id) => id !== "giraffe"));
+  await button(page, "撮りなおす").click();
+  await button(page, "シャッター").click();
+  await expect(page.locator(".album-confetti")).toHaveCount(0);
+  await button(page, "修正").click();
+  await button(page, "キリン").click();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "8");
+  await expect(page.locator(".album-confetti i").first()).toHaveCSS(
+    "animation-name",
+    "album-confetti-fall",
+  );
+  await expect.poll(async () => (await savedObservations(page)).length).toBe(8);
 });

@@ -1,6 +1,6 @@
 import { taskById } from "../content/tasks";
 import { zooAnimalIdByName } from "../content/zooAnimalSummaries";
-import { animalIdInAlbum } from "../content/zooAreas";
+import { albumSilhouetteForAnimal, animalIdInAlbum } from "../content/zooAreas";
 import type { ReplicaRecord } from "./ReplicaGallery";
 
 export function albumAnimalId(entry: ReplicaRecord) {
@@ -15,38 +15,57 @@ export function albumAnimalId(entry: ReplicaRecord) {
 
 type AlbumTile = { animalId?: string; entry?: ReplicaRecord };
 
-/** One stable slot per species and one extra tile per subsequent record. */
+/** Keep each pair on one row and leave at most one unpaired last tile. */
 export function albumTiles(
   records: readonly ReplicaRecord[],
   animalIds: readonly string[],
   tab: "sketch" | "photo",
   includeUnidentified: boolean,
 ): AlbumTile[] {
-  const firstByAnimal = new Map<string, ReplicaRecord>();
-  const overflow: AlbumTile[] = [];
-  const inArea = new Set(animalIds);
+  const byAnimal = new Map(animalIds.map((id) => [id, [] as ReplicaRecord[]]));
+  const unidentified: ReplicaRecord[] = [];
   const available = records
     .filter((entry) => !!entry[tab])
     .sort(
       (a, b) =>
-        a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+        b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
     );
 
   for (const entry of available) {
     const animalId = albumAnimalId(entry);
-    if (animalId === undefined) {
-      if (includeUnidentified) overflow.push({ entry });
-    } else if (inArea.has(animalId)) {
-      if (firstByAnimal.has(animalId)) overflow.push({ animalId, entry });
-      else firstByAnimal.set(animalId, entry);
-    }
+    if (animalId) byAnimal.get(animalId)?.push(entry);
+    else if (includeUnidentified) unidentified.push(entry);
   }
 
-  return [
-    ...animalIds.map((animalId) => ({
-      animalId,
-      entry: firstByAnimal.get(animalId),
-    })),
-    ...overflow.reverse(),
-  ];
+  const tiles: AlbumTile[] = [];
+  let single: AlbumTile | undefined;
+  const addSingle = (tile: AlbumTile) => {
+    if (single) {
+      tiles.push(single, tile);
+      single = undefined;
+    } else {
+      single = tile;
+    }
+  };
+
+  for (const [animalId, entries] of byAnimal) {
+    if (!entries.length && albumSilhouetteForAnimal(animalId))
+      addSingle({ animalId });
+    const pairsEnd = entries.length - (entries.length % 2);
+    for (let i = 0; i < pairsEnd; i += 1)
+      tiles.push({ animalId, entry: entries[i] });
+    if (entries.length > pairsEnd)
+      addSingle({ animalId, entry: entries[pairsEnd] });
+  }
+
+  for (const entry of unidentified) addSingle({ entry });
+  if (single) tiles.push(single);
+  return tiles;
+}
+
+/** Records from older versions can still have the combined display name. */
+export function albumRecordName(entry: ReplicaRecord) {
+  return entry.animalName === "ヤギ・ヒツジ" || entry.animalName === "ヒツジ"
+    ? "ヤギ"
+    : entry.animalName;
 }

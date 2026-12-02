@@ -141,7 +141,7 @@ describe("端末内の描画保存", () => {
       taskId: "goat",
       sceneVersion: 2,
     });
-    expect(meta.animalName).toBe("ヤギ・ヒツジ");
+    expect(meta.animalName).toBe("ヤギ");
     expect(meta.taskName).toBe("瞳孔");
     expect(meta.explanation.name).toBe("横長の瞳孔");
     expect(meta.sceneSnapshot.frameHeight).toBe(600);

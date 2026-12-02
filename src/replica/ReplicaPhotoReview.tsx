@@ -1,4 +1,7 @@
 import { ZooCardSummary } from "../components/ZooCardSummary";
+import { figmaSketchCard } from "../content/figmaSketchCards";
+import { tasksForGroup } from "../content/tasks";
+import { AlbumConfetti } from "./AlbumConfetti";
 import { photoReviewSummary } from "../content/photoReviewSummaries";
 import {
   animalIdInAlbum,
@@ -8,7 +11,7 @@ import {
 } from "../content/zooAreas";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { CornerDownLeft, Pencil, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
 import { PhotoRecognitionGuide } from "../components/ChallengeIntro";
 import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
@@ -20,31 +23,8 @@ import type { CameraCapture } from "./ReplicaCamera";
 import "../components/photo-review-shared.css";
 import "./photo-review.css";
 
-function AlbumSavedToast() {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 2600);
-    return () => window.clearTimeout(timer);
-  }, []);
-  if (!visible) return null;
-  return (
-    <div
-      className="replica-album-toast"
-      role="status"
-      data-figma-node="733-4080"
-    >
-      <img
-        src={assetPath("figma/entry/album-toast-face.svg")}
-        alt=""
-        width="37"
-        height="35"
-      />
-      <HighlightedFuri
-        text="写真をアルバムに保存したよ！"
-        highlights={["アルバム"]}
-      />
-    </div>
-  );
+function canChooseAnimal(groupId: string) {
+  return tasksForGroup(groupId).some(({ id }) => figmaSketchCard(id));
 }
 
 export function ReplicaPhotoReview({
@@ -61,6 +41,7 @@ export function ReplicaPhotoReview({
   onSelect,
   onRetake,
   canRetake = true,
+  retaking = false,
   onConfirm,
 }: {
   photo?: string;
@@ -76,6 +57,7 @@ export function ReplicaPhotoReview({
   onSelect: (id: string, speciesId?: string) => void;
   onRetake: () => void;
   canRetake?: boolean;
+  retaking?: boolean;
   onConfirm: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -123,6 +105,7 @@ export function ReplicaPhotoReview({
     edit.current?.focus();
   }
   function select(id: string, speciesId?: string) {
+    if (retaking || (figmaFlow && !canChooseAnimal(id))) return;
     setConfirmed(true);
     onSelect(id, speciesId);
     refreshProgress((revision) => revision + 1);
@@ -196,7 +179,7 @@ export function ReplicaPhotoReview({
                       : 0,
                   } as CSSProperties
                 }
-                data-grow={newAnimal || undefined}
+                data-grow={(newAnimal || progressRevision > 0) || undefined}
               />
             </div>
             <span className="replica-area-progress-count" aria-hidden="true">
@@ -207,7 +190,9 @@ export function ReplicaPhotoReview({
       ) : (
         <h1 id="replica-photo-heading">{photoHeading}</h1>
       )}
-      {hasAreaMeter && saved && <AlbumSavedToast />}
+      {newAnimal && areaCount === areaTotal && (
+        <AlbumConfetti key={area?.id} />
+      )}
       <article
         className="design3-photo-card"
         data-photo-arrival={photo ? true : undefined}
@@ -257,6 +242,7 @@ export function ReplicaPhotoReview({
               aria-label="修正"
               aria-controls={editing ? optionsId : undefined}
               aria-expanded={editing}
+              disabled={retaking}
               onClick={() => (editing ? closePicker() : setEditing(true))}
             >
               <Pencil
@@ -291,6 +277,7 @@ export function ReplicaPhotoReview({
                     <li key={speciesId ?? groupId}>
                       <button
                         className="photo-picker-candidate"
+                        disabled={!!figmaFlow && !canChooseAnimal(groupId)}
                         type="button"
                         aria-pressed={
                           group?.id === groupId && animalName === name
@@ -323,6 +310,7 @@ export function ReplicaPhotoReview({
                             <button
                               type="button"
                               aria-pressed={group?.id === id}
+                              disabled={!canChooseAnimal(id)}
                               onClick={() => select(id)}
                             >
                               {name}
@@ -373,7 +361,7 @@ export function ReplicaPhotoReview({
         </div>
         {(fact || selectionPrompt) && (
           <ZooCardSummary
-            className={`design3-photo-fact${selectionPrompt ? " replica-photo-selection-prompt" : ""}`}
+            className={`design3-photo-fact observation-card-description${selectionPrompt ? " replica-photo-selection-prompt" : ""}`}
             text={fact ?? "写真を見て、動物の名前を選んでください。"}
             fitLines={!!figmaFlow}
           />
@@ -388,7 +376,7 @@ export function ReplicaPhotoReview({
         <button
           className="design3-pill design3-pill--green"
           aria-label="撮りなおす"
-          disabled={!canRetake}
+          disabled={retaking || !canRetake}
           onClick={onRetake}
         >
           <CornerDownLeft aria-hidden="true" width={21} height={20} />
@@ -397,7 +385,7 @@ export function ReplicaPhotoReview({
         <button
           className="design3-pill replica-photo-confirm"
           aria-label={confirmLabel}
-          disabled={!group}
+          disabled={retaking || !group}
           onClick={onConfirm}
         >
           <img

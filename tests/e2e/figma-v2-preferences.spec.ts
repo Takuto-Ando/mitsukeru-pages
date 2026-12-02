@@ -74,7 +74,7 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await page.reload();
   await button("つづきから").click();
   await button("せってい").click();
-  const profile = page.getByRole("dialog", { name: "設定" });
+  const profile = page.getByRole("dialog", { name: "せってい" });
   await expect(
     profile.locator(".observation-preferences .lucide-book-open-text"),
   ).toHaveCount(0);
@@ -83,6 +83,12 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   ).toBeVisible();
   await expect(button("ふりがな ON")).toBeVisible();
   await expect(button("難易度 ふつう")).toBeVisible();
+  const settingsButtons = profile.locator(".observation-preference-row > button");
+  const buttonWidths = await settingsButtons.evaluateAll((buttons) =>
+    buttons.map((button) => button.getBoundingClientRect().width),
+  );
+  expect(buttonWidths).toHaveLength(3);
+  expect(buttonWidths.every((width) => width === buttonWidths[0])).toBe(true);
   await button("端末に保存 ON").click();
   await expect(button("端末に保存 OFF")).toHaveAttribute(
     "aria-pressed",

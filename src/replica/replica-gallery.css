@@ -59,8 +59,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .replica-app[data-variant="product"] .replica-gallery-panel .collection-grid,
-  .replica-app[data-variant="product"] .gallery-detail-scroll {
+  .replica-app[data-variant="product"] .replica-gallery-panel .collection-grid {
     animation: replica-gallery-view 180ms ease-out both;
   }
 
@@ -69,6 +68,7 @@
   }
   [data-card-turn="sketch"] {
     --gallery-turn: 92deg;
+    --gallery-rebound: -3deg;
   }
 
   .collection-grid[data-card-turn] .collection-open,
@@ -88,7 +88,7 @@
     transform: perspective(760px) rotateY(var(--gallery-turn)) scale(0.94);
   }
   80% {
-    transform: perspective(760px) rotateY(3deg);
+    transform: perspective(760px) rotateY(var(--gallery-rebound, 3deg));
   }
   to {
     transform: none;
@@ -402,9 +402,6 @@
 }
 
 /* Figma 732:2997, 733:3472, 63:6390 and 733:3677. */
-.replica-app[data-variant="product"] .replica-gallery[data-album-view] {
-}
-
 .replica-app[data-variant="product"]
   .replica-gallery[data-album-view]
   .gallery-header {
@@ -460,9 +457,9 @@
   display: grid;
   width: 100%;
   min-height: 100px;
-  gap: 4px;
-  place-content: center stretch;
-  padding: 10px 53px 10px clamp(18px, 8.2vw, 33px);
+  grid-template-rows: 37px 20px auto;
+  align-content: start;
+  padding: 10px 53px 9px clamp(16px, 7.96vw, 32px);
   text-align: start;
   background: #fffaf0;
   color: #835c3b;
@@ -489,7 +486,7 @@
 
 .album-overview-meter {
   display: block;
-  width: min(100%, 219px);
+  width: min(100%, 239px);
   height: 20px;
   border-radius: 99px;
   background: #e7e7e7;
@@ -498,20 +495,24 @@
 
 .album-overview-meter > span {
   display: block;
-  width: 100%;
+  width: calc(100% * var(--album-meter-value));
   height: 100%;
   border-radius: inherit;
   background: #f9a846;
-  transform: scaleX(var(--album-meter-value));
-  transform-origin: left;
 }
 
 .album-overview-meta {
   display: flex;
   gap: 0 12px;
   flex-wrap: wrap;
+  margin-block-start: 4px;
+  margin-inline-start: 3px;
   font-size: clamp(10px, 2.73vw, 10.97px);
   line-height: 1.4;
+}
+
+.album-overview-meta .pitsune-text-highlight {
+  color: #f9a846;
 }
 
 .replica-app[data-variant="product"]
@@ -614,7 +615,7 @@
   .replica-gallery[data-album-view]
   .replica-gallery-detail[open] {
   --gallery-detail-top: max(clamp(23px, 10dvh, 80px), env(safe-area-inset-top));
-  width: min(100% - 2 * var(--album-side), 346.5px);
+  width: var(--observation-card-width);
 }
 
 .replica-gallery[data-album-view] .replica-gallery-detail[data-album-entering],
@@ -646,8 +647,8 @@
   .replica-gallery[data-album-view]
   .replica-gallery-close
   .gallery-mark--close {
-  width: 45px;
-  height: 45px;
+  width: 30px;
+  height: 30px;
 }
 
 .replica-gallery[data-album-view] .gallery-card-save > svg {
@@ -666,6 +667,7 @@
 .replica-app[data-variant="product"]
   .replica-gallery[data-album-view]
   .replica-gallery-photo-card {
+  position: relative;
   width: 100%;
   min-height: 0;
   aspect-ratio: 346.5 / 498.5;
@@ -739,10 +741,7 @@
 
 @keyframes album-meter-grow {
   from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(var(--album-meter-value));
+    width: 0;
   }
 }
 

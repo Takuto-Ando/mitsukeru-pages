@@ -1,3 +1,4 @@
+import { afterUiFontReady } from "../typography";
 import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
 import { flushShareQueue, replicaShareDestination } from "../future/share";
@@ -37,6 +38,7 @@ import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
 import { ReplicaIntro } from "./ReplicaScreens";
 import {
+  discardReplicaPhoto,
   galleryPhotoLocation,
   identifyReplicaPhoto,
   imageDataURL,
@@ -62,6 +64,11 @@ import {
   type ObservationPreferences,
 } from "./preferences";
 
+const AlbumSavedToast = lazy(() =>
+  import("./AlbumSavedToast").then(({ AlbumSavedToast }) => ({
+    default: AlbumSavedToast,
+  })),
+);
 const ReplicaCamera = lazy(() =>
   import("./ReplicaCamera").then(({ ReplicaCamera }) => ({
     default: ReplicaCamera,
@@ -222,7 +229,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       void import("./ReplicaCamera").catch(() => {});
       void import("../components/ObservationPreferences").catch(() => {});
     };
-    const floor = window.setTimeout(() => {
+    const cancelWarmup = afterUiFontReady(() => {
       if (disposed) return;
       if (typeof window.requestIdleCallback === "function")
         idleId = window.requestIdleCallback(warm, { timeout: 1500 });
@@ -230,7 +237,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     }, 800);
     return () => {
       disposed = true;
-      window.clearTimeout(floor);
+      cancelWarmup();
       if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
     };
   }, []);
@@ -244,6 +251,9 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     groupIds: readonly string[] | null;
   }>();
   const [photoSaved, setPhotoSaved] = useState(false);
+  const [toastCaptureId, setToastCaptureId] = useState<string>();
+  const [retakingPhoto, setRetakingPhoto] = useState(false);
+  const retaking = useRef(false);
   const [galleryLoadAttempt, setGalleryLoadAttempt] = useState(0);
   const [galleryLoadFailed, setGalleryLoadFailed] = useState(false);
   const keepGalleryRecords = legacy || screen === "gallery";
@@ -267,6 +277,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const savedDrawing = useRef<Stroke[] | undefined>(undefined);
   const writingPhoto = useRef<Promise<void>>(Promise.resolve());
   const activeCapture = useRef<string | undefined>(undefined);
+  const storedPhoto = useRef<string | undefined>(undefined);
+  const confirmedPhoto = useRef<string | undefined>(undefined);
   const nextChallenge =
     useRef<ReturnType<typeof prepareNextChallenge>>(undefined);
   const confirmingChallenge = useRef<typeof nextChallenge.current>(undefined);
@@ -385,7 +397,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function renderGalleryRecord(entry: ReplicaRecord) {
     if (!mounted.current) return;
-    if (entry.photo && entry.id === activeCapture.current) setPhotoSaved(true);
+    if (entry.photo && entry.id === activeCapture.current) {
+      storedPhoto.current = entry.id;
+      setPhotoSaved(true);
+    }
     if (galleryOpen.current)
       setRecords((current) => [
         entry,
@@ -395,6 +410,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function resetCapture() {
     activeCapture.current = undefined;
+    storedPhoto.current = undefined;
+    confirmedPhoto.current = undefined;
     nextChallenge.current = undefined;
     confirmingChallenge.current = undefined;
     savedDrawing.current = undefined;
@@ -427,9 +444,26 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     restartCamera();
   }
 
-  function retakePhoto() {
-    restartCamera();
-    setFramedExample(!!record?.samplePhoto);
+  async function retakePhoto() {
+    if (retaking.current || !record || confirmedPhoto.current === record.id) return;
+    retaking.current = true;
+    setRetakingPhoto(true);
+    try {
+      if (!legacy && record.photo) {
+        await writingPhoto.current;
+        if (storedPhoto.current === record.id)
+          await discardReplicaPhoto(record.id);
+      }
+      if (!mounted.current || activeCapture.current !== record.id) return;
+      restartCamera();
+      setFramedExample(!!record.samplePhoto);
+    } catch {
+      if (mounted.current && activeCapture.current === record.id)
+        setError("写真を取り消せませんでした。もう一度試してね。");
+    } finally {
+      retaking.current = false;
+      if (mounted.current) setRetakingPhoto(false);
+    }
   }
 
   function persistCapturedPhoto(next: ReplicaRecord) {
@@ -556,17 +590,23 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
 
   async function confirmPhotoReview() {
+    if (!record || retaking.current || confirmedPhoto.current === record.id)
+      return;
     const pending = nextChallenge.current;
     if (pending) {
-      if (!record || confirmingChallenge.current === pending) return;
+      if (confirmingChallenge.current === pending) return;
       confirmingChallenge.current = pending;
       const next = await pending;
       if (
         !mounted.current ||
+        retaking.current ||
         activeCapture.current !== record.id ||
         nextChallenge.current !== pending
-      )
+      ) {
+        if (confirmingChallenge.current === pending)
+          confirmingChallenge.current = undefined;
         return;
+      }
       if (next) {
         updateCapturedAnimal(
           record,
@@ -578,6 +618,17 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
           },
           next.id === "giraffe" ? 2 : undefined,
         );
+      }
+    }
+    confirmedPhoto.current = record.id;
+    if (!legacy && record.photo) {
+      const captureId = record.id;
+      if (storedPhoto.current === captureId) setToastCaptureId(captureId);
+      else {
+        void writingPhoto.current.then(() => {
+          if (mounted.current && storedPhoto.current === captureId)
+            setToastCaptureId(captureId);
+        });
       }
     }
     recognitionInput.current = undefined;
@@ -838,7 +889,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                           : undefined
                       }
                       onSelect={selectCapturedAnimal}
-                      onRetake={retakePhoto}
+                      onRetake={() => void retakePhoto()}
+                      retaking={retakingPhoto}
                       onConfirm={() => void confirmPhotoReview()}
                     />
                   </div>
@@ -1005,6 +1057,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
             </div>
           </Suspense>
         </main>
+        {toastCaptureId && (
+          <Suspense fallback={null}>
+            <AlbumSavedToast key={toastCaptureId} />
+          </Suspense>
+        )}
         {!legacy && startPreferencesOpen && (
           <Suspense fallback={null}>
             <StartPreferencesDialog

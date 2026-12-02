@@ -145,11 +145,13 @@ function ModelDownloadContent({
 }) {
   return (
     <>
-      {!onRetry && (
-        <p className="tutorial-model-caption">
-          画像識別モデルをダウンロード中…
-        </p>
-      )}
+      <p className="tutorial-model-caption" role={onRetry && !deferred ? "alert" : undefined}>
+        {onRetry
+          ? deferred
+            ? "画像認識モデルは約87 MBです。Wi-Fiをおすすめします。"
+            : "通信を確認して、もう一度試してね。"
+          : "画像識別モデルをダウンロード中…"}
+      </p>
       <div
         className="tutorial-model-meter"
         role="progressbar"
@@ -173,11 +175,6 @@ function ModelDownloadContent({
       </div>
       {onRetry && (
         <div className="tutorial-model-retry">
-          {deferred ? (
-            <p>画像認識モデルは約87 MBです。Wi-Fiをおすすめします。</p>
-          ) : (
-            <p role="alert">通信を確認して、もう一度試してね。</p>
-          )}
           <button className="design3-pill" type="button" onClick={onRetry}>
             {deferred ? "ダウンロード" : "もう一度試す"}
           </button>

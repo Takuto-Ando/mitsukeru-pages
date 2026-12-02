@@ -52,3 +52,10 @@ test("読み込みやダウンロード、準備の「中」はちゅうと読�
     reading: "なか",
   });
 });
+
+test("トップの「動きだせ」では送り仮名に重ねず、動に「うご」と振る", () => {
+  expect(furiganaSegments("描きたせ、動きだせ！")).toContainEqual({
+    text: "動",
+    reading: "うご",
+  });
+});

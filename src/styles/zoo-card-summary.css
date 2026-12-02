@@ -15,3 +15,22 @@
   transform-origin: left center;
   white-space: nowrap;
 }
+
+/* Measured from the photo review card at the Figma reference width. */
+.replica-app[data-variant="product"]
+  :is(.design3-photo-card, .replica-gallery-photo-card, .sketch-result-card)
+  .observation-card-description {
+  position: absolute;
+  inset-block-start: 87.2%;
+  inset-inline: clamp(10px, 3.98vw, 16px);
+  margin: 0;
+  color: #835c3b;
+  font-size: clamp(10px, 3.49vw, 14.05px);
+}
+
+.replica-app[data-variant="product"]
+  .observation-card-description
+  .zoo-card-summary-line {
+  font-size: inherit;
+  line-height: 1.7;
+}

@@ -3,10 +3,10 @@ export function fitTextLine(text: HTMLElement, available: number) {
   text.style.transform = "";
   text.style.fontSize = "";
 
-  if (!available || text.getBoundingClientRect().width <= available) return;
+  if (!available || text.offsetWidth <= available) return;
 
   text.style.letterSpacing = "-0.045em";
-  const required = text.getBoundingClientRect().width;
+  const required = text.offsetWidth;
   if (required <= available) return;
 
   const scale = Math.max(0.82, available / required);

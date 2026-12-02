@@ -5,7 +5,7 @@ import {
   zooAnimalSummary,
 } from "../content/zooAnimalSummaries";
 import type { Stroke, StrokeStyle } from "../types";
-import { Furi } from "../furigana/Furigana";
+import { Furi, HighlightedFuri } from "../furigana/Furigana";
 import {
   Fragment,
   useEffect,
@@ -40,7 +40,7 @@ import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
 import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
 import { galleryPhotoLocation } from "./storage";
-import { albumAnimalId, albumTiles } from "./albumRecords";
+import { albumAnimalId, albumRecordName, albumTiles } from "./albumRecords";
 import {
   albumSilhouetteForAnimal,
   allAreaAnimalIds,
@@ -48,6 +48,7 @@ import {
   distinctAnimals,
   zooAreas,
 } from "../content/zooAreas";
+import { AlbumConfetti } from "./AlbumConfetti";
 import { downloadBlob } from "../notebook/download";
 import "../styles/design3-gallery.css";
 import "./replica-gallery.css";
@@ -73,6 +74,20 @@ export interface ReplicaRecord {
 type GalleryTab = "sketch" | "photo";
 const tabs = { sketch: "スケッチ", photo: "写真" } as const;
 const allLabel = "すべての動物";
+const seenAlbumCardsKey = "zooketch-album-seen-v1";
+
+function loadSeenAlbumCards(): Set<string> {
+  try {
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(seenAlbumCardsKey) ?? "[]",
+    );
+    if (Array.isArray(saved))
+      return new Set(saved.filter((item) => typeof item === "string"));
+  } catch {
+    // The session still tracks seen cards if storage is blocked.
+  }
+  return new Set();
+}
 
 function AlbumOverview({
   observed,
@@ -125,13 +140,13 @@ function AlbumOverview({
                 className="album-overview-meta"
                 id={`${descriptionId}-${id}`}
               >
-                <Furi text={`描いた数：${count}/${animalIds.length}`} />
-                <Furi
-                  text={
-                    remaining
-                      ? `コンプリートまで${remaining}種類！`
-                      : "コンプリート！"
-                  }
+                <HighlightedFuri
+                  text={`描いた数：${count}/${animalIds.length}`}
+                  highlights={[`${count}/${animalIds.length}`]}
+                />
+                <HighlightedFuri
+                  text={remaining ? `コンプリートまで${remaining}種類！` : "コンプリート！"}
+                  highlights={remaining ? [`${remaining}種類！`] : ["コンプリート！"]}
                 />
               </span>
               <ChevronRight aria-hidden="true" size={22} />
@@ -147,20 +162,19 @@ function AlbumSilhouette({ animalId }: { animalId: string }) {
   const [failed, setFailed] = useState(false);
   const name = adoptedAnimalById.get(animalId)?.name;
   const silhouette = albumSilhouetteForAnimal(animalId);
+  if (!silhouette || failed) return null;
   return (
     <div className="gallery-slot album-silhouette" data-animal-id={animalId}>
       <span className="sr-only">
         {name ? `${name}はまだありません` : "未獲得"}
       </span>
-      {silhouette && !failed && (
-        <img
-          src={assetPath(silhouette)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-        />
-      )}
+      <img
+        src={assetPath(silhouette)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
     </div>
   );
 }
@@ -241,7 +255,7 @@ async function prepareGalleryShare(
   const response = await fetch(src, { signal });
   if (!response.ok) throw Error("Unable to read gallery image");
   const image = await response.blob();
-  const name = entry.animalName ?? "動物";
+  const name = albumRecordName(entry) ?? "動物";
   if (tab === "photo" && !entry.samplePhoto) {
     const extension = image.type === "image/png" ? "png" : "jpg";
     return new File(
@@ -416,7 +430,7 @@ function SketchReplay({
     );
     return copied;
   }, [entry.strokes, entry.strokeStyles, task]);
-  const animal = entry.animalName ?? group?.name ?? "動物";
+  const animal = albumRecordName(entry) ?? group?.name ?? "動物";
   const footer = legacy ? (
     summary && (
       <div className="gallery-detail-fact">
@@ -546,7 +560,7 @@ function EntryCard({
           />
           <div className="replica-gallery-photo-metadata">
             <h2>
-              <Furi text={entry.animalName ?? "動物"} />
+              <Furi text={albumRecordName(entry) ?? "動物"} />
             </h2>
             <div>
               <p>
@@ -575,7 +589,7 @@ function EntryCard({
           </div>
           {summary && (
             <ZooCardSummary
-              className="replica-gallery-photo-fact"
+              className="replica-gallery-photo-fact observation-card-description"
               text={summary}
               fitLines={!legacy}
             />
@@ -610,6 +624,7 @@ export function ReplicaGallery({
   const overviewList = useRef<HTMLUListElement>(null);
   const overviewScroll = useRef(0);
   const [tab, setTab] = useState<GalleryTab>("sketch");
+  const [seenCards] = useState(loadSeenAlbumCards);
   const [detailTab, setDetailTab] = useState<GalleryTab>("sketch");
   const [areaId, setAreaId] = useState<string>();
   const [turn, setTurn] = useState<"grid" | "detail">();
@@ -670,29 +685,39 @@ export function ReplicaGallery({
 
   useEffect(() => {
     const list = panel.current;
-    if (
-      legacy ||
-      tab !== "photo" ||
-      !list ||
-      !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-    )
-      return;
-
+    if (legacy || !list) return;
     const observer = new IntersectionObserver(
       (items) => {
+        let newlySeen = false;
         for (const item of items) {
           if (item.intersectionRatio < 0.2) continue;
-          item.target.setAttribute("data-photo-sparkle", "true");
           observer.unobserve(item.target);
+          const recordId = (item.target as HTMLElement).dataset.recordId;
+          if (!recordId) continue;
+          const seenKey = `${tab}:${recordId}`;
+          if (seenCards.has(seenKey)) continue;
+          seenCards.add(seenKey);
+          newlySeen = true;
+          item.target.setAttribute("data-photo-sparkle", "true");
+        }
+        if (newlySeen) {
+          try {
+            const allSeen = new Set([...loadSeenAlbumCards(), ...seenCards]);
+            localStorage.setItem(seenAlbumCardsKey, JSON.stringify([...allSeen]));
+          } catch {
+            // Preserve same-session behavior with unavailable localStorage.
+          }
         }
       },
       { root: list, threshold: 0.2 },
     );
-    list
-      .querySelectorAll(".collection-card:not([data-photo-sparkle])")
-      .forEach((card) => observer.observe(card));
+    list.querySelectorAll(".collection-card").forEach((card) => {
+      const recordId = (card as HTMLElement).dataset.recordId;
+      if (recordId && !seenCards.has(`${tab}:${recordId}`))
+        observer.observe(card);
+    });
     return () => observer.disconnect();
-  }, [areaId, legacy, records, tab]);
+  }, [areaId, legacy, records, seenCards, tab]);
 
   useLayoutEffect(() => {
     if (!changingArea.current) return;
@@ -732,18 +757,20 @@ export function ReplicaGallery({
             origin.top +
             origin.height / 2 -
             (arriving.top + arriving.height / 2);
-          const scaleX = origin.width / arriving.width;
-          const scaleY = origin.height / arriving.height;
+          const scale = Math.min(
+            origin.width / arriving.width,
+            origin.height / arriving.height,
+          );
           modal.setAttribute("data-album-entering", "");
           const animation = card.animate(
             [
               {
                 opacity: 0.8,
-                transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+                transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
               },
               { opacity: 1, transform: "none" },
             ],
-            { duration: 385, easing: "cubic-bezier(0.19, 0.78, 0.31, 1)" },
+            { duration: 310, easing: "cubic-bezier(0.22, 0.75, 0.32, 1)" },
           );
           incomingCard.current = animation;
           void animation.finished
@@ -905,7 +932,7 @@ export function ReplicaGallery({
             setDetailTab(tab);
             setSelected(entry.id);
           }}
-          aria-label={`${entry.animalName ?? "動物"}の${tabs[tab]}を見る`}
+          aria-label={`${albumRecordName(entry) ?? "動物"}の${tabs[tab]}を見る`}
         >
           {tab === "sketch" ? (
             <Sketch entry={entry} paperFilterId={paperFilterId} />
@@ -947,6 +974,9 @@ export function ReplicaGallery({
       }
       aria-labelledby={id}
     >
+      {areaId !== undefined && areaCount === animalIds.length && (
+        <AlbumConfetti key={`confetti-${areaId}`} />
+      )}
       {paperFilterId && <SketchPaperFilter id={paperFilterId} />}
       <header className="gallery-header">
         <button
@@ -1109,7 +1139,7 @@ export function ReplicaGallery({
           data-figma-node={
             legacy ? undefined : detailTab === "photo" ? "695-2285" : "75-13756"
           }
-          aria-label={`${activeEntry.animalName ?? "動物"}の${tabs[detailTab]}`}
+          aria-label={`${albumRecordName(activeEntry) ?? "動物"}の${tabs[detailTab]}`}
           onCancel={(event) => {
             event.preventDefault();
             closeDetail();
@@ -1165,6 +1195,7 @@ export function ReplicaGallery({
             </div>
           )}
           <EntryCard
+            key={detailTab}
             entry={activeEntry}
             tab={detailTab}
             legacy={legacy}

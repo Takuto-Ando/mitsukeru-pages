@@ -68,7 +68,7 @@ for (const [elapsed, message] of [
   [26_000, "よく観察できたね！"],
 ] as const) {
   test(`見本の自動判定がない課題の声かけ「${message}」`, async ({ page }) => {
-    await openDrawing(page, "タテガミヤマアラシ");
+    await openDrawing(page, "ホロホロチョウ");
     const canvas = page.getByTestId("canvas");
     for (const x of [20, 35, 50]) await canvas.click({ position: { x, y: 20 } });
     await page.evaluate((offset) => {
@@ -114,11 +114,11 @@ test("ふりがなを切り替えても描画カードとボタンの位置・�
   }
 });
 
-test("キリンとヤギでペン色が変わり、太さ変更中だけ画面中央に見本を表示する", async ({
+test("キリンとホオアカトキでペン色が変わり、太さ変更中だけ画面中央に見本を表示する", async ({
   page,
 }) => {
   const tip = () => button(page, "ペン").locator("svg path").first();
-  await openDrawing(page, "ヤギ・ヒツジ");
+  await openDrawing(page, "ホオアカトキ");
   const speech = page.locator(".mission-pitsune-row .bubble-line-text");
   await expect(speech).toBeVisible();
   await button(page, "ヒントを見る").click();
@@ -127,13 +127,15 @@ test("キリンとヤギでペン色が変わり、太さ変更中だけ画面�
   expect(
     await speech.evaluate((text) => getComputedStyle(text).fontSize),
   ).not.toBe("0px");
-  await expect(tip()).toHaveAttribute("fill", penColorsFor("goat")[0]);
+  await expect(tip()).toHaveAttribute("fill", penColorsFor("kyoto-g-eremita", "kyoto-g-eremita")[0]);
   await openDrawing(page, "キリン");
   await expect(tip()).toHaveAttribute("fill", "#6b5c7a");
-  expect(penColorsFor("goat")[0]).not.toBe("#6b5c7a");
+  expect(penColorsFor("kyoto-g-eremita", "kyoto-g-eremita")[0]).not.toBe("#6b5c7a");
 
   const slider = page.getByRole("slider", { name: "ペンの太さ", exact: true });
-  await expect(slider).toHaveAttribute("aria-valuetext", "8");
+  await expect(slider).toHaveAttribute("aria-valuetext", "17");
+  await expect(button(page, "ペン")).toHaveCSS("background-color", "rgb(240, 240, 240)");
+  await expect(button(page, "消しゴム")).toHaveCSS("background-color", "rgb(240, 240, 240)");
   const preview = page.locator(".brush-width-preview");
   const track = (await slider.boundingBox())!;
   await expect(preview).toBeHidden();

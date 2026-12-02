@@ -1,6 +1,11 @@
 .figma-shell.replica-app {
   --d3-cream: #fffaf0;
   --album-side: clamp(16px, 6.47vw, 26px);
+  --observation-card-gutter: clamp(17px, 6.96vw, 28px);
+  --observation-card-width: min(
+    calc(100vw - 2 * var(--observation-card-gutter)),
+    346px
+  );
   max-width: 402px;
   margin-inline: auto;
 }
@@ -398,4 +403,46 @@
 
 .replica-app[data-variant="product"] .design3-photo-review .pitsune-cta-icon {
   translate: -2px -1px;
+}
+
+/* Match browser overscroll and the outer gutters to each screen's edges. */
+:root:has(.replica-app[data-variant="product"]),
+body:has(.replica-app[data-variant="product"]) {
+  background-color: #fffaf0;
+}
+
+:root:has(.replica-app[data-variant="product"] .design3-intro),
+body:has(.replica-app[data-variant="product"] .design3-intro) {
+  --entry-meadow: calc(500px + 0.43 * clamp(-175px, 100dvh - 730px, 144px));
+  background: linear-gradient(
+    #fffaf0 0 var(--entry-meadow),
+    #dfe6c3 var(--entry-meadow)
+  ) fixed;
+}
+
+.replica-app[data-variant="product"] .design3-intro {
+  min-height: max(100dvh, 100svh);
+}
+
+:root:has(.replica-app[data-variant="product"] [data-album-view="overview"]),
+body:has(.replica-app[data-variant="product"] [data-album-view="overview"]) {
+  background: #f9a846;
+}
+
+:root:has(.replica-app[data-variant="product"] [data-album-view="collection"]),
+body:has(.replica-app[data-variant="product"] [data-album-view="collection"]) {
+  background: linear-gradient(
+    #f9a846 0 calc(76px + env(safe-area-inset-top)),
+    #fffaf0 calc(76px + env(safe-area-inset-top))
+  ) fixed;
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"]),
+body:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+  background: #f9a846;
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="result"]),
+body:has(.replica-app[data-variant="product"][data-screen="result"]) {
+  background: #fff9ef;
 }

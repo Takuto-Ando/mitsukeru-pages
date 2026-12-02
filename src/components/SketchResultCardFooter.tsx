@@ -28,8 +28,7 @@ export function SketchResultCardFooter({
     const text = titleRef.current;
     if (!heading || !text) return;
 
-    const fitTitle = () =>
-      fitTextLine(text, heading.getBoundingClientRect().width);
+    const fitTitle = () => fitTextLine(text, heading.clientWidth);
 
     fitTitle();
     let frame = 0;
@@ -38,9 +37,10 @@ export function SketchResultCardFooter({
       frame = requestAnimationFrame(fitTitle);
     });
     observer.observe(heading);
-    observer.observe(text);
+    document.fonts.addEventListener("loadingdone", fitTitle);
     return () => {
       observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fitTitle);
       cancelAnimationFrame(frame);
     };
   }, [headingText]);
@@ -58,7 +58,11 @@ export function SketchResultCardFooter({
         />
       </div>
       {summary && (
-        <ZooCardSummary className="sketch-result-card-copy" text={summary} />
+        <ZooCardSummary
+          className="sketch-result-card-copy observation-card-description"
+          text={summary}
+          fitLines
+        />
       )}
     </div>
   );

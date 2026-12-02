@@ -163,9 +163,16 @@ test("モデルのダウンロードに失敗したら同じ画面から再試�
   });
   await openTutorialLoader(page);
   await expect(page.locator(".tutorial-model-download")).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveText(
-    "通信を確認して、もう一度試してね。",
-  );
+  const loading = page.getByRole("dialog", { name: "Now Loading…" });
+  const retryMessage = loading.getByRole("alert");
+  await expect(retryMessage).toHaveText("通信を確認して、もう一度試してね。");
+  const [heading, caption, meter] = await Promise.all([
+    loading.getByRole("heading").boundingBox(),
+    retryMessage.boundingBox(),
+    loading.getByRole("progressbar").boundingBox(),
+  ]);
+  expect(caption!.y).toBeGreaterThan(heading!.y + heading!.height);
+  expect(caption!.y + caption!.height).toBeLessThan(meter!.y);
   await expect(page.locator(".replica-camera")).toHaveCount(0);
   downloadAvailable = true;
   await page.getByRole("button", { name: "もう一度試す" }).click();

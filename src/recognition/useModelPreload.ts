@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { afterUiFontReady } from "../typography";
 import { prepareLiveDetector } from "./liveDetector";
 import { downloadLiveModel } from "./liveModel";
 import {
@@ -21,7 +22,7 @@ export function useModelPreload({
     let startedPhoto = false;
 
     function prepare() {
-      if (document.hidden) return;
+      if (document.hidden || document.documentElement.dataset.uiFont === "loading") return;
       if (navigator.onLine) {
         // B3: start the detector warm-up together with the model
         // download, not after it. The live worker now waits for the
@@ -80,12 +81,12 @@ export function useModelPreload({
         }
       })();
     }
-    const initial = window.setTimeout(prepare, 350);
+    const cancelInitial = afterUiFontReady(prepare, 350);
     window.addEventListener("online", prepare);
     document.addEventListener("visibilitychange", prepare);
     return () => {
       disposed = true;
-      window.clearTimeout(initial);
+      cancelInitial();
       window.removeEventListener("online", prepare);
       document.removeEventListener("visibilitychange", prepare);
     };

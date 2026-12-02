@@ -21,7 +21,7 @@ async function startGoat(page: Page) {
   await page.getByRole("button", { name: "写真なしで始める" }).click();
   await expect(page.locator(".dopa-snapshot")).toHaveCount(0);
   await page.getByRole("button", { name: "修正", exact: true }).click();
-  await page.getByRole("button", { name: "ヤギ・ヒツジ", exact: true }).click();
+  await page.getByRole("button", { name: "ヤギ", exact: true }).click();
   await page
     .getByRole("button", { name: "ピツネに見せる", exact: true })
     .click();

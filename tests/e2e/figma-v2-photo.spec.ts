@@ -1,4 +1,4 @@
-import { adoptedAnimals } from "../../src/content/adoptedAnimals";
+import type { Locator } from "@playwright/test";
 import { taskById } from "../../src/content/tasks";
 import { designCardViewport } from "../../src/drawing/viewport";
 import {
@@ -121,6 +121,15 @@ test("撮り直した動物にはクリアの次の難易度を出し、写真�
   await expect(page.getByRole("img", { name: "難易度 3 / 3" })).toBeVisible();
 });
 
+async function descriptionOffset(card: Locator) {
+  return card.evaluate((element) => {
+    const cardBox = element.getBoundingClientRect();
+    const copyBox = element.querySelector(".observation-card-description")!
+      .getBoundingClientRect();
+    return [copyBox.left - cardBox.left, copyBox.top - cardBox.top];
+  });
+}
+
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
@@ -178,16 +187,8 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
   await page.goto("./");
   await button(page, "つづきから").click();
   await button(page, "シャッター").click();
-  const toast = page.locator(".replica-album-toast");
-  await expect(toast).toHaveText("写真をアルバムに保存したよ！");
+  await expect(page.locator(".replica-album-toast")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  const savedText = toast.locator("span").first();
-  await expect(savedText).toHaveCSS("white-space", "nowrap");
-  const headingBox = (await toast.boundingBox())!;
-  const savedTextBox = (await savedText.boundingBox())!;
-  expect(savedTextBox.x + savedTextBox.width).toBeLessThanOrEqual(
-    headingBox.x + headingBox.width + 1,
-  );
 
   const metadata = page.locator(".design3-photo-date");
   const calendar = metadata.locator("img").first();
@@ -196,7 +197,7 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
   await expect(date).toBeVisible();
   await expect(metadata).toHaveCSS("row-gap", "2px");
 
-  await chooseAnimal(page, "カバ");
+  await chooseAnimal(page, "キリン");
   const progress = page.getByRole("progressbar");
   await expect(progress).toHaveAttribute("aria-valuemax", "8");
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
@@ -205,8 +206,8 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
   ).toBeVisible();
   const fact = page.locator(".design3-photo-fact .zoo-card-summary-line");
   await expect(fact).toHaveText([
-    "昼は水の中や水辺でゆっくり休みます。",
-    "夜になると、陸に上がって草を食べます。",
+    "動物の中でいちばん背が高いです。",
+    "長い首で、てきが近づくのを見つけます。",
   ]);
   const before = await Promise.all([
     calendar.boundingBox(),
@@ -235,7 +236,7 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
     animals.getByRole("button", { name: "フラミンゴ", exact: true }),
   ).toHaveCount(1);
   await expect(
-    animals.getByRole("button", { name: "ヤギ・ヒツジ", exact: true }),
+    animals.getByRole("button", { name: "ヤギ", exact: true }),
   ).toHaveCount(1);
   await search.fill("シマウマ");
   await expect(animals.getByRole("button")).toHaveCount(0);
@@ -247,13 +248,16 @@ test("写真確認の日付とカレンダーは長い動物名でも同じ位�
     "font-weight",
     process.env.VITE_ADOBE_FONTS_KIT_ID ? "600" : "700",
   );
-  await button(page, "シロテテナガザル").click();
+  await expect(button(page, "シロテテナガザル")).toBeDisabled();
+  await expect(button(page, "シロテテナガザル")).toHaveCSS("opacity", "0.5");
+  await search.fill("ほろほろ");
+  await button(page, "ホロホロチョウ").click();
   await expect(picker).toHaveCount(0);
   await expect(button(page, "修正")).toBeFocused();
-  await expect(name).toHaveText("シロテテナガザル");
-  await expect(progress).toHaveAttribute("aria-valuemax", "6");
+  await expect(name).toHaveText("ホロホロチョウ");
+  await expect(progress).toHaveAttribute("aria-valuemax", "8");
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
-  await expect(metadata).toContainText("サルワールド");
+  await expect(metadata).toContainText("アフリカの草原");
   const after = await Promise.all([calendar.boundingBox(), date.boundingBox()]);
   const positions = (boxes: typeof before) =>
     boxes.map((box) => box && { x: box.x, y: box.y });
@@ -400,11 +404,11 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   expect(storedRatio).toBe(4 / 5);
 
   await chooseAnimal(page, "キリン");
-  await chooseAnimal(page, "カバ");
+  await chooseAnimal(page, "フラミンゴ");
   await expect
     .poll(() => savedObservations(page))
     .toMatchObject([
-      { groupId: "hippo", taskId: "hippo", photoLocation: "京都市動物園" },
+      { groupId: "kyoto-p-chilensis", taskId: "kyoto-p-chilensis", photoLocation: "京都市動物園" },
     ]);
   expect((await savedObservations(page))[0].sketch).toBeUndefined();
 
@@ -414,7 +418,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await page.getByRole("button", { name: /すべての動物/ }).click();
   const photos = page.getByRole("tab", { name: "写真", exact: true });
   await photos.click();
-  await expect(button(page, "カバの写真を見る")).toBeVisible();
+  await expect(button(page, "フラミンゴの写真を見る")).toBeVisible();
 
   await button(page, "写真を撮る").click();
   await button(page, "シャッター").click();
@@ -423,6 +427,12 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
     .locator(".design3-photo-fact .zoo-card-summary-line-text")
     .allTextContents();
   expect(photoNotes).toHaveLength(2);
+  const reviewCopy = await descriptionOffset(photoCard);
+  const expectMatchingCopy = async (card: Locator) => {
+    const copy = await descriptionOffset(card);
+    for (const [index, position] of copy.entries())
+      expect(Math.abs(position - reviewCopy[index])).toBeLessThan(2);
+  };
   await button(page, "描いてもらう").click();
   const preparation = page.locator("[data-screen=easel]");
   await expect(preparation).toHaveAttribute("data-figma-node", "43-1903");
@@ -443,6 +453,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await button(page, "できた！").click();
   const result = page.locator("[data-screen=result]");
   await expect(result.getByTestId("user-lines")).toBeVisible();
+  await expectMatchingCopy(result.locator(".sketch-result-card"));
   await expect(result.getByRole("group", { name: "比較の表示" })).toHaveCount(
     0,
   );
@@ -528,6 +539,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await giraffeSketch.click();
   const sketchDetail = page.getByRole("dialog", { name: "キリンのスケッチ" });
   await expect(sketchDetail.locator(".gallery-detail-scroll")).toBeFocused();
+  await expectMatchingCopy(sketchDetail.locator(".sketch-result-card"));
   const closeSketch = sketchDetail.getByRole("button", { name: "一覧に戻る" });
   await expect(closeSketch).toHaveCSS("outline-style", "none");
   await closeSketch.focus();
@@ -541,7 +553,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
     page.locator(".collection-grid [data-animal-id=goat]"),
   ).toHaveClass(/album-silhouette/);
   expect(await slotIds()).toContain(completed.id);
-  await expect(button(page, "カバの写真を見る")).toBeVisible();
+  await expect(button(page, "フラミンゴの写真を見る")).toBeVisible();
   await button(page, "キリンの写真を見る").click();
   const detail = page.getByRole("dialog", {
     name: "キリンの写真",
@@ -552,6 +564,7 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   await expect(detailImage).toHaveCSS("aspect-ratio", "308 / 348");
   await expect(detail.getByRole("heading", { name: "キリン" })).toBeVisible();
   await expect(detail.locator("time")).toHaveAttribute("datetime", /^\d{4}-/);
+  await expectMatchingCopy(detail.locator(".replica-gallery-photo-card"));
   await expect(
     detail.getByText("アフリカの草原", { exact: true }),
   ).toBeVisible();
@@ -592,9 +605,7 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
   await expect(button(page, "撮りなおす")).toBeEnabled();
   await expect(button(page, "修正")).toBeEnabled();
   await expect(button(page, "描いてもらう")).toBeDisabled();
-  await expect(page.locator(".replica-album-toast")).toHaveText(
-    "写真をアルバムに保存したよ！",
-  );
+  await expect(page.locator(".replica-album-toast")).toHaveCount(0);
   const meter = page.getByRole("progressbar");
   await expect(meter).not.toHaveAttribute("aria-valuenow", /\d/);
   await expect(page.locator(".replica-area-progress-count")).toHaveText("？/？");
@@ -644,9 +655,16 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
     ]);
   await expect(page.locator("[data-screen=review]")).toBeVisible();
   await expect(button(page, "描いてもらう")).toBeEnabled();
+  await button(page, "描いてもらう").click();
+  const toast = page.getByRole("status").filter({ hasText: "写真をアルバムに保存したよ！" });
+  await expect(toast).toBeVisible();
+  await button(page, "描いてみる！").click();
+  await expect(page.locator("[data-screen=challenge]")).toBeVisible();
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveCount(0);
 });
 
-test("撮影後の写真カードは全30組の説明を小型画面でも二行に収める", async ({
+test("撮影後の写真カードは修正できる4種の説明を小型画面でも二行に収める", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -656,7 +674,7 @@ test("撮影後の写真カードは全30組の説明を小型画面でも二行
   await button(page, "つづきから").click();
   await button(page, "シャッター").click();
   const facts = page.locator(".design3-photo-fact .zoo-card-summary-line-text");
-  for (const { name } of adoptedAnimals) {
+  for (const name of ["キリン", "フラミンゴ", "ホオアカトキ", "ホロホロチョウ"]) {
     await chooseAnimal(page, name);
     await expect(facts, name).toHaveCount(2);
     await expect(facts.nth(0), name).toHaveText(/(?:です|ます)。$/);

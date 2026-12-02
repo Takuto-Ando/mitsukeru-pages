@@ -91,7 +91,7 @@ const descriptions: Record<string, readonly [string, string]> = {
   ],
   goat: [
     "ヤギは山でくらすのに向いています。",
-    "ヒツジは毛が自然に生えかわらず、年に1回毛をかります。",
+    "横長のひとみで、まわりを見わたせます。",
   ],
   "kyoto-g-senegalensis": [
     "大きな目を持ち、夜に活動する小さなサルです。",

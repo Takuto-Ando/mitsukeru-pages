@@ -1,0 +1,51 @@
+.replica-album-toast {
+  position: fixed;
+  z-index: 10;
+  inset-block-start: calc(max(clamp(16px, 6.22vw, 25px), env(safe-area-inset-top)) + 6px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 3vw, 12px);
+  box-sizing: border-box;
+  width: min(calc(100% - 36px), 353px);
+  min-height: 56px;
+  padding: 8px clamp(12px, 6.46vw, 26px);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--d3-brown);
+  box-shadow: 4px 4px 6px #00000026;
+  font-size: clamp(13px, 4.56vw, 18.35px);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.replica-album-toast > img {
+  flex: none;
+  width: clamp(27px, 9vw, 36.3px);
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replica-album-toast {
+    animation: replica-album-toast 2600ms both;
+  }
+}
+
+@keyframes replica-album-toast {
+  0% {
+    transform: translateY(-130px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.18, 0.75, 0.3, 1);
+  }
+  13%, 84% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(-130px);
+    opacity: 0;
+  }
+}

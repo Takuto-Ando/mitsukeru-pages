@@ -9,6 +9,22 @@ type AdobeFonts = {
   }): void;
 };
 
+const uiFontReady = "zooketch:ui-font-ready";
+
+export function afterUiFontReady(callback: () => void, delay: number) {
+  let timer: number | undefined;
+  const schedule = () => {
+    timer = window.setTimeout(callback, delay);
+  };
+  if (document.documentElement.dataset.uiFont === "loading")
+    window.addEventListener(uiFontReady, schedule, { once: true });
+  else schedule();
+  return () => {
+    window.removeEventListener(uiFontReady, schedule);
+    window.clearTimeout(timer);
+  };
+}
+
 export function loadLicensedTypography(projectId: string | undefined) {
   const kitId = projectId?.trim();
   const root = document.documentElement;
@@ -21,6 +37,7 @@ export function loadLicensedTypography(projectId: string | undefined) {
     if (root.dataset.uiFont !== "loading") return;
     window.clearTimeout(deadline);
     root.dataset.uiFont = state;
+    window.dispatchEvent(new Event(uiFontReady));
   }
 
   root.dataset.uiFont = "loading";

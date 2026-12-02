@@ -65,7 +65,7 @@ async function beginChallenge(page: Page) {
     .click();
   await page.getByRole("button", { name: "描きはじめる", exact: true }).click();
 }
-async function pickAnimal(page: Page, name = "ヤギ・ヒツジ") {
+async function pickAnimal(page: Page, name = "ヤギ") {
   const picker = await openAnimalPicker(page);
   await picker.getByRole("button", { name, exact: true }).click();
   await beginChallenge(page);
@@ -726,7 +726,7 @@ test("モデル事前準備・撮影から自動で描画へ（推論Workerは�
   ).toBeDisabled();
   await page.getByRole("button", { name: "シャッター", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "ヤギ・ヒツジ", exact: true }),
+    page.getByRole("heading", { name: "ヤギ", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".photo-recognition-guide")).toBeVisible();
   await expect(page.locator(".photo-sparkle")).toHaveText("きらりん！");
@@ -1217,7 +1217,7 @@ test("公開ビルドを準備後、オフライン再読込・描画・ノー�
   await finishTutorial(page);
   await openGalleryFromHome(page, 1);
   await page
-    .getByRole("button", { name: "ヤギ・ヒツジの絵を見返す", exact: true })
+    .getByRole("button", { name: "ヤギの絵を見返す", exact: true })
     .click();
   await page.getByRole("button", { name: "左右で比べる", exact: true }).click();
   await expect(
@@ -1282,7 +1282,7 @@ test("ノートをバックアップし、削除後に復元・重複回避・�
   const backup = JSON.parse(data.toString());
   expect(backup.observations).toHaveLength(1);
   expect(backup.observations[0].ownPng).toMatch(/^data:image\/png/);
-  await page.getByRole("button", { name: "ヤギ・ヒツジの絵を見返す" }).click();
+  await page.getByRole("button", { name: "ヤギの絵を見返す" }).click();
   await page.getByRole("button", { name: "削除", exact: true }).click();
   await page.getByRole("button", { name: "削除する", exact: true }).click();
   await expect(
@@ -1368,7 +1368,7 @@ test("ノートをバックアップし、削除後に復元・重複回避・�
   await page.reload();
   await openGalleryFromHome(page, 1);
   await page
-    .getByRole("button", { name: "ヤギ・ヒツジの絵を見返す", exact: true })
+    .getByRole("button", { name: "ヤギの絵を見返す", exact: true })
     .click();
   await page.getByRole("button", { name: "左右で比べる", exact: true }).click();
   await expect(
@@ -1884,7 +1884,7 @@ test("撮影後はカメラを停止し、識別保留時の写真確認・撮�
   await page.getByRole("button", { name: "修正", exact: true }).click();
   await page
     .getByRole("list", { name: "動物の一覧" })
-    .getByRole("button", { name: "ヤギ・ヒツジ", exact: true })
+    .getByRole("button", { name: "ヤギ", exact: true })
     .click();
   await beginChallenge(page);
   await expect(page.getByTestId("canvas")).toBeVisible();

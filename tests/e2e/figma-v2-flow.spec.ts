@@ -182,14 +182,14 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     page.getByRole("link", { name: /ドパガキ版|機能拡張版/ }),
   ).toHaveCount(0);
   const taglineRuby = page.locator(
-    ".design3-title-tagline ruby[data-reading=うごき]",
+    ".design3-title-tagline ruby[data-reading=うご]",
   );
   await expect(taglineRuby).toBeVisible();
   expect(
     await taglineRuby.evaluate(
       (ruby) => getComputedStyle(ruby, "::after").content,
     ),
-  ).toBe('"うごき"');
+  ).toBe('"うご"');
   if (process.env.VITE_ADOBE_FONTS_KIT_ID) {
     expect(
       await taglineRuby.evaluate(
@@ -310,7 +310,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
   await expect(
     page.getByRole("slider", { name: "ペンの太さ" }),
-  ).toHaveAttribute("aria-valuetext", "8");
+  ).toHaveAttribute("aria-valuetext", "17");
   await drawGiraffeTongue(page);
   const sending = page.waitForRequest((request) => request.url() === endpoint);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -347,6 +347,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     "コンプリートを目指して出発しよう！",
   ]);
   const finish = node("43-1269");
+  await expect(button("ありがとう！").locator(".card-lettering-text")).toHaveCSS(
+    "color",
+    "rgb(255, 250, 240)",
+  );
   await expect(finish.locator(".pitsune-text-highlight")).toHaveText("アルバム");
   await expect(finish.locator(".pitsune-text-highlight")).toHaveCSS(
     "color",
@@ -431,7 +435,7 @@ test("フローBは写真確認から通常の難易度選択と描画を通っ�
   const slider = page.getByRole("slider", { name: "ペンの太さ" });
   await slider.press("ArrowRight");
   const preview = page.locator(".brush-width-preview");
-  await expect(slider).toHaveAttribute("aria-valuetext", "12");
+  await expect(slider).toHaveAttribute("aria-valuetext", "22");
   await expect(preview).toBeVisible();
   const previewBox = (await preview.boundingBox())!;
   const viewport = page.viewportSize()!;
@@ -478,7 +482,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   await page.getByRole("button", { name: "つづきから", exact: true }).click();
   const profile = page.getByRole("button", { name: "せってい", exact: true });
   await profile.click();
-  const settings = page.getByRole("dialog", { name: "設定" });
+  const settings = page.getByRole("dialog", { name: "せってい" });
   const settingsAction = settings.getByRole("button", { name: "体験に戻る" });
   await expectLicensedTypeface(page, ".settings-dialog h2");
   const layoutBefore = await settingsAction.boundingBox();

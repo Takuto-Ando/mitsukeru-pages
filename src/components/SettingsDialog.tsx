@@ -62,12 +62,13 @@ export function SettingsDialog({
     <dialog
       ref={dialog}
       className="settings-dialog"
+      data-product={product || undefined}
       aria-labelledby="settings-title"
       onCancel={onClose}
       onClose={onClose}
     >
       <div className="settings-heading">
-        <h2 id="settings-title">設定</h2>
+        <h2 id="settings-title">{product ? "せってい" : "設定"}</h2>
         <button type="button" onClick={onClose} aria-label="設定を閉じる">
           <X aria-hidden="true" size={22} />
         </button>

@@ -310,7 +310,19 @@ function IbisDig({
   drawingHeight: number;
 }) {
   const tip = ibisBeakTip(strokes, drawingHeight);
+  const soilTop = 440;
+  const holeDepth = Math.max(33, tip.y - soilTop);
+  const holeOpening = tip.x + holeDepth * 0.83;
+  const soilHole = [
+    `M${holeOpening - 27} ${soilTop}`,
+    `L${tip.x - 19} ${soilTop + holeDepth - 10}`,
+    `Q${tip.x - 29} ${soilTop + holeDepth + 6} ${tip.x - 13} ${soilTop + holeDepth + 15}`,
+    `Q${tip.x + 5} ${soilTop + holeDepth + 24} ${tip.x + 19} ${soilTop + holeDepth + 5}`,
+    `L${holeOpening + 27} ${soilTop}Z`,
+  ].join(" ");
   const style = {
+    "--ibis-emerge-x": `${tip.x}px`,
+    "--ibis-emerge-y": `${soilTop + holeDepth + 12}px`,
     "--ibis-catch-x": `${tip.x}px`,
     "--ibis-catch-y": `${tip.y}px`,
     "--ibis-swallow-x": `${ibisBeakResultRoot.x - tip.x}px`,
@@ -325,7 +337,8 @@ function IbisDig({
       height="100%"
       style={style}
     >
-      <OriginalLayer name="ibis-soil" frame={ibisArtwork} />
+      <path d="M47 440H355V536H47Z" fill="#AD8253" />
+      <path d={soilHole} fill="#835C3B" data-testid="ibis-soil-hole" />
       <path
         className="ibis-closed-soil"
         d="M47 440H355V536H47Z"
@@ -339,7 +352,9 @@ function IbisDig({
           <g transform={`translate(${-ibisPivot.x} ${-ibisPivot.y})`}>
             <g transform={`translate(${tip.x} ${tip.y})`}>
               <g className="ibis-worm-caught" data-testid="ibis-worm-caught">
-                <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+                <g transform="scale(0.36)">
+                  <OriginalLayer name="ibis-worm" frame={ibisWorm} />
+                </g>
               </g>
             </g>
             <g

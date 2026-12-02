@@ -97,7 +97,6 @@ export const FURIGANA_READINGS: Record<string, string> = {
   鼻先: "はなさき",
   皮膚: "ひふ",
   働き: "はたらき",
-  動き: "うごき",
   面白: "おもしろ",
   対象: "たいしょう",
   部分: "ぶぶん",
