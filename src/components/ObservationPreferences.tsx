@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { FuriganaProvider } from "../furigana/Furigana";
+import { useUiLanguage } from "../i18n/UiLanguage";
 import {
   maximumAge,
   preferencesForAge,
@@ -29,6 +30,7 @@ export function ObservationPreferenceControls({
   const agesId = useId();
   const ageTrigger = useRef<HTMLButtonElement>(null);
   const selectedAge = useRef<HTMLButtonElement>(null);
+  const { language } = useUiLanguage();
   const [showAges, setShowAges] = useState(false);
   const difficulty = preferences.difficulty ?? 1;
   const difficultyLabel = difficultyLabels[difficulty];
@@ -80,25 +82,27 @@ export function ObservationPreferenceControls({
                 ageTrigger.current?.focus({ preventScroll: true });
               }}
             >
-              {age}歳
+              {`${age}歳`}
             </button>
           ))}
         </div>
       )}
-      <div className="observation-preference-row">
-        <span>ふりがな</span>
-        <button
-          type="button"
-          aria-label={`ふりがな ${preferences.furigana ? "ON" : "OFF"}`}
-          aria-pressed={preferences.furigana}
-          onClick={() =>
-            onChange({ ...preferences, furigana: !preferences.furigana })
-          }
-        >
-          {!startDesign && "ふりがな "}
-          {preferences.furigana ? "ON" : "OFF"}
-        </button>
-      </div>
+      {language === "ja" && (
+        <div className="observation-preference-row">
+          <span>ふりがな</span>
+          <button
+            type="button"
+            aria-label={`ふりがな ${preferences.furigana ? "ON" : "OFF"}`}
+            aria-pressed={preferences.furigana}
+            onClick={() =>
+              onChange({ ...preferences, furigana: !preferences.furigana })
+            }
+          >
+            {!startDesign && "ふりがな "}
+            {preferences.furigana ? "ON" : "OFF"}
+          </button>
+        </div>
+      )}
       <div className="observation-preference-row">
         <span>難易度</span>
         <button

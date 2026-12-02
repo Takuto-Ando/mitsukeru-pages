@@ -73,14 +73,14 @@
 
 /* Keep the first paint stable while Adobe builds the Japanese subset. The
    app remains in the document for subsetting, including its ruby text. */
-:root[data-ui-font="loading"] #root > .replica-app[data-variant="product"] {
+:root[lang="ja"][data-ui-font="loading"] #root > .replica-app[data-variant="product"] {
   visibility: hidden;
 }
 
-:root[data-ui-font="loading"]
+:root[lang="ja"][data-ui-font="loading"]
   .replica-app[data-variant="product"]
   .design3-title
-  :is(.design3-title-tail, .design3-title-curve, .design3-title-trail, h1) {
+  :is(.title-artwork, .design3-title-tail, .design3-title-curve, .design3-title-trail, h1) {
   visibility: visible;
 }
 
@@ -90,10 +90,10 @@
 
 /* Adobe's kit also includes the regular face. Keep every UI label, native
    control and generated ruby on the licensed B face once it is available. */
-:root[data-ui-font="dnp"],
-:root[data-ui-font="dnp"] *,
-:root[data-ui-font="dnp"] *::before,
-:root[data-ui-font="dnp"] *::after {
+:root[lang="ja"][data-ui-font="dnp"],
+:root[lang="ja"][data-ui-font="dnp"] *,
+:root[lang="ja"][data-ui-font="dnp"] *::before,
+:root[lang="ja"][data-ui-font="dnp"] *::after {
   font-family: var(--font-body) !important;
   font-style: normal !important;
   font-weight: 600 !important;

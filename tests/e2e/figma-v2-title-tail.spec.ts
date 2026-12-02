@@ -1,118 +1,131 @@
 import { expect, test } from "./fixtures";
 
-test.use({ reducedMotion: "no-preference" });
+test("トップの点線、しっぽ、タイトル、ボタンを順番に描く", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  const title = page.locator(".design3-title");
+  await expect(title).toBeVisible();
 
-test("トップの尻尾は読み込みと画面回転で比率を保ち、原稿の位置で揺れる", async ({
-  page,
-}) => {
-  let releaseImage!: () => void;
-  const imageReady = new Promise<void>((resolve) => {
-    releaseImage = resolve;
-  });
-  await page.route("**/figma/entry/tail.svg", async (route) => {
-    await imageReady;
-    await route.continue();
-  });
-
-  await page.goto("./", { waitUntil: "domcontentloaded" });
-  const tail = page.locator(".design3-title-tail");
-  await expect(tail).toBeVisible();
-  const size = () =>
-    tail.evaluate((image: HTMLImageElement) => {
-      const style = getComputedStyle(image);
-      const width = parseFloat(style.width);
-      const height = parseFloat(style.height);
-      return {
-        width,
-        height,
-        overflowsPage: document.documentElement.scrollWidth > innerWidth ||
-          document.documentElement.scrollHeight > innerHeight,
-      };
-    });
-
-  const beforeLoad = await size();
-  releaseImage();
-  await tail.evaluate((image: HTMLImageElement) => image.decode());
-  const afterLoad = await size();
-  expect(beforeLoad.width).toBeCloseTo(afterLoad.width, 1);
-  expect(beforeLoad.height).toBeCloseTo(afterLoad.height, 1);
-
-  for (const viewport of [
-    { width: 320, height: 568 },
-    { width: 390, height: 844 },
-    { width: 568, height: 320 },
-    { width: 844, height: 390 },
-    { width: 1440, height: 920 },
-  ]) {
-    await page.setViewportSize(viewport);
-    const { width, height, overflowsPage } = await size();
-    // The SVG includes the shadow around Figma's 329.98 × 332.85 vector.
-    const expectedWidth =
-      362.806 * Math.min(viewport.width / 402, viewport.height / 730, 1);
-    expect(Math.abs(width - expectedWidth)).toBeLessThan(1);
-    expect(height / width).toBeCloseTo(365.978 / 362.806, 2);
-    expect(overflowsPage).toBe(false);
-  }
-
-  const motionSamples = await tail.evaluate((image) => {
-    const sway = image
-      .getAnimations()
-      .find(
-        (animation) =>
-          (animation as CSSAnimation).animationName === "title-tail-sway",
+  const frames = await title.evaluate(async (root) => {
+    const animations = root.getAnimations({ subtree: true });
+    for (const animation of animations) animation.pause();
+    await Promise.all(animations.map((animation) => animation.ready));
+    const style = (selector: string) =>
+      getComputedStyle(root.querySelector(selector)!);
+    return [210, 740, 1530, 1680, 1820, 2160, 2860].map((time) => {
+      for (const animation of animations) animation.currentTime = time;
+      const outline = root.querySelector<SVGPathElement>(
+        ".title-tail-sway path:nth-of-type(2)",
       )!;
-    sway.pause();
-    return [0, 1540, 2992].map((time) => {
-      sway.currentTime = time;
-      const transform = new DOMMatrix(getComputedStyle(image).transform);
-      const bounds = image.getBoundingClientRect();
-      const copy = document.querySelector(".design3-title-heading")!.getBoundingClientRect();
+      const motion = outline.getScreenCTM()!;
+      const length = outline.getTotalLength();
+      const scene = root.getBoundingClientRect();
+      const tailPoints = Array.from({ length: 160 }, (_, i) =>
+        outline.getPointAtLength((length * i) / 159).matrixTransform(motion),
+      );
+      const curve = root.querySelector<SVGPathElement>(".title-drawn-curve")!;
+      const curveOffset = parseFloat(getComputedStyle(curve).strokeDashoffset);
+      const curveTip = curve
+        .getPointAtLength(curve.getTotalLength() * (1 - curveOffset))
+        .matrixTransform(curve.getScreenCTM()!);
       return {
-        reachesUpperEdge: bounds.top < 0 && bounds.bottom > 0,
-        clearsCopy: bounds.bottom < copy.top,
-        scale: Math.hypot(transform.a, transform.b),
-        angle: Math.atan2(transform.b, transform.a),
+        dot: parseFloat(style(".title-dot").strokeDasharray),
+        curve: curveOffset,
+        tail: Number(style(".title-tail-travel").opacity),
+        tailLeft: Math.min(...tailPoints.map((p) => p.x)) - scene.left,
+        tipGap: Math.min(
+          ...tailPoints.map((p) =>
+            Math.hypot(p.x - curveTip.x, p.y - curveTip.y),
+          ),
+        ),
+        tailSway: style(".title-tail-sway").transform,
+        heading: Number(style(".design3-title-heading").opacity),
+        start: style(".design3-start").visibility,
+        resume: style(".design3-continue").visibility,
+        language: style(".design3-title-language").visibility,
       };
     });
   });
-  for (const { scale, reachesUpperEdge, clearsCopy } of motionSamples) {
-    expect(scale).toBeCloseTo(1, 4);
-    expect(reachesUpperEdge).toBe(true);
-    expect(clearsCopy).toBe(true);
-  }
-  expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[1].angle, 2);
-  expect(motionSamples[0].angle).not.toBeCloseTo(motionSamples[2].angle, 2);
+  expect(frames[0]).toMatchObject({
+    dot: 1,
+    curve: 1,
+    tail: 0,
+    heading: 0,
+    start: "hidden",
+  });
+  expect(frames[1].curve).toBeLessThan(1);
+  expect(frames[1].tail).toBe(1);
+  expect(frames[1].tailLeft).toBeGreaterThan(0);
+  expect(frames[1].tipGap).toBeLessThan(6);
+  expect(frames[1].heading).toBe(0);
+  expect(frames[2]).toMatchObject({ curve: 0, tail: 1, start: "hidden" });
+  expect(frames[2].heading).toBeGreaterThan(0);
+  expect(frames[3]).toMatchObject({ start: "visible", resume: "hidden" });
+  expect(frames[4]).toMatchObject({ resume: "visible", language: "hidden" });
+  expect(frames[5]).toMatchObject({ language: "visible" });
+  expect(frames[6].tailSway).not.toBe(frames[5].tailSway);
 });
 
-test("初期画面の原稿と同じ位置にロゴ・入口・Language・線を表示する", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("初期画面の原稿の寸法を保ち、画面外へ模様が続く", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("./");
-  const language = page.getByText("Language", { exact: true });
-  await expect(language).toBeVisible();
-  await expect(page.getByRole("button", { name: "Language" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Language" })).toHaveCount(0);
+  const language = page.getByRole("button", { name: "Language", exact: true });
+  await expect(language).toBeEnabled();
+  const art = page.locator(".title-artwork");
+  await expect(art.locator(".title-dot")).toHaveCount(7);
+
   for (const height of [874, 730]) {
     await page.setViewportSize({ width: 402, height });
-    const topInset = height === 874 ? 0 : -62;
+    const top = height === 874 ? 0 : -62;
     for (const [locator, x, y, width, h] of [
       [page.locator(".design3-title h1 img"), 58, 389.52, 285.47, 66.48],
-      [page.getByRole("button", { name: "はじめから", exact: true }), 55, 512, 292, 69],
-      [page.getByRole("button", { name: "つづきから", exact: true }), 112.18, 608, 177.65, 56],
+      [
+        page.getByRole("button", { name: "はじめから", exact: true }),
+        55,
+        512,
+        292,
+        69,
+      ],
+      [
+        page.getByRole("button", { name: "つづきから", exact: true }),
+        112.18,
+        608,
+        177.65,
+        56,
+      ],
       [language, 154, 713, 93.11, 29],
-      [page.locator(".design3-title-trail"), 222.49, 623.6, 221.795, 246.818],
+      [art, 0, 0, 402, 874],
     ] as const) {
       const box = (await locator.boundingBox())!;
       for (const [rendered, reference] of [
-        [box.x, x], [box.y, y + topInset], [box.width, width], [box.height, h],
+        [box.x, x],
+        [box.y, y + top],
+        [box.width, width],
+        [box.height, h],
       ]) {
         expect(Math.abs(rendered - reference)).toBeLessThan(1);
       }
     }
-    const tail = (await page.locator(".design3-title-tail").boundingBox())!;
-    expect(Math.abs(tail.x - 57.7)).toBeLessThan(1);
-    expect(Math.abs(tail.y - (-133.43 + topInset))).toBeLessThan(1);
   }
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+    { width: 430, height: 932 },
+    { width: 1440, height: 920 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const bounds = (await art.boundingBox())!;
+    const scale = Math.min(viewport.width / 402, viewport.height / 730, 1);
+    expect(Math.abs(bounds.width - 402 * scale)).toBeLessThan(1);
+    expect(bounds.height / bounds.width).toBeCloseTo(874 / 402, 3);
+    const size = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    }));
+    expect(size).toEqual(viewport);
+  }
+  const left = await art.locator(".title-curve-extension").boundingBox();
+  const right = await art.locator(".title-dot-extension--end").boundingBox();
+  expect(left!.x).toBeLessThan(0);
+  expect(right!.x + right!.width).toBeGreaterThan(1440);
 });

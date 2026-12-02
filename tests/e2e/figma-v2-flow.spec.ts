@@ -91,7 +91,13 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
   try {
     await page.goto("./");
     await button("はじめから").click();
+    await expect(page.locator(".observation-start-panel")).toHaveCSS(
+      "animation-name", "observation-dialog-pop",
+    );
     await button("決定！").click();
+    await expect(page.locator(".replica-screen[data-first-intro]")).toHaveCSS(
+      "animation-name", "tutorial-page-in",
+    );
     const mascot = page.locator(".design3-intro-original");
     await expect(mascot).toHaveCSS(
       "animation-name",
@@ -103,6 +109,10 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
     await button("撮ってみる！").press("Enter");
     const loading = page.getByRole("dialog", { name: "Now Loading…" });
     await expect(loading).toBeVisible({ timeout: 15_000 });
+    await expect(loading).toHaveCSS("animation-name", "observation-dialog-pop");
+    await loading.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
+    });
     await expect(page.locator(".replica-app")).toHaveAttribute(
       "data-figma-node",
       "276-3421",
@@ -288,8 +298,22 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(
     button("描いてみる！").locator(".intro-action-icon"),
   ).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    const motions = new Set([
+      "challenge-slide-up",
+      "celebration-fade-out",
+    ]);
+    document.addEventListener("animationstart", (event) => {
+      if (motions.has(event.animationName))
+        document.documentElement.setAttribute(`data-${event.animationName}`, "played");
+    });
+  });
   await button("描いてみる！").click();
   await expect(node("52-5984")).toBeVisible();
+  await expect(page.locator(".design3-challenge h1")).toHaveCSS(
+    "animation-name", "challenge-slide-down",
+  );
   await expect(
     node("52-5984").getByText("次は君の番だよ", { exact: false }),
   ).toHaveCount(0);
@@ -307,6 +331,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   const canvas = page.getByTestId("canvas");
   await expect(node("43-1966")).toBeVisible();
   await expect(canvas).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-challenge-slide-up", "played");
   await expect(page.getByRole("group", { name: "拡大・縮小" })).toHaveCount(0);
   await expect(
     page.getByRole("slider", { name: "ペンの太さ" }),
@@ -317,6 +342,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await button("できた！").click();
   const celebration = page.locator('[data-purpose="sketch"]');
   await expect(celebration).toBeVisible();
+  await expect(celebration).toHaveCSS("animation-name", "celebration-fade-in");
   await expect(canvas).toBeVisible();
   const starGroups = celebration.locator(".photo-celebration-stars");
   await expect(starGroups).toHaveCount(2);
@@ -324,6 +350,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(starGroups.last()).toHaveCSS("animation-delay", "0.1s");
   await button("スケッチの結果を見る").click();
   await expect(node("66-8363")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-celebration-fade-out", "played");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(button("描きなおす")).toBeEnabled();
   await button("描きなおす").click();

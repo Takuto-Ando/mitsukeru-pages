@@ -257,15 +257,21 @@ const ibisBeakScale = 0.83872;
 const ibisPivot = { x: ibisFrame.x, y: 213 };
 const ibisWorm = { x: -28, y: -28, width: 56, height: 56 };
 
-function ibisBeakTip(strokes: Stroke[], drawingHeight: number): Point {
+function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
   const guide = ibisBeakGuide;
   const paper = figmaDrawingCard;
   let tip = { x: 154, y: 504 };
   let farthest = 0;
+  let beakStroke: Point[] | undefined;
+  const align = (point: Point) => transformed(
+    point, ibisBeakDrawRoot, ibisBeakResultRoot, ibisBeakAngle, ibisBeakScale,
+  );
   for (const stroke of strokes) {
-    for (const point of stroke) {
-      const x = paper.x + (point.x * paper.width) / 600;
-      const y = paper.y + (point.y * paper.height) / drawingHeight;
+    const points = stroke.map((point) => ({
+      x: paper.x + (point.x * paper.width) / 600,
+      y: paper.y + (point.y * paper.height) / drawingHeight,
+    }));
+    for (const { x, y } of points) {
       if (
         x < guide[0] ||
         x > guide[0] + guide[2] ||
@@ -273,13 +279,7 @@ function ibisBeakTip(strokes: Stroke[], drawingHeight: number): Point {
         y > guide[1] + guide[3]
       )
         continue;
-      const aligned = transformed(
-        { x, y },
-        ibisBeakDrawRoot,
-        ibisBeakResultRoot,
-        ibisBeakAngle,
-        ibisBeakScale,
-      );
+      const aligned = align({ x, y });
       if (
         aligned.y < 450 ||
         aligned.y > 522 ||
@@ -294,10 +294,27 @@ function ibisBeakTip(strokes: Stroke[], drawingHeight: number): Point {
       if (distance > farthest) {
         farthest = distance;
         tip = aligned;
+        beakStroke = points;
       }
     }
   }
-  return tip;
+  if (!beakStroke) return { tip, slant: -0.83 };
+  // Find a second point on the same stroke just behind its tip. This follows
+  // the direction of a curved beak and works for either stroke order.
+  let tangent = ibisBeakResultRoot;
+  let bestOffset = Infinity;
+  for (const point of beakStroke) {
+    const near = align(point);
+    const rise = tip.y - near.y;
+    const length = Math.hypot(tip.x - near.x, rise);
+    const offset = Math.abs(length - 23);
+    if (rise < 5 || length < 12 || length > 40 || offset >= bestOffset)
+      continue;
+    tangent = near;
+    bestOffset = offset;
+  }
+  const slope = (tip.x - tangent.x) / (tip.y - tangent.y);
+  return { tip, slant: Math.max(-1.35, Math.min(1.35, slope)) };
 }
 
 function IbisDig({
@@ -309,15 +326,20 @@ function IbisDig({
   strokes: Stroke[];
   drawingHeight: number;
 }) {
-  const tip = ibisBeakTip(strokes, drawingHeight);
+  const { tip, slant } = ibisBeakPlacement(strokes, drawingHeight);
   const soilTop = 440;
-  const holeDepth = Math.max(33, tip.y - soilTop);
-  const holeOpening = tip.x + holeDepth * 0.83;
+  const holeDepth = Math.max(12, tip.y - soilTop);
+  const holeBottom = soilTop + holeDepth;
+  const holeOpening = Math.max(
+    ibisFrame.x + 29,
+    Math.min(ibisFrame.x + ibisFrame.width - 29, tip.x - holeDepth * slant),
+  );
+  const angleOffset = (tip.x - holeOpening) / Math.hypot(tip.x - holeOpening, holeDepth) * 14;
   const soilHole = [
     `M${holeOpening - 27} ${soilTop}`,
-    `L${tip.x - 19} ${soilTop + holeDepth - 10}`,
-    `Q${tip.x - 29} ${soilTop + holeDepth + 6} ${tip.x - 13} ${soilTop + holeDepth + 15}`,
-    `Q${tip.x + 5} ${soilTop + holeDepth + 24} ${tip.x + 19} ${soilTop + holeDepth + 5}`,
+    `L${tip.x - 19} ${holeBottom - 4 + angleOffset}`,
+    `Q${tip.x - 25} ${holeBottom + 8 + angleOffset} ${tip.x} ${holeBottom + 15}`,
+    `Q${tip.x + 25} ${holeBottom + 8 - angleOffset} ${tip.x + 19} ${holeBottom - 4 - angleOffset}`,
     `L${holeOpening + 27} ${soilTop}Z`,
   ].join(" ");
   const style = {

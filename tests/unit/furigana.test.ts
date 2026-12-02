@@ -1,6 +1,13 @@
 import { test, expect } from "vitest";
 import { furiganaSegments } from "../../src/furigana/tokenize";
 
+test("もう一度では一度だけにふりがなを付ける", () => {
+  expect(furiganaSegments("もう一度")).toEqual([
+    { text: "もう" },
+    { text: "一度", reading: "いちど" },
+  ]);
+});
+
 test("熟語は最長一致でまとめて読みが付く", () => {
   const segments = furiganaSegments("目に入る光の量を調節する黒い部分");
   const withReading = segments.filter((s) => s.reading);

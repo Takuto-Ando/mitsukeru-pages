@@ -1,10 +1,12 @@
 import { CardLettering } from "./CardLettering";
 import { BookOpen, Settings, Sparkles } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 import { groups } from "../content/groups";
 import { assetPath } from "../content/artwork";
 import { DopaTitleArt } from "./DopaEffects";
 import { DopaBar } from "../dopagaki/DopaBar";
+import { useUiLanguage } from "../i18n/UiLanguage";
+import { ArchivedTitleArtwork, TitleArtwork } from "./TitleArtwork";
 import "../styles/design3-entry.css";
 import "../styles/login-demo.css";
 
@@ -13,6 +15,7 @@ const dayIndex = Math.floor(
   Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000,
 );
 const todaysPick = groups[dayIndex % groups.length];
+const LanguageDialog = lazy(() => import("../i18n/LanguageDialog"));
 
 export function HomeScreen({
   onStart,
@@ -35,9 +38,12 @@ export function HomeScreen({
 }) {
   const dopaMode = edition === "dopa";
   const legacy = import.meta.env.VITE_LEGACY_EDITIONS === "1";
+  const { language } = useUiLanguage();
   const lettering = dopaMode ? "" : "-brown";
   const googleLogo = assetPath("figma/entry/google-g.svg");
   const resumeButton = useRef<HTMLButtonElement>(null);
+  const languageButton = useRef<HTMLButtonElement>(null);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const loginDemo = useRef<HTMLDialogElement>(null);
   const loginHeading = useId();
   const [demoFinished, setDemoFinished] = useState(false);
@@ -52,24 +58,10 @@ export function HomeScreen({
           </span>
           <DopaTitleArt />
         </>
+      ) : legacy ? (
+        <ArchivedTitleArtwork />
       ) : (
-        <>
-          <img
-            alt=""
-            className="design3-title-tail"
-            src={assetPath("figma/entry/tail.svg")}
-          />
-          <img
-            alt=""
-            className="design3-title-curve"
-            src={assetPath("figma/entry/curve.svg")}
-          />
-          <img
-            alt=""
-            className="design3-title-trail"
-            src={assetPath("figma/entry/trail.svg")}
-          />
-        </>
+        <TitleArtwork />
       )}
       <div className="design3-title-heading">
         <p className="design3-title-tagline">
@@ -88,10 +80,14 @@ export function HomeScreen({
           />
         </p>
         <h1>
-          <img
-            alt="ズーケッチ"
-            src={assetPath(`figma/entry/logo${lettering}.svg`)}
-          />
+          {language === "ja" ? (
+            <img
+              alt="ズーケッチ"
+              src={assetPath(`figma/entry/logo${lettering}.svg`)}
+            />
+          ) : (
+            <span className="design3-title-localized-wordmark">Zooketch</span>
+          )}
         </h1>
       </div>
       <div className="design3-title-actions">
@@ -146,10 +142,29 @@ export function HomeScreen({
         {dopaMode && <DopaBar />}
       </div>
       {!legacy && (
-        <span className="design3-title-language" lang="en">
-          <img alt="" src={assetPath("figma/entry/language-globe.svg")} />
-          Language
-        </span>
+        <>
+          <button
+            className="design3-title-language"
+            ref={languageButton}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={languageOpen}
+            onClick={() => setLanguageOpen(true)}
+          >
+            <img alt="" src={assetPath("figma/entry/language-globe.svg")} />
+            {language === "zh-Hans" ? "语言" : "Language"}
+          </button>
+          {languageOpen && (
+            <Suspense fallback={null}>
+              <LanguageDialog
+                onClose={() => {
+                  setLanguageOpen(false);
+                  languageButton.current?.focus({ preventScroll: true });
+                }}
+              />
+            </Suspense>
+          )}
+        </>
       )}
       <div className="design3-title-meta">
         {studyTutorial && (

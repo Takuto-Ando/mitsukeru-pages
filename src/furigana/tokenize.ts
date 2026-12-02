@@ -10,6 +10,8 @@ const KEYS = Object.keys(readings).sort((a, b) => b.length - a.length);
 const BY_FIRST_CHAR = new Map<string, string[]>();
 const IN_PROGRESS = /(?:読み込み|読みこみ|読込|ロード|準備|確認|保存|送信)$/;
 for (const key of KEYS) {
+  // The generated reading includes the already phonetic もう.
+  if (key === "もう一度") continue;
   const list = BY_FIRST_CHAR.get(key[0]);
   if (list) list.push(key);
   else BY_FIRST_CHAR.set(key[0], [key]);

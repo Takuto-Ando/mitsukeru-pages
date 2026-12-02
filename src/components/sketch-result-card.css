@@ -160,15 +160,16 @@
 
 .replica-app[data-variant="product"] .sketch-result-card-heading h2 {
   color: #f9a846;
-  font-size: clamp(18px, 6.22vw, 25px);
+  font-size: var(--observation-heading-size);
 }
 
 .replica-app[data-variant="product"] .sketch-result-card > .sketch-result-card-footer {
-  padding: 11px 0 0;
+  padding: var(--observation-heading-gap) 0 0;
   color: #835c3b;
 }
 
 .replica-app[data-variant="product"] .sketch-result-card-heading .difficulty-pill {
+  min-height: var(--observation-heading-row);
   background: #fff;
 }
 

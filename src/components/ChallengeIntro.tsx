@@ -1,11 +1,15 @@
 import { ChevronRight, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { CardLettering } from "./CardLettering";
 import { DifficultyPill } from "./DifficultyPill";
 import { Furi } from "../furigana/Furigana";
 import { assetPath } from "../content/artwork";
 import { challengeTitle } from "../content/challengeTitle";
 import type { Difficulty } from "../content/taskDifficulty";
+import { useUiLanguage } from "../i18n/UiLanguage";
+import { useExitMotion } from "./useExitMotion";
+
+const sceneExitMs = 235;
 
 export function PhotoCelebration({
   onContinue,
@@ -23,11 +27,17 @@ export function SketchCelebration({
   message: string;
   onContinue: () => void;
 }) {
+  const { leaving, leave } = useExitMotion(onContinue, sceneExitMs);
+  useEffect(() => {
+    const timer = window.setTimeout(leave, 1600);
+    return () => window.clearTimeout(timer);
+  }, [leave]);
   return (
     <Celebration
       message={message}
       purpose="sketch"
-      onContinue={onContinue}
+      leaving={leaving}
+      onContinue={leave}
     />
   );
 }
@@ -36,15 +46,19 @@ function Celebration({
   message,
   purpose,
   onContinue,
+  leaving,
 }: {
   message: string;
   purpose?: "sketch";
   onContinue?: () => void;
+  leaving?: boolean;
 }) {
   return (
     <section
       className="design3-photo-celebration"
       data-purpose={purpose}
+      data-leaving={leaving || undefined}
+      style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
       role="status"
     >
       <p>{purpose === "sketch" ? <Furi text={message} /> : message}</p>
@@ -105,6 +119,7 @@ export function ChallengeIntro({
   tapAnywhere = false,
   tapLabel = "描きはじめる",
   autoAdvance = false,
+  sceneMotion = false,
 }: {
   taskId: string;
   animal: string;
@@ -115,29 +130,28 @@ export function ChallengeIntro({
   tapAnywhere?: boolean;
   tapLabel?: string;
   autoAdvance?: boolean;
+  sceneMotion?: boolean;
 }) {
+  const { translate } = useUiLanguage();
   const title = challengeTitle(taskId, animal, part);
 
   const titleSize = {
-    "--challenge-title-size": `calc(min(82vw, 328px) / ${Array.from(title).length})`,
+    "--challenge-title-size": `calc(min(82vw, 328px) / ${Array.from(translate(title)).length})`,
   } as CSSProperties;
-  const start = useRef(onStart);
-  start.current = onStart;
-  const startedTask = useRef<string | undefined>(undefined);
-  const proceed = useCallback(() => {
-    if (startedTask.current === taskId) return;
-    startedTask.current = taskId;
-    start.current();
-  }, [taskId]);
+  const { leaving, leave } = useExitMotion(onStart, sceneMotion ? sceneExitMs : 0);
 
   useEffect(() => {
     if (!autoAdvance) return;
-    const timer = window.setTimeout(proceed, 3000);
+    const timer = window.setTimeout(leave, 3000);
     return () => window.clearTimeout(timer);
-  }, [autoAdvance, proceed]);
+  }, [autoAdvance, leave]);
 
   return (
-    <section className="design3-challenge">
+    <section
+      className="design3-challenge"
+      data-leaving={leaving || undefined}
+      style={{ "--scene-exit": `${sceneExitMs}ms` } as CSSProperties}
+    >
       <h1
         data-auto-advance={autoAdvance || undefined}
         aria-label={`${title}を描いてみよう！`}
@@ -171,13 +185,13 @@ export function ChallengeIntro({
           className="design3-challenge-tap"
           type="button"
           aria-label={tapLabel}
-          onClick={proceed}
+          onClick={leave}
         />
       ) : (
         <button
           className="design3-pill design3-challenge-start"
           type="button"
-          onClick={proceed}
+          onClick={leave}
         >
           描きはじめる
           <ChevronRight size={20} aria-hidden="true" />

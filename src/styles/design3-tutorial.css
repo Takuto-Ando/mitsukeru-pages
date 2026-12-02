@@ -18,6 +18,11 @@
   pointer-events: none;
 }
 
+body:has(.replica-app[data-variant="product"] .design3-intro[data-tutorial-step]) {
+  --tutorial-meadow-edge: calc(525px + 0.43 * clamp(-175px, 100dvh - 730px, 144px));
+  background: linear-gradient(#fffaf0 0 var(--tutorial-meadow-edge), #dfe6c3 0);
+}
+
 .design3-tutorial-progress {
   position: absolute;
   inset-block-start: max(

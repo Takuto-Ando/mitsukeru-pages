@@ -389,12 +389,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     setScreen("result");
   }, [setScreen]);
 
-  useEffect(() => {
-    if (screen !== "draw" || !sketchCelebration) return;
-    const timer = window.setTimeout(showResult, 1800);
-    return () => window.clearTimeout(timer);
-  }, [screen, sketchCelebration, showResult]);
-
   function renderGalleryRecord(entry: ReplicaRecord) {
     if (!mounted.current) return;
     if (entry.photo && entry.id === activeCapture.current) {
@@ -785,6 +779,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   : screen
               }
               className="replica-screen"
+              data-first-intro={screen === "intro" && introPage === 0 || undefined}
             >
               {screen === "splash" && (
                 <SplashScreen onDone={() => setScreen("title")} />
@@ -920,6 +915,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   tapAnywhere
                   tapLabel={legacy ? undefined : "課題を確認してつぎへ"}
                   autoAdvance={!legacy || (tutorial && task.id === "giraffe")}
+                  sceneMotion={!legacy}
                 />
               )}
               {screen === "draw" && (

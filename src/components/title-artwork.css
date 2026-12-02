@@ -1,0 +1,183 @@
+.title-artwork {
+  position: absolute;
+  z-index: -1;
+  top: var(--title-frame-top);
+  left: 50%;
+  width: calc(402 * var(--title-unit));
+  height: calc(874 * var(--title-unit));
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+  translate: -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .design3-title:has(.title-artwork) {
+    --title-pen-start: 480ms;
+    --title-pen-duration: 690ms;
+    --title-tail-settle: 115ms;
+    --title-heading-start: calc(
+      var(--title-pen-start) + var(--title-pen-duration) +
+        var(--title-tail-settle) + 25ms
+    );
+  }
+
+  .title-dot {
+    animation: title-draw-dot 140ms linear both;
+  }
+
+  .title-dot-extension {
+    animation: title-art-fade 140ms ease-out both;
+  }
+
+  .title-dot-extension--end {
+    animation-duration: 58ms;
+    animation-delay: 422ms;
+  }
+
+  .title-curve-extension,
+  .title-drawn-curve {
+    stroke-dasharray: 1 1;
+    animation: title-draw-curve var(--title-pen-duration) var(--title-pen-start)
+      linear both;
+  }
+
+  .title-curve-extension {
+    animation-name: title-draw-dot;
+    animation-duration: 90ms;
+  }
+
+  .title-tail-travel {
+    animation: title-tail-trace
+      calc(var(--title-pen-duration) + var(--title-tail-settle))
+      var(--title-pen-start) linear both;
+  }
+
+  .title-tail-sway {
+    transform-origin: 315px 93px;
+    animation: title-tail-idle 4.4s calc(var(--title-heading-start) - 25ms)
+      ease-in-out infinite;
+  }
+
+  .design3-title:has(.title-artwork) .design3-title-heading {
+    animation: title-heading-pop 465ms var(--title-heading-start)
+      cubic-bezier(0.22, 0.7, 0.27, 1) both;
+  }
+
+  .design3-title:has(.title-artwork)
+    :is(.design3-title-actions > button, .design3-title-language) {
+    animation: title-control-in 285ms
+      calc(var(--title-heading-start) + var(--title-control-delay, 320ms))
+      cubic-bezier(0.2, 0.75, 0.3, 1) both;
+  }
+
+  .design3-continue {
+    --title-control-delay: 425ms;
+  }
+
+  .design3-title-language {
+    --title-control-delay: 530ms;
+  }
+
+  :root[lang="ja"][data-ui-font="loading"]
+    .design3-title:has(.title-artwork)
+    * {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes title-draw-dot {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+  }
+}
+
+@keyframes title-art-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The first four fifths of the curve sit to the left of the reference frame. */
+@keyframes title-draw-curve {
+  from {
+    stroke-dashoffset: 1;
+  }
+  22% {
+    stroke-dashoffset: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes title-tail-trace {
+  from {
+    opacity: 0;
+    transform: translate(-118px, 34px);
+  }
+  16.3% {
+    opacity: 0;
+    transform: translate(-118px, 34px);
+  }
+  18.9% {
+    opacity: 1;
+    transform: translate(-118px, 34px);
+  }
+  35.6% {
+    transform: translate(-91px, 33px);
+  }
+  52.3% {
+    transform: translate(-64px, 29px);
+  }
+  69% {
+    transform: translate(-38px, 22px);
+  }
+  85.7% {
+    transform: translate(-14px, 11px);
+    animation-timing-function: ease-out;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes title-tail-idle {
+  35% {
+    transform: rotate(4deg);
+  }
+  68% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes title-heading-pop {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.8);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes title-control-in {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}

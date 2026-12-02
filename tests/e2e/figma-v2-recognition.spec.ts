@@ -1143,7 +1143,7 @@ test("低負荷端末では検出間隔を広げ、ズームでWorkerを作り�
     page.evaluate((type) => window.dispatchEvent(new Event(type)), name);
 
   await page.goto("./");
-  const mascot = page.locator(".design3-title-tail");
+  const mascot = page.locator(".title-tail-sway");
   await expect(mascot).toHaveCSS("animation-play-state", "running");
   await emit("test:hidden");
   await expect(mascot).toHaveCSS("animation-play-state", "paused");

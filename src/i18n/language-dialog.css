@@ -1,0 +1,56 @@
+.language-dialog {
+  width: min(90%, 356px);
+  max-height: calc(100dvh - 36px);
+  padding: 20px 24px 24px;
+  border: 0;
+  border-radius: var(--observation-dialog-radius, 34px);
+  background: var(--observation-dialog-paper, #fbf7ed);
+  color: var(--d3-brown, #835c3b);
+}
+
+.language-dialog::backdrop {
+  background: var(--observation-dialog-dim, rgb(0 0 0 / 60%));
+}
+
+.language-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.language-dialog header button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+
+.language-dialog h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.language-options {
+  display: grid;
+  gap: 8px;
+}
+
+.language-options button {
+  display: flex;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+}
+
+.language-options button[aria-pressed="true"] {
+  background: #eadcc9;
+}
+
+.language-dialog [role="alert"] {
+  margin: 12px 0 0;
+}

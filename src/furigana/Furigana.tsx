@@ -6,9 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import { furiganaSegments } from "./tokenize";
+import { useUiLanguage } from "../i18n/UiLanguage";
 
 // 子ども向けのふりがな表示。設定は App が持ち、Context 経由で各画面に届く。
 const FuriganaContext = createContext(true);
+const kanji = /[\p{Script=Han}々]/u;
 
 export function FuriganaProvider({
   enabled,
@@ -25,7 +27,8 @@ export function FuriganaProvider({
 }
 
 export function useFuriganaEnabled(): boolean {
-  return useContext(FuriganaContext);
+  const enabled = useContext(FuriganaContext);
+  return useUiLanguage().language === "ja" && enabled;
 }
 
 const STORAGE_KEY = "zooketch-furigana-v1";
@@ -79,7 +82,8 @@ export function Furi({
   label?: boolean;
 }) {
   const enabled = useFuriganaEnabled();
-  if (!enabled || !text) return <>{text}</>;
+  const { translate } = useUiLanguage();
+  if (!enabled || !kanji.test(text)) return <>{translate(text)}</>;
   return (
     <span aria-label={label ? text : undefined}>{furiganaNodes(text)}</span>
   );
@@ -93,15 +97,17 @@ export function HighlightedFuri({
   text: string;
   highlights?: readonly string[];
 }) {
-  const terms = highlights?.filter(Boolean);
+  const { translate } = useUiLanguage();
+  const message = translate(text);
+  const terms = highlights?.filter(Boolean).map(translate);
   if (!terms?.length) return <Furi text={text} />;
   const escaped = terms.map((term) =>
     term.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&"),
   );
-  const chunks = text.split(new RegExp("(" + escaped.join("|") + ")", "g"));
+  const chunks = message.split(new RegExp("(" + escaped.join("|") + ")", "g"));
 
   return (
-    <span aria-label={text}>
+    <span aria-label={message}>
       {chunks.map((chunk, index) =>
         index % 2 ? (
           <span key={index} className="pitsune-text-highlight">

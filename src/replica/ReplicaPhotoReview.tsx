@@ -17,6 +17,7 @@ import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
 import { normalizeAnimalSearch } from "../content/animalNameSearch";
 import { HighlightedFuri } from "../furigana/Furigana";
+import { useUiLanguage } from "../i18n/UiLanguage";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
 import type { CameraCapture } from "./ReplicaCamera";
@@ -60,6 +61,7 @@ export function ReplicaPhotoReview({
   retaking?: boolean;
   onConfirm: () => void;
 }) {
+  const { language, translate } = useUiLanguage();
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -87,14 +89,15 @@ export function ReplicaPhotoReview({
     choices,
     !!figmaFlow,
     search,
+    translate,
   );
+  const matchesSearch = (text: string) =>
+    normalizeAnimalSearch(text).includes(search) ||
+    normalizeAnimalSearch(translate(text)).includes(search);
   const matchingAnimals = choices.filter(
     ({ id, name }) =>
-      (normalizeAnimalSearch(name).includes(search) ||
-        (figmaFlow &&
-          normalizeAnimalSearch(areaForAnimal(id)?.name ?? "").includes(
-            search,
-          ))) &&
+      (matchesSearch(name) ||
+        (figmaFlow && matchesSearch(areaForAnimal(id)?.name ?? ""))) &&
       !matchingCandidates.some(
         (candidate) => candidate.groupId === id && candidate.name === name,
       ),
@@ -229,7 +232,7 @@ export function ReplicaPhotoReview({
             <h2
               style={
                 {
-                  "--photo-name-length": Array.from(animalName).length,
+                  "--photo-name-length": Array.from(translate(animalName)).length,
                 } as CSSProperties
               }
             >
@@ -347,7 +350,7 @@ export function ReplicaPhotoReview({
               <span>
                 <img alt="" src={file("date")} />
                 <time dateTime={createdAt}>
-                  {new Date(createdAt).toLocaleDateString("ja-JP")}
+                  {new Date(createdAt).toLocaleDateString(language === "ja" ? "ja-JP" : language)}
                 </time>
               </span>
               {location && (

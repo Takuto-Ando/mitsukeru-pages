@@ -1,16 +1,33 @@
 import ReactDOM from "react-dom/client";
 import { ReplicaApp } from "./replica/ReplicaApp";
-import { loadLicensedTypography } from "./typography";
+import { loadLanguage } from "./i18n/language";
+import {
+  applyUiLanguage,
+  japaneseLocale,
+  prepareUiLocale,
+  UiLanguageProvider,
+  type UiLocale,
+} from "./i18n/UiLanguage";
 import { pauseHiddenAnimations } from "./replica/visibility";
 import "./styles/tokens.css";
 import "./replica/visibility.css";
 
-loadLicensedTypography(import.meta.env.VITE_ADOBE_FONTS_KIT_ID);
 pauseHiddenAnimations();
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <ReplicaApp legacy={import.meta.env.VITE_LEGACY_EDITIONS === "1"} />,
-);
+const legacy = import.meta.env.VITE_LEGACY_EDITIONS === "1";
+const language = legacy ? "ja" : loadLanguage();
+
+function mount(locale: UiLocale) {
+  applyUiLanguage(locale.language);
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <UiLanguageProvider initial={locale}>
+      <ReplicaApp legacy={legacy} />
+    </UiLanguageProvider>,
+  );
+}
+
+if (language === "ja") mount(japaneseLocale);
+else void prepareUiLocale(language).catch(() => japaneseLocale).then(mount);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   function registerWhenVisible() {

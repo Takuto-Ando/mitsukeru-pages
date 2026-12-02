@@ -576,31 +576,6 @@
   padding: var(--title-copy-top) 0 max(8px, env(safe-area-inset-bottom));
 }
 
-/* Place the SVGs by their painted bounds. Their viewBoxes include padding
-   for the original shadow and the round ends of the lines. */
-.replica-app[data-variant="product"] .design3-title-tail {
-  top: calc(var(--title-frame-top) - 133.46 * var(--title-unit));
-  left: calc(50% - 92.26 * var(--title-unit));
-  right: auto;
-  width: calc(362.806 * var(--title-unit));
-  transform-origin: 57% 62%;
-  filter: none;
-}
-
-.replica-app[data-variant="product"] .design3-title-curve {
-  top: calc(var(--title-frame-top) + 246.44 * var(--title-unit));
-  left: calc(50% - 80.89 * var(--title-unit));
-  width: calc(210.37 * var(--title-unit));
-  translate: none;
-  transform-origin: 0 0;
-}
-
-.replica-app[data-variant="product"] .design3-title-trail {
-  inset: calc(var(--title-frame-top) + 623.6 * var(--title-unit)) auto auto
-    calc(50% + 21.49 * var(--title-unit));
-  width: calc(221.795 * var(--title-unit));
-}
-
 .replica-app[data-variant="product"] .design3-title-heading p {
   display: grid;
   place-items: center;
@@ -610,6 +585,15 @@
 
 .replica-app[data-variant="product"] .design3-title-heading h1 img {
   width: calc(285.47 * var(--title-unit));
+}
+
+.design3-title-localized-wordmark {
+  display: grid;
+  height: calc(66.48 * var(--title-unit));
+  place-items: center;
+  font-size: calc(55 * var(--title-unit));
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .replica-app[data-variant="product"] .design3-title-actions {
@@ -658,19 +642,29 @@
 }
 
 .design3-title-language {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: calc(4.58 * var(--title-unit));
   width: calc(93.11 * var(--title-unit));
+  min-height: 0;
   height: calc(29 * var(--title-unit));
   margin-top: calc(49 * var(--title-unit));
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: rgb(249 168 70 / 10%);
   color: #f9a846;
   font-size: calc(10.68 * var(--title-unit));
   font-weight: 700;
   line-height: 1;
+}
+
+.design3-title-language::before {
+  position: absolute;
+  inset: -8px 0;
+  content: "";
 }
 
 .design3-title-language img {

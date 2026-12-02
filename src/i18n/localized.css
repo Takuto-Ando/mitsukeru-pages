@@ -1,0 +1,62 @@
+/* Subsets of Nunito Bold and ChillRoundF Bold. The OFL licenses are in public/fonts. */
+@font-face {
+  font-family: "Zooketch Rounded Latin";
+  src: url("/fonts/ZooketchRoundedLatin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Zooketch Rounded SC";
+  src: url("/fonts/ZooketchRoundedSC.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root[lang="en"] {
+  --font-body:
+    "Zooketch Rounded Latin", "Arial Rounded MT Bold", "Nunito", sans-serif;
+}
+
+:root[lang="zh-Hans"] {
+  --font-body:
+    "Zooketch Rounded SC", "Yuanti SC", "YouYuan", "PingFang SC", sans-serif;
+}
+
+:root:not([lang="ja"]) .replica-app {
+  font-weight: 700;
+}
+
+:root:not([lang="ja"]) .design3-title-tagline .card-lettering-text {
+  letter-spacing: 0;
+}
+
+:root:not([lang="ja"])
+  .replica-app[data-variant="product"]
+  .design3-title-start-lettering {
+  width: auto;
+  height: auto;
+}
+
+:root:not([lang="ja"]) .design3-title-start-lettering .card-lettering-text {
+  position: static;
+}
+
+:root[lang="en"] .replica-app .design3-intro .card-lettering-text {
+  font-size: clamp(13px, 4.45vw, 18px);
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+
+:root:not([lang="ja"]) .replica-app .design3-intro .entry-caption-line {
+  white-space: normal;
+}
+
+:root[lang="en"] .replica-app .observation-start-controls {
+  width: min(85%, 230px);
+}
+
+:root[lang="en"] .replica-app .replica-gallery .album-overview-meta {
+  font-size: clamp(10px, 2.86vw, 11.5px);
+  column-gap: 8px;
+}

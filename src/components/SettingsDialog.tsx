@@ -175,7 +175,7 @@ export function SettingsDialog({
                 </>
               )}
               <p className="profile-setting-note">
-                未送信 {pending} 件。
+                {`未送信 ${pending} 件。`}
                 {managedProductionShare
                   ? "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、端末内の記録IDを送ります。"
                   : "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、気づきのメモ、端末内の記録IDを送ります。"}

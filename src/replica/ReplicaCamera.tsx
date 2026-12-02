@@ -19,6 +19,7 @@ import {
   type CSSProperties,
 } from "react";
 import { BubbleLine } from "../components/BubbleLine";
+import { useUiLanguage } from "../i18n/UiLanguage";
 import { assetPath } from "../content/artwork";
 import { CameraShutter, CameraZoom } from "../components/CameraControls";
 import {
@@ -79,6 +80,7 @@ export function ReplicaCamera({
   suspended?: boolean;
 }) {
   useModelPreload({ enabled: legacy });
+  const { translate } = useUiLanguage();
   const photoModelDownloading = usePhotoModelDownloading();
   const [sample, setSample] = useState((legacy && tutorial) || framedExample);
   const [sampleHasAnimal, setSampleHasAnimal] = useState(framedExample);
@@ -675,9 +677,9 @@ export function ReplicaCamera({
                 {message && (
                   <span role="status">
                     {message}
-                    {cameraSettings && <> {cameraSettings.instructions}</>}
+                    {cameraSettings && ` ${translate(cameraSettings.instructions)}`}
                     {!legacy && cameraUnavailable && (
-                      <> シャッターで動物を選べます。</>
+                      ` ${translate("シャッターで動物を選べます。")}`
                     )}
                   </span>
                 )}
@@ -765,7 +767,7 @@ export function ReplicaCamera({
         {!legacy && (streamReady || sample) && message && (
           <p className="replica-camera-model-status" role="status">
             {message}
-            {cameraSettings && <> {cameraSettings.instructions}</>}
+            {cameraSettings && ` ${translate(cameraSettings.instructions)}`}
           </p>
         )}
         {!legacy &&

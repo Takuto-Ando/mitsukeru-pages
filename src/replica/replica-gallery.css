@@ -505,9 +505,9 @@
   display: flex;
   gap: 0 12px;
   flex-wrap: wrap;
-  margin-block-start: 4px;
+  margin-block-start: 5.5px;
   margin-inline-start: 3px;
-  font-size: clamp(10px, 2.73vw, 10.97px);
+  font-size: clamp(10.4px, 2.89vw, 11.6px);
   line-height: 1.4;
 }
 
@@ -691,7 +691,26 @@
 
 .replica-gallery[data-album-view] .replica-gallery-photo-metadata h2 {
   color: #86a843;
-  font-size: clamp(18px, 6vw, 24.45px);
+  min-width: 0;
+  font-size: var(--observation-heading-size);
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-photo-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  min-height: var(--observation-heading-row);
+  margin-top: var(--observation-heading-gap);
+}
+
+.replica-gallery[data-album-view] .replica-gallery-photo-metadata h2 > span {
+  display: inline-block;
+  transform-origin: left center;
+}
+
+.replica-gallery[data-album-view] .replica-gallery-photo-metadata > div {
+  max-width: min(125px, 34vw);
 }
 
 .replica-gallery[data-album-view] .replica-gallery-photo-fact {
@@ -713,6 +732,23 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .replica-gallery-detail :is(
+    .sketch-result-card-footer,
+    .replica-gallery-photo-metadata,
+    .replica-gallery-photo-fact
+  ) {
+    transition: opacity 135ms ease-out;
+  }
+
+  .replica-gallery-detail[data-album-entering] :is(
+    .sketch-result-card-footer,
+    .replica-gallery-photo-metadata,
+    .replica-gallery-photo-fact
+  ) {
+    opacity: 0;
+    transition: none;
+  }
+
   .album-overview > li {
     animation: replica-gallery-view 290ms var(--album-delay) ease-out both;
   }
@@ -730,6 +766,17 @@
     backface-visibility: hidden;
     animation: gallery-card-turn 460ms cubic-bezier(0.17, 0.71, 0.29, 1) both;
   }
+}
+
+body:has(.replica-gallery[data-album-view="collection"]) {
+  background: linear-gradient(
+    #f9a846 0 calc(76px + env(safe-area-inset-top)),
+    #fffaf0 0
+  );
+}
+
+body:has(.replica-gallery[data-album-view="overview"]) {
+  background: #f9a846;
 }
 
 @media (prefers-reduced-motion: reduce) {

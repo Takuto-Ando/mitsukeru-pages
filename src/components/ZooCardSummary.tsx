@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { fitTextLine } from "./fitTextLine";
+import { useUiLanguage } from "../i18n/UiLanguage";
 import "../styles/zoo-card-summary.css";
 
 export function ZooCardSummary({
@@ -11,6 +12,8 @@ export function ZooCardSummary({
   className?: string;
   fitLines?: boolean;
 }) {
+  const { translate } = useUiLanguage();
+  const localized = text.split("\n").map(translate).join("\n");
   const summaryRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const summary = summaryRef.current;
@@ -30,12 +33,12 @@ export function ZooCardSummary({
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", fit);
     };
-  }, [fitLines, text]);
+  }, [fitLines, localized]);
 
   return (
     <p className={className}>
       <span className="zoo-card-summary" ref={summaryRef}>
-        {text.split("\n").map((line, index) => (
+        {localized.split("\n").map((line, index) => (
           <span className="zoo-card-summary-line" key={index}>
             {fitLines ? (
               <span className="zoo-card-summary-line-text">{line}</span>

@@ -414,6 +414,7 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   }
   await checkDetailControls(sketch, ".sketch-result-card", 138);
   const sketchCard = await sketch.locator(".sketch-result-card").boundingBox();
+  const sketchTitle = (await sketch.locator(".sketch-result-card-heading h2").boundingBox())!;
   const initialClosePosition = await closePosition(sketch);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "canShare", {
@@ -447,6 +448,8 @@ test("同じ記録の写真とスケッチを1回の操作で共有し、非対�
   expect(photoCard.x).toBeCloseTo(sketchCard!.x, 1);
   expect(photoCard.y).toBeCloseTo(sketchCard!.y, 1);
   expect(photoCard.width).toBeCloseTo(sketchCard!.width, 1);
+  const photoTitle = (await photo.locator(".replica-gallery-photo-metadata h2").boundingBox())!;
+  expect(Math.abs(photoTitle.y - sketchTitle.y)).toBeLessThan(1);
   expect(sketchCard!.height / sketchCard!.width).toBeCloseTo(498.5 / 346.5, 2);
   expect(await closePosition(photo)).toEqual(initialClosePosition);
   await expect(photo.locator(".zoo-card-summary-line").first()).toHaveCSS(
@@ -497,6 +500,7 @@ test("ギャラリーの一覧と詳細でカードを立体的に切り替え�
   await button(page, "アミメキリンの写真を見る").click();
   const photo = page.getByRole("dialog", { name: "アミメキリンの写真" });
   await expect(photo).toHaveAttribute("data-album-entering", "");
+  await expect(photo.locator(".replica-gallery-photo-metadata")).toHaveCSS("opacity", "0");
   await expect(photo).not.toHaveAttribute("data-album-entering");
   const tilt = photo.locator(".album-card-tilt");
   const bounds = (await tilt.boundingBox())!;

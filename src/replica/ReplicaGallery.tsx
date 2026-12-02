@@ -38,7 +38,11 @@ import { designCardViewport, type SceneViewport } from "../drawing/viewport";
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
-import { SketchResultCardFooter } from "../components/SketchResultCardFooter";
+import {
+  ObservationCardTitle,
+  SketchResultCardFooter,
+} from "../components/SketchResultCardFooter";
+import { useUiLanguage } from "../i18n/UiLanguage";
 import { galleryPhotoLocation } from "./storage";
 import { albumAnimalId, albumRecordName, albumTiles } from "./albumRecords";
 import {
@@ -510,6 +514,7 @@ function EntryCard({
   legacy: boolean;
   turn?: GalleryTab;
 }) {
+  const { language } = useUiLanguage();
   const summary =
     entrySummary(entry, tab, legacy) ??
     (tab === "sketch" ? entry.description : entry.photoDescription);
@@ -560,9 +565,7 @@ function EntryCard({
             alt={entry.samplePhoto ? "見本写真" : "撮影した写真"}
           />
           <div className="replica-gallery-photo-metadata">
-            <h2>
-              <Furi text={albumRecordName(entry) ?? "動物"} />
-            </h2>
+            <ObservationCardTitle title={albumRecordName(entry) ?? "動物"} />
             <div>
               <p>
                 <img
@@ -572,7 +575,7 @@ function EntryCard({
                   alt=""
                 />
                 <time dateTime={entry.createdAt}>
-                  {new Date(entry.createdAt).toLocaleDateString("ja-JP")}
+                  {new Date(entry.createdAt).toLocaleDateString(language === "ja" ? "ja-JP" : language)}
                 </time>
               </p>
               {location && (
@@ -734,7 +737,7 @@ export function ReplicaGallery({
     } else albumHeader.current?.focus({ preventScroll: true });
   }, [areaId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
     if (activeEntry && modal && !modal.open) {
       modal.showModal();
@@ -1119,7 +1122,7 @@ export function ReplicaGallery({
                 )}
             </div>
             {(legacy ? !entries.length : !tiles.some(({ entry }) => entry)) && (
-              <p className="sr-only">{tabs[tab]}はまだありません。</p>
+              <p className="sr-only">{`${tabs[tab]}はまだありません。`}</p>
             )}
           </div>
         </div>

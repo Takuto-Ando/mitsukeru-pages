@@ -20,13 +20,17 @@ export function matchPhotoCandidates(
   choices: readonly ObservationGroup[],
   figmaFlow: boolean,
   search: string,
+  translate: (name: string) => string = (name) => name,
 ): PhotoCandidateChoice[] {
   return (candidates ?? []).flatMap(({ groupId, speciesId }) => {
     const choice = choices.find(({ id }) => id === groupId);
     const name = figmaFlow
       ? choice?.name
       : (kyotoSpeciesById.get(speciesId ?? groupId)?.name ?? choice?.name);
-    return choice && name && normalizeAnimalSearch(name).includes(search)
+    return choice && name && (
+      normalizeAnimalSearch(name).includes(search) ||
+      normalizeAnimalSearch(translate(name)).includes(search)
+    )
       ? [{ groupId, speciesId, name }]
       : [];
   });

@@ -1,8 +1,8 @@
 .observation-start-dialog {
-  --age-paper: #fbf7ed;
+  --age-paper: var(--observation-dialog-paper, #fbf7ed);
   --age-ink: #795d42;
   --age-green: #93aa55;
-  --age-orange: #eeab56;
+  --age-orange: var(--observation-dialog-orange, #eeab56);
   width: min(90%, 364px);
   max-width: none;
   margin: auto;
@@ -16,7 +16,7 @@
 }
 
 .observation-start-dialog::backdrop {
-  background: rgb(0 0 0 / 60%);
+  background: var(--observation-dialog-dim, rgb(0 0 0 / 60%));
 }
 
 .observation-start-close {
@@ -41,7 +41,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(24px, 7.8dvh, 68px) 10px clamp(26px, 5.65dvh, 49px);
-  border-radius: 34px;
+  border-radius: var(--observation-dialog-radius, 34px);
   background: var(--age-paper);
   text-align: center;
 }

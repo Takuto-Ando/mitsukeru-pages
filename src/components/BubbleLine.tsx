@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { HighlightedFuri } from "../furigana/Furigana";
+import { useUiLanguage } from "../i18n/UiLanguage";
 
 export function BubbleLine({
   text,
@@ -10,7 +11,8 @@ export function BubbleLine({
   children?: ReactNode;
   highlights?: readonly string[];
 }) {
-  const characters = Array.from(text).length;
+  const { translate } = useUiLanguage();
+  const characters = Array.from(translate(text)).length;
   return (
     <span className="bubble-line">
       <span
