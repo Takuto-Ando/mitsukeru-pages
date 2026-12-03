@@ -63,23 +63,20 @@ export async function relayShare(request, env) {
   } catch {
     return reply(400);
   }
+  // A cached older client can still attempt the retired standalone upload.
+  if (data?.kind === "photo") return reply(410);
   if (
     !data ||
-    ![undefined, "sketch", "photo"].includes(data.kind) ||
+    ![undefined, "sketch"].includes(data.kind) ||
     typeof data.pngBase64 !== "string" ||
     !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64)
   ) {
     return reply(400);
   }
 
-  const isPhoto = data.kind === "photo";
   const submission = Object.fromEntries(
     Object.keys(fieldLimits).map((key) => [key, data[key]]),
   );
-  if (isPhoto) {
-    submission.kind = "photo";
-    submission.taskName = "撮影写真";
-  }
   if (
     !Object.entries(fieldLimits).every(([key, limit]) => {
       const value = submission[key];
@@ -99,7 +96,6 @@ export async function relayShare(request, env) {
   submission.pngBase64 = data.pngBase64;
   if (data.photoBase64 !== undefined) {
     if (
-      isPhoto ||
       typeof data.photoBase64 !== "string" ||
       data.photoBase64.length % 4 !== 0 ||
       !/^(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(data.photoBase64)
@@ -107,7 +103,7 @@ export async function relayShare(request, env) {
       return reply(400);
     submission.photoBase64 = data.photoBase64;
   }
-  if (!isPhoto && Array.isArray(data.strokes)) {
+  if (Array.isArray(data.strokes)) {
     // Copy only the coordinate data. Other client fields remain on the device.
     if (
       !data.strokes.every(

@@ -1,12 +1,10 @@
 import { drawingScene } from "../collection/drawingScene";
 import { taskById } from "../content/tasks";
+import { albumSketchViewport } from "../drawing/viewport";
 import { loadObservation, updateObservationImages } from "../notebook/storage";
 import type { ObservationRecord } from "../notebook/types";
-import {
-  loadReplicaRecord,
-  shareableReplicaPhoto,
-  type ReplicaShare,
-} from "../replica/storage";
+import type { ReplicaRecord } from "../replica/ReplicaGallery";
+import { hasPendingLegacyPhoto, loadReplicaRecord } from "../replica/storage";
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -19,6 +17,20 @@ async function blobToBase64(blob: Blob): Promise<string> {
 async function photoAttachment(blob: Blob | undefined) {
   if (!blob?.size || !["image/jpeg", "image/png"].includes(blob.type)) return {};
   return { photoBase64: await blobToBase64(blob) };
+}
+
+async function replicaPhotoAttachment(
+  record: ReplicaRecord,
+  includePendingLegacyPhoto: boolean,
+) {
+  if (record.samplePhoto) return {};
+  if (record.photoBlob) return photoAttachment(record.photoBlob);
+  if (!includePendingLegacyPhoto || !record.photo) return {};
+  // f0400bd stored the already resized camera JPEG as a data URL.
+  const photo = /^data:image\/(?:jpeg|png);base64,([a-z0-9+/]+={0,2})$/i.exec(record.photo);
+  return photo && await hasPendingLegacyPhoto(record.id)
+    ? { photoBase64: photo[1] }
+    : {};
 }
 
 export async function buildSharePayload(
@@ -58,7 +70,11 @@ export async function prepareShare(id: string, token: string, includeNotebook: b
   return prepareReplicaShare(id, token);
 }
 
-export async function prepareReplicaShare(id: string, token: string) {
+export async function prepareReplicaShare(
+  id: string,
+  token: string,
+  includePendingLegacyPhoto = false,
+) {
   const record = await loadReplicaRecord(id);
   if (
     !record?.sketch ||
@@ -69,35 +85,29 @@ export async function prepareReplicaShare(id: string, token: string) {
     return;
   const match = /^data:image\/png;base64,([a-z0-9+/=]+)$/i.exec(record.sketch);
   if (!match) throw new Error("Invalid sketch PNG");
+  const task = taskById[record.taskId];
+  const crop = task && albumSketchViewport(task.scene, record.sketchViewport);
+  let pngBase64 = match[1];
+  if (crop) {
+    // Gallery storage preserves scene coordinates. Drive receives the same
+    // finished framing as a sketch saved from the album.
+    const { cropSketchPng } = await import("../notebook/images");
+    pngBase64 = await blobToBase64(
+      await cropSketchPng(record.sketch, crop, task.scene.frameHeight || 400),
+    );
+  }
   return {
     token: token || undefined,
     id,
     createdAt: record.createdAt,
     animalName: record.animalName,
-    taskName: taskById[record.taskId]?.part ?? record.taskId,
+    taskName: task?.part ?? record.taskId,
     groupId: record.groupId,
-    pngBase64: match[1],
-    ...(await photoAttachment(record.samplePhoto ? undefined : record.photoBlob)),
+    pngBase64,
+    ...(await replicaPhotoAttachment(record, includePendingLegacyPhoto)),
     strokes:
       JSON.stringify(record.strokes ?? []).length < 6_000_000
         ? record.strokes
         : undefined,
-  };
-}
-
-export async function prepareReplicaPhotoShare(photo: ReplicaShare["photo"]) {
-  if (!photo) return;
-  const record = await loadReplicaRecord(photo.recordId);
-  const source = shareableReplicaPhoto(record);
-  if (!source || !record?.animalName || !record.groupId) return;
-  const { encodePhotoSubmission } = await import("../notebook/images");
-  return {
-    id: photo.submissionId,
-    kind: "photo" as const,
-    createdAt: record.createdAt,
-    animalName: record.animalName,
-    groupId: record.groupId,
-    taskName: "撮影写真",
-    pngBase64: await blobToBase64(await encodePhotoSubmission(source)),
   };
 }

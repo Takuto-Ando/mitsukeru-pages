@@ -61,6 +61,7 @@ describe("保存と送信マーカーの二重処理", () => {
 
   it("写真と絵を同時に保存しても同じIDで1件だけ提出待ちにする", async () => {
     const capture = record("12345678-capture", {
+      taskId: "giraffe-lashes",
       photoBlob: new Blob([Buffer.from("/9j/4AA=", "base64")], { type: "image/jpeg" }),
     });
     await Promise.all([
@@ -79,11 +80,12 @@ describe("保存と送信マーカーの二重処理", () => {
   });
 
   it("過去の記録・サンプル・外部URLに写真の添付を足さない", async () => {
-    await saveReplicaRecord(record("old"));
+    const taskId = "giraffe-lashes";
+    await saveReplicaRecord(record("old", { taskId }));
     await migrateReplicaShareQueue(QUEUE, ["old"]);
-    await saveReplicaRecord(record("sample", { samplePhoto: true }), QUEUE);
+    await saveReplicaRecord(record("sample", { taskId, samplePhoto: true }), QUEUE);
     await saveReplicaRecord(
-      record("url", { photo: "https://example.org/animal.jpg" }),
+      record("url", { taskId, photo: "https://example.org/animal.jpg" }),
       QUEUE,
     );
     expect(await loadPendingReplicaShares(PHOTO_QUEUE)).toEqual([]);

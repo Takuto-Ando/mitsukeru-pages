@@ -131,6 +131,9 @@ test("保護者同意のある実写を絵と同じ記録IDで1回だけ提出�
   });
   expect(submissions[0]).not.toHaveProperty("kind");
   expect(submissions[0]).not.toHaveProperty("token");
+  const submittedPng = Buffer.from(String(submissions[0].pngBase64), "base64");
+  expect([submittedPng.readUInt32BE(16), submittedPng.readUInt32BE(20)])
+    .toEqual([1021, 1155]); // The tongue card crop at 2×, in PNG's IHDR.
 
   await button(page, "写真を撮る").click();
   await button(page, "アルバム").click();

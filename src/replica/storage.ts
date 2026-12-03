@@ -165,16 +165,6 @@ export async function loadReplicaRecord(
   return record && restoreReplicaRecord(record);
 }
 
-export function shareableReplicaPhoto(record: ReplicaRecord | undefined) {
-  const photo = record?.photo;
-  if (
-    !record?.samplePhoto &&
-    photo &&
-    /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(photo)
-  )
-    return photo;
-}
-
 /** A retake only removes the uncompleted capture, never a saved sketch. */
 export async function discardReplicaPhoto(id: string): Promise<void> {
   const database = await openGallery();
@@ -245,7 +235,7 @@ export async function saveReplicaRecord(
         },
       }
     : record;
-  if (!shareQueue)
+  if (!shareQueue || !record.sketch)
     return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(stored));
 
   const database = await openGallery();
@@ -321,6 +311,18 @@ export async function migrateReplicaShareQueue(
 export function loadPendingReplicaShares(queue: string) {
   return inStore<ReplicaShare[]>(SHARE_STORE, "readonly", (outbox) =>
     outbox.index(SHARE_STATE_INDEX).getAll([queue, "pending"]),
+  );
+}
+
+/** An old photo marker records consent for this capture at shutter time. */
+export async function hasPendingLegacyPhoto(id: string) {
+  const share = await inStore<ReplicaShare | undefined>(
+    SHARE_STORE, "readonly", (outbox) => outbox.get(`photo:${id}`),
+  );
+  return (
+    share?.queue === "zooketch-photo-share-queue-v1" &&
+    share.state === "pending" &&
+    share.photo?.recordId === id
   );
 }
 

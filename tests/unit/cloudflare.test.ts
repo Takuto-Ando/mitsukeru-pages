@@ -155,7 +155,7 @@ test.each(["/9j/4AAQSkZJRg==", "iVBORw0KGgo="])(
   },
 );
 
-test("旧版の未送信写真も固定の課題名で再送できる", async () => {
+test("旧版の独立した写真送信を受け口に転送しない", async () => {
   const upstream = vi
     .spyOn(globalThis, "fetch")
     .mockResolvedValue(Response.json({ ok: true }));
@@ -165,26 +165,15 @@ test("旧版の未送信写真も固定の課題名で再送できる", async ()
         ...fakeSketch,
         id: "photo-test-id",
         kind: "photo",
-        taskName: " =1+1",
+        taskName: "撮影写真",
         token: "untrusted-client-token",
         profileId: "private-profile",
         discovery: "private-note",
       }),
       workerConfig,
     );
-    expect(response.status).toBe(204);
-    expect(upstream).toHaveBeenCalledOnce();
-    expect(upstream.mock.calls[0][0]).toBe(shareEndpoint);
-    expect(JSON.parse(upstream.mock.calls[0][1]!.body as string)).toEqual({
-      id: "photo-test-id",
-      kind: "photo",
-      taskName: "撮影写真",
-      createdAt: fakeSketch.createdAt,
-      animalName: fakeSketch.animalName,
-      groupId: fakeSketch.groupId,
-      pngBase64: fakeSketch.pngBase64,
-      token: fakeToken,
-    });
+    expect(response.status).toBe(410);
+    expect(upstream).not.toHaveBeenCalled();
   } finally {
     upstream.mockRestore();
   }

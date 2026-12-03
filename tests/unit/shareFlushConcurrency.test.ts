@@ -3,7 +3,10 @@ import { installFakeIndexedDb, resetFakeIndexedDb } from "./fakeIndexedDb";
 import { putValue } from "../../src/notebook/database";
 import { observationMetadata } from "../../src/notebook/storage";
 import {
+  claimReplicaShare,
+  finishReplicaShare,
   loadPendingReplicaShares,
+  loadReplicaRecord,
   saveReplicaRecord,
 } from "../../src/replica/storage";
 import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
@@ -64,11 +67,38 @@ async function seedSketch(id = "rec-1") {
     id,
     createdAt: "2026-11-29T00:00:00.000Z",
     sketch: "data:image/png;base64,BBBB",
-    taskId: "giraffe",
-    groupId: "giraffe",
-    animalName: "キリン",
+    taskId: "goat",
+    groupId: "goat",
+    animalName: "ヤギ",
   };
   await saveReplicaRecord(record, QUEUE);
+}
+
+async function seedLegacyPhotoShares(recordIds: string[]) {
+  const database = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("zooketch-figma-replica", 2);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction("shareOutbox", "readwrite");
+      for (const id of recordIds) {
+        tx.objectStore("shareOutbox").put({
+          id: `photo:${id}`,
+          queue: "zooketch-photo-share-queue-v1",
+          state: "pending",
+          retryAt: 0,
+          attempts: 0,
+          photo: { recordId: id, submissionId: `old-photo-${id}` },
+        });
+      }
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    database.close();
+  }
 }
 
 describe("送信キューの二重処理", () => {
@@ -173,6 +203,47 @@ describe("本番中継の送信確認", () => {
     vi.useRealTimers();
   });
 
+  it("旧写真キューは元の絵が送信待ちのときだけ1件にまとめる", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
+    vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
+    vi.stubGlobal("location", new URL("https://zooketch.pages.dev/"));
+    const share = await importShare();
+    share.saveShareConfig({ ...share.loadShareConfig(), consent: true });
+    const record: ReplicaRecord = {
+      id: "paired",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      photo: "data:image/jpeg;base64,/9j/4AA=",
+      sketch: "data:image/png;base64,BBBB",
+      taskId: "goat",
+      groupId: "goat",
+      animalName: "ヤギ",
+    };
+    await saveReplicaRecord(record, QUEUE);
+    const alreadySent = { ...record, id: "sent" };
+    await saveReplicaRecord(alreadySent, QUEUE);
+    const claim = await claimReplicaShare(alreadySent.id, Date.now());
+    await finishReplicaShare(claim!, true, Date.now());
+    await saveReplicaRecord({ ...record, id: "photo-only", sketch: undefined }, QUEUE);
+    await seedLegacyPhotoShares([record.id, alreadySent.id, "photo-only"]);
+    const post = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", post);
+
+    expect(await share.countPendingShares()).toBe(1);
+    await expect(share.flushShareQueue()).resolves.toBe(1);
+    expect(post).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(post.mock.calls[0][1]?.body))).toMatchObject({
+      id: record.id,
+      pngBase64: "BBBB",
+      photoBase64: "/9j/4AA=",
+    });
+    expect(await share.countPendingShares()).toBe(0);
+    expect(await loadReplicaRecord("photo-only")).toHaveProperty("photo", record.photo);
+    await saveReplicaRecord(alreadySent, QUEUE);
+    await expect(share.flushShareQueue()).resolves.toBe(0);
+    expect(post).toHaveBeenCalledOnce();
+  });
+
   it("中継の200では送信待ちを維持し、再送の204で送信済みにする", async () => {
     vi.stubEnv("PROD", true);
     vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
@@ -232,9 +303,9 @@ describe("本番中継の送信確認", () => {
       createdAt: "2026-11-29T00:00:00.000Z",
       photoBlob: new Blob([Buffer.from(photoBase64, "base64")], { type: "image/jpeg" }),
       sketch: "data:image/png;base64,BBBB",
-      taskId: "giraffe",
-      groupId: "giraffe",
-      animalName: "キリン",
+      taskId: "goat",
+      groupId: "goat",
+      animalName: "ヤギ",
       strokes: [[{ x: 5, y: 6 }]],
     };
     await saveReplicaRecord(record, share.replicaShareDestination());
@@ -246,7 +317,7 @@ describe("本番中継の送信確認", () => {
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
     expect(JSON.parse(String(post.mock.calls[0][1]?.body))).toMatchObject({
       id: record.id,
-      groupId: "giraffe",
+      groupId: "goat",
       pngBase64: "BBBB",
       photoBase64,
     });
