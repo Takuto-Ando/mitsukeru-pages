@@ -58,6 +58,7 @@ test("空き枠に読み込み中の色と動きを出し、読み込み後に�
 async function savedGallery(page: Page, oldPaper = false, completed = false) {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
+    localStorage.setItem("zooketch-survey-request-v1", "1");
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
         getUserMedia: async () => {

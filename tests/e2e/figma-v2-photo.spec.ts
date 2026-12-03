@@ -48,12 +48,13 @@ test("撮り直した動物にはクリアの次の難易度を出し、写真�
   page,
 }) => {
   await useTestCamera(page, true);
-  await page.addInitScript(() =>
+  await page.addInitScript(() => {
+    localStorage.setItem("zooketch-survey-request-v1", "1");
     localStorage.setItem(
       "zooketch-observation-preferences-v1",
       JSON.stringify({ difficulty: 1 }),
-    ),
-  );
+    );
+  });
   await page.goto("./");
   await button(page, "つづきから").click();
   await button(page, "シャッター").click();
@@ -238,6 +239,9 @@ test("写真は撮影直後に端末へ保存し、スケッチ完了時に同�
   page,
 }, testInfo) => {
   await useTestCamera(page, true);
+  await page.addInitScript(() =>
+    localStorage.setItem("zooketch-survey-request-v1", "1"),
+  );
   let uploads = 0;
   await page.route("https://script.google.com/macros/**", (route) => {
     uploads++;
