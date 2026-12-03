@@ -227,6 +227,7 @@ export async function identifyReplicaPhoto(
 export async function saveReplicaRecord(
   record: ReplicaRecord,
   shareQueue?: string,
+  { resend = false }: { resend?: boolean } = {},
 ) {
   // WebKit can fail to store a Blob directly. Keep one copy of its bytes
   // and restore the Blob when an album or submission needs it.
@@ -256,9 +257,11 @@ export async function saveReplicaRecord(
       const request = transaction.objectStore(STORE_NAME).put(stored);
       const outbox = transaction.objectStore(SHARE_STORE);
       // The two images and their shared send marker commit together.
-      const lookup = outbox.getKey(record.id);
+      const lookup = outbox.get(record.id);
       lookup.onsuccess = () => {
-        if (lookup.result) return;
+        const existing: ReplicaShare | undefined = lookup.result;
+        if (existing && (!resend || (existing.leaseUntil ?? 0) > Date.now()))
+          return;
         try {
           outbox.put(pendingShare(record.id, shareQueue));
         } catch (error) {
@@ -320,6 +323,13 @@ export function loadPendingReplicaShares(queue: string) {
   return inStore<ReplicaShare[]>(SHARE_STORE, "readonly", (outbox) =>
     outbox.index(SHARE_STATE_INDEX).getAll([queue, "pending"]),
   );
+}
+
+export async function loadReplicaSubmissionState(id: string) {
+  const share = await inStore<ReplicaShare | undefined>(
+    SHARE_STORE, "readonly", (outbox) => outbox.get(id),
+  );
+  return share?.state;
 }
 
 /** An old photo marker records consent for this capture at shutter time. */

@@ -9,6 +9,15 @@ import {
   type UiLocale,
 } from "./i18n/UiLanguage";
 import { pauseHiddenAnimations } from "./replica/visibility";
+import { flushShareQueue, replicaShareDestination } from "./future/share";
+import { showStartupError } from "./recovery/startup";
+import {
+  isSubmissionPhoto,
+  loadReplicaRecord,
+  loadReplicaRecords,
+  loadReplicaSubmissionState,
+  saveReplicaRecord,
+} from "./replica/storage";
 import "./styles/tokens.css";
 import "./replica/visibility.css";
 
@@ -26,7 +35,19 @@ function mount(locale: UiLocale) {
   );
 }
 
-if (language === "ja") mount(japaneseLocale);
+if (!legacy && new URLSearchParams(location.search).get("recover-submission") === "1") {
+  void import("./submission-recovery")
+    .then(({ showRecovery }) => showRecovery({
+      isSubmissionPhoto,
+      loadReplicaRecord,
+      loadReplicaRecords,
+      loadReplicaSubmissionState,
+      saveReplicaRecord,
+      flushShareQueue,
+      replicaShareDestination,
+    }))
+    .catch(showStartupError);
+} else if (language === "ja") mount(japaneseLocale);
 else void prepareUiLocale(language).catch(() => japaneseLocale).then(mount);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

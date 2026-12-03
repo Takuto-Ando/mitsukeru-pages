@@ -118,6 +118,20 @@ describe("保存と送信マーカーの二重処理", () => {
     await saveReplicaRecord(record("rec-1", { photoBlob }), QUEUE);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(0);
   });
+
+  it("選んだ記録だけ明示的に再送でき、送信中のリースを上書きしない", async () => {
+    await seedPending();
+    const now = Date.now();
+    const claim = await claimReplicaShare("rec-1", now);
+    const capture = record("rec-1", { photoBlob });
+    await saveReplicaRecord(capture, QUEUE, { resend: true });
+    expect((await loadPendingReplicaShares(QUEUE))[0].leaseUntil).toBe(claim!.leaseUntil);
+    await finishReplicaShare(claim!, true, now);
+    await saveReplicaRecord(capture, QUEUE, { resend: true });
+    expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([
+      { id: capture.id, attempts: 0 },
+    ]);
+  });
 });
 
 describe("送信リースのタブ競合", () => {

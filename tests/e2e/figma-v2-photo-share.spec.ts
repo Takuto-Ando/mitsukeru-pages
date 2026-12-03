@@ -75,6 +75,71 @@ test.beforeEach(async ({ baseURL, context, page }) => {
   });
 });
 
+test("復旧画面で選んだ端末保存済みの図と写真だけを元のIDで送る", async ({
+  context,
+  page,
+}) => {
+  const submissions = await interceptSubmissions(context);
+  await page.goto("./");
+  await page.evaluate(async () => {
+    localStorage.setItem("zooketch-share-v1", JSON.stringify({ consent: false, consentVersion: 2 }));
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("zooketch-figma-replica", 2);
+      open.onupgradeneeded = () => {
+        open.result.createObjectStore("gallery", { keyPath: "id" });
+        open.result.createObjectStore("shareOutbox", { keyPath: "id" })
+          .createIndex("queueState", ["queue", "state"]);
+      };
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1200;
+      const capture = {
+        id: "saved-giraffe",
+        createdAt: "2026-12-03T12:04:00Z",
+        animalName: "キリン",
+        groupId: "giraffe",
+        taskId: "giraffe-horns",
+        photo: canvas.toDataURL("image/jpeg"),
+        sketch: canvas.toDataURL(),
+      };
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction("gallery", "readwrite");
+        const gallery = transaction.objectStore("gallery");
+        gallery.put(capture);
+        gallery.put({ ...capture, id: "another-giraffe", createdAt: "2026-12-03T11:00:00Z" });
+        gallery.put({ ...capture, id: "sample", samplePhoto: true, createdAt: "2026-12-03T11:42:00Z" });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+
+  await page.goto("./?recover-submission=1");
+  await expect(page.getByRole("heading", { name: "保存した記録を送る" })).toBeVisible();
+  const selected = page.getByRole("button", { name: /21:04.*キリンを送る/ });
+  await expect(page.getByRole("button")).toHaveCount(2);
+  await selected.click();
+  await expect(page.getByRole("status")).toHaveText(/研究用の送信をオン/);
+  expect(submissions).toEqual([]);
+  await page.evaluate(() => localStorage.setItem("zooketch-share-v1", JSON.stringify({ consent: true, consentVersion: 2 })));
+  await selected.click();
+  await expect(page.getByRole("status")).toHaveText("写真とスケッチを送信しました。");
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({
+    id: "saved-giraffe",
+    createdAt: "2026-12-03T12:04:00Z",
+    pngBase64: expect.stringMatching(/^iVBOR/),
+    photoBase64: expect.stringMatching(/^\/9j\//),
+  });
+  const png = Buffer.from(String(submissions[0].pngBase64), "base64");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([503, 570]);
+});
+
 test("表示枠を保存していないツノの提出待ちも、切り出して同じIDで再送する", async ({
   context,
   page,
