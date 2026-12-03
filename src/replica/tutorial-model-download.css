@@ -25,18 +25,22 @@ dialog.tutorial-model-download {
   translate: 0 -7px;
 }
 
-.tutorial-model-download::backdrop {
+:is(.tutorial-model-download, .survey-request-dialog)::backdrop {
   background: rgb(52 52 52 / 75%);
 }
 
-:root:has(.replica-app[data-variant="product"] .tutorial-model-download:is([open], .tutorial-model-download--camera)) {
+:root:has(.replica-app[data-variant="product"] :is(
+  .tutorial-model-download[open],
+  .tutorial-model-download--camera,
+  .survey-request-dialog[open]
+)) {
   --dimmed-edge-top: color-mix(in srgb, #343434 75%, var(--edge-top));
   --dimmed-edge-bottom: color-mix(in srgb, #343434 75%, var(--edge-bottom));
 }
 
 /* The viewport and the dialog paint different regions, so each area is
    shaded once, including the strips Safari uses for the browser chrome. */
-.replica-app[data-variant="product"] .tutorial-model-download::backdrop {
+.replica-app[data-variant="product"] :is(.tutorial-model-download, .survey-request-dialog)::backdrop {
   clip-path: inset(
     max(12px, env(safe-area-inset-top))
     max(0px, calc((100vw - 402px) / 2))
@@ -70,6 +74,10 @@ dialog.tutorial-model-download {
 
 .tutorial-model-download--camera button {
   pointer-events: auto;
+}
+
+.replica-app:has(.survey-request-dialog[open]) .tutorial-model-download--camera {
+  visibility: hidden;
 }
 
 .tutorial-model-meter {

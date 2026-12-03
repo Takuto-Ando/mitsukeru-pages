@@ -42,6 +42,7 @@ import {
   discardReplicaPhoto,
   galleryPhotoLocation,
   hasReplicaHistory,
+  hasTwoCompletedObservations,
   identifyReplicaPhoto,
   imageDataURL,
   loadClearedTaskIds,
@@ -71,6 +72,7 @@ const AlbumSavedToast = lazy(() =>
     default: AlbumSavedToast,
   })),
 );
+const SurveyRequestDialog = lazy(() => import("./SurveyRequestDialog"));
 const ReplicaCamera = lazy(() =>
   import("./ReplicaCamera").then(({ ReplicaCamera }) => ({
     default: ReplicaCamera,
@@ -160,6 +162,15 @@ const chromeColors: Partial<Record<Screen, string>> = {
 };
 
 const playedKey = "zooketch-replica-played-v1";
+const surveyRequestKey = "zooketch-survey-request-v1";
+
+function hasDismissedSurveyRequest() {
+  try {
+    return localStorage.getItem(surveyRequestKey) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function hasPlayedBefore() {
   try {
@@ -205,6 +216,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [tutorial, setTutorial] = useState(false);
   const [challengeLeaving, setChallengeLeaving] = useState(false);
   const [cameraModelLoading, setCameraModelLoading] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [surveyRequested, setSurveyRequested] = useState(false);
+  const canRequestSurvey =
+    !legacy && screen === "camera" && !tutorial && !settingsOpen;
+  const showSurveyDialog = canRequestSurvey && surveyRequested;
   useEffect(() => {
     if (legacy || hasPlayed) return;
     let active = true;
@@ -233,7 +249,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     const challenge = screen === "challenge" || (screen === "draw" && challengeLeaving);
     const chromeColor = challenge
       ? tutorial ? chromeColors.challenge : undefined
-      : screen === "camera" && cameraModelLoading
+      : screen === "camera" && (cameraModelLoading || showSurveyDialog)
         ? chromeColors["tutorial-models"]
         : chromeColors[screen];
     const sketch = challenge || screen === "draw" || screen === "result";
@@ -247,7 +263,14 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       if (previous === null) theme.removeAttribute("content");
       else theme.setAttribute("content", previous);
     };
-  }, [cameraModelLoading, challengeLeaving, legacy, screen, tutorial]);
+  }, [
+    cameraModelLoading,
+    challengeLeaving,
+    legacy,
+    screen,
+    showSurveyDialog,
+    tutorial,
+  ]);
   useEffect(() => {
     if (legacy) return;
     const root = document.documentElement;
@@ -270,11 +293,47 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       setScreen((active) => (active === "tutorial-models" ? "camera" : active)),
     [setScreen],
   );
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [albumPrompt, setAlbumPrompt] = useState(false);
+  const surveyDismissed = useRef(false);
   const settingsTrigger = useRef<HTMLElement | null>(null);
   const [preferences, setPreferences] = useState(loadObservationPreferences);
   const [startPreferencesOpen, setStartPreferencesOpen] = useState(false);
   const startTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!canRequestSurvey) return;
+    if (surveyDismissed.current || hasDismissedSurveyRequest()) {
+      setSurveyRequested(false);
+      return;
+    }
+    let active = true;
+    const closeFromOtherTab = (event: StorageEvent) => {
+      if (event.key === surveyRequestKey && event.newValue === "1") {
+        surveyDismissed.current = true;
+        setSurveyRequested(false);
+      }
+    };
+    window.addEventListener("storage", closeFromOtherTab);
+    void hasTwoCompletedObservations().then((eligible) => {
+      if (active && eligible && !surveyDismissed.current && !hasDismissedSurveyRequest()) {
+        setSurveyRequested(true);
+      }
+    }, () => {});
+    return () => {
+      active = false;
+      window.removeEventListener("storage", closeFromOtherTab);
+    };
+  }, [canRequestSurvey]);
+
+  function dismissSurveyRequest() {
+    surveyDismissed.current = true;
+    setSurveyRequested(false);
+    try {
+      localStorage.setItem(surveyRequestKey, "1");
+    } catch {
+      // The request stays dismissed until the end of this session.
+    }
+  }
 
   function updatePreferences(next: ObservationPreferences) {
     setPreferences(next);
@@ -994,7 +1053,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   onModelDownloadVisibility={setCameraModelLoading}
                   onFreeDraw={() => setScreen("free")}
                   onHome={() => setScreen("title")}
-                  onGallery={() => setScreen("gallery")}
+                  onGallery={() => {
+                    setAlbumPrompt(false);
+                    setScreen("gallery");
+                  }}
+                  albumPrompt={albumPrompt}
                   suspended={settingsOpen}
                   onSettings={
                     legacy
@@ -1187,6 +1250,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   surveyUrl={surveyUrl}
                   showProgress={!legacy}
                   onDone={() => {
+                    if (!legacy) setAlbumPrompt(true);
                     setTutorial(false);
                     restartCamera();
                   }}
@@ -1219,6 +1283,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         {toastCaptureId && (
           <Suspense fallback={null}>
             <AlbumSavedToast key={toastCaptureId} />
+          </Suspense>
+        )}
+        {showSurveyDialog && (
+          <Suspense fallback={null}>
+            <SurveyRequestDialog onDismiss={dismissSurveyRequest} />
           </Suspense>
         )}
         {!legacy && startPreferencesOpen && (

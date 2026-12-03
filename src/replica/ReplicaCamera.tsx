@@ -68,6 +68,7 @@ export function ReplicaCamera({
   onHome,
   onFreeDraw,
   onSettings,
+  albumPrompt = false,
   suspended = false,
 }: {
   tutorial: boolean;
@@ -79,6 +80,7 @@ export function ReplicaCamera({
   onHome: () => void;
   onFreeDraw: () => void;
   onSettings?: (trigger: HTMLButtonElement) => void;
+  albumPrompt?: boolean;
   suspended?: boolean;
 }) {
   useModelPreload({ enabled: legacy });
@@ -764,6 +766,7 @@ export function ReplicaCamera({
           aria-label={legacy ? "ギャラリー" : "アルバム"}
           onClick={onGallery}
           disabled={tutorial}
+          data-album-prompt={(albumPrompt && !tutorial && !legacy) || undefined}
         >
           {legacy ? (
             <img

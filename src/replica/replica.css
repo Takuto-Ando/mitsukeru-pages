@@ -82,6 +82,7 @@
   .replica-app[data-variant="product"] :is(
     .observation-start-dialog[open] .observation-start-panel,
     .settings-dialog[open],
+    .survey-request-dialog[open],
     .language-dialog[open],
     .replica-photo-picker,
     .tutorial-model-download[open],

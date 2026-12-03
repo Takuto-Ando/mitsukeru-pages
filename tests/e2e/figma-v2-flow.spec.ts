@@ -484,8 +484,16 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(
     button("ありがとう！").locator(".intro-action-icon"),
   ).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await button("ありがとう！").click();
   await expect(node("38-1026")).toBeVisible();
+  await expect(button("アルバム")).toHaveAttribute("data-album-prompt", "true");
+  const pulse = await button("アルバム").evaluate((album) => {
+    const style = getComputedStyle(album, "::before");
+    return [style.animationName, style.backgroundColor];
+  });
+  expect(pulse).toEqual(["album-invitation-pulse", "rgba(249, 168, 70, 0.4)"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await button("アルバム").click();
   await page.getByRole("button", { name: /アフリカの草原/ }).click();
   await expect(node("63-6390")).toBeVisible();
@@ -501,6 +509,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   await expect(node("733-3677")).toBeVisible();
   await button("写真を撮る").click();
   await expect(node("38-1026")).toBeVisible();
+  await expect(button("アルバム")).not.toHaveAttribute("data-album-prompt");
 });
 
 test("フローBは写真確認から通常の難易度選択と描画を通って撮影に戻る", async ({
@@ -611,7 +620,9 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   await expect(settings.locator(".observation-preference-row ruby")).toHaveCount(0);
   expect(await settingsAction.boundingBox()).toEqual(layoutBefore);
   await expect(settings.getByText("絵の自動送信（研究用）", { exact: true })).toHaveCount(0);
-  const consent = settings.getByRole("checkbox");
+  const consent = settings.getByRole("checkbox", {
+    name: "保存した絵を研究用に自動で送る",
+  });
   await expect(consent).toBeVisible();
   await expect(consent).toHaveCSS("accent-color", "rgb(134, 168, 67)");
   if (usesProductionShare(test.info().project.use.baseURL!)) {
@@ -624,7 +635,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
           JSON.parse(localStorage.getItem("zooketch-share-v1") ?? "{}"),
         ),
       )
-      .toEqual({ consent: false });
+      .toEqual({ consent: false, photoConsent: false });
   } else {
     await expect(consent).not.toBeChecked();
   }

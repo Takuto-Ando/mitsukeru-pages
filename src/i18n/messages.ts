@@ -320,6 +320,11 @@ export const messages: Record<string, Translation> = {
   せってい: ["Settings", "设置"],
   設定: ["Settings", "设置"],
   設定を閉じる: ["Close settings", "关闭设置"],
+  修了制作のアンケートに: ["Help with our graduation", "毕业制作问卷"],
+  ご協力ください: ["project survey", "请您协助填写"],
+  "（所要時間：最大3分）": ["(Up to 3 minutes)", "（预计用时：最多3分钟）"],
+  アンケートへ: ["Open survey", "打开问卷"],
+  "※別ページに遷移します。": ["Opens in a new tab.", "将在新标签页中打开。"],
   端末に保存: ["Save to device", "保存到设备"],
   "絵の自動送信（研究用）": [
     "Send drawings for research",
