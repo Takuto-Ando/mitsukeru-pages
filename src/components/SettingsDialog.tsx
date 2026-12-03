@@ -52,9 +52,12 @@ export function SettingsDialog({
     if (open && !element?.open) {
       wasOpen.current = true;
       stopSpeech();
-      setShare(loadShareConfig());
+      const currentShare = loadShareConfig();
+      setShare(currentShare);
       element?.showModal();
       refreshPending();
+      if (product && currentShare.consent)
+        void flushShareQueue().then(refreshPending);
     } else if (!open && wasOpen.current) {
       wasOpen.current = false;
       if (element?.open) element.close();
@@ -63,7 +66,7 @@ export function SettingsDialog({
       if (returnFocus?.current?.isConnected)
         returnFocus.current.focus({ preventScroll: true });
     }
-  }, [open, returnFocus]);
+  }, [open, product, returnFocus]);
   return (
     <dialog
       ref={dialog}

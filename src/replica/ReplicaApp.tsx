@@ -492,13 +492,22 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       : undefined);
 
   useEffect(() => {
+    if (legacy) return;
     const send = () => {
       void flushShareQueue();
     };
-    if (legacy) return;
+    const sendWhenVisible = () => {
+      if (document.visibilityState === "visible") send();
+    };
     send();
     window.addEventListener("online", send);
-    return () => window.removeEventListener("online", send);
+    window.addEventListener("pageshow", send);
+    document.addEventListener("visibilitychange", sendWhenVisible);
+    return () => {
+      window.removeEventListener("online", send);
+      window.removeEventListener("pageshow", send);
+      document.removeEventListener("visibilitychange", sendWhenVisible);
+    };
   }, [legacy]);
 
   useEffect(() => {

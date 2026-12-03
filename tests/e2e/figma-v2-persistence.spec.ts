@@ -76,6 +76,27 @@ async function storedSketches(page: Page) {
   return (await storedSketchRows(page)).map((row) => row.id);
 }
 
+async function storedSubmission(page: Page, id: string) {
+  return page.evaluate(async (recordId) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("zooketch-figma-replica");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise<{ state: string; attempts: number; leaseUntil?: number }>(
+        (resolve, reject) => {
+          const request = db.transaction("shareOutbox").objectStore("shareOutbox").get(recordId);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        },
+      );
+    } finally {
+      db.close();
+    }
+  }, id);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
@@ -144,7 +165,7 @@ test("保存時の容量不足を表示し、空きができたら描いた絵�
   await expect.poll(() => storedSketches(page)).toHaveLength(1);
 });
 
-test("localStorage容量不足と通信断のあと、再読み込みしても同じ図・写真のペアを送る", async ({
+test("通信断のあとSafariに戻ると送信を再開し、再読み込み後も同じ図・写真のペアを送る", async ({
   context,
   page,
 }) => {
@@ -191,15 +212,21 @@ test("localStorage容量不足と通信断のあと、再読み込みしても�
   const [id] = await storedSketches(page);
   expect(requests).toEqual([]);
 
+  await page.evaluate(() => {
+    sessionStorage.removeItem("test:share-offline");
+    // A page restored from Safari's back-forward cache may miss the online event.
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect.poll(() => requests.length).toBe(1);
+  await expect.poll(() => storedSubmission(page, id)).toMatchObject({
+    state: "pending",
+    attempts: 1,
+    leaseUntil: undefined,
+  });
+
   await page.reload();
   const secondTab = await context.newPage();
-  await Promise.all([
-    secondTab.goto(new URL("./", base).href),
-    page.evaluate(() => {
-      sessionStorage.removeItem("test:share-offline");
-      window.dispatchEvent(new Event("online"));
-    }),
-  ]);
+  await secondTab.goto(new URL("./", base).href);
   await expect.poll(() => requests.length, { timeout: 12_000 }).toBe(2);
   expect(requests[0]).toMatchObject({
     id,
@@ -207,29 +234,7 @@ test("localStorage容量不足と通信断のあと、再読み込みしても�
     photoBase64: expect.stringMatching(/^\/9j\//),
   });
   expect(requests[1]).toEqual(requests[0]);
-  await expect
-    .poll(() =>
-      page.evaluate(async (recordId) => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-          const request = indexedDB.open("zooketch-figma-replica");
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-        try {
-          return await new Promise<string>((resolve, reject) => {
-            const request = db
-              .transaction("shareOutbox")
-              .objectStore("shareOutbox")
-              .get(recordId);
-            request.onsuccess = () => resolve(request.result?.state);
-            request.onerror = () => reject(request.error);
-          });
-        } finally {
-          db.close();
-        }
-      }, id),
-    )
-    .toBe("sent");
+  await expect.poll(() => storedSubmission(page, id)).toMatchObject({ state: "sent" });
 
   await secondTab.close();
   await page.reload();
