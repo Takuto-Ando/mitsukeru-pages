@@ -20,6 +20,25 @@
   --challenge-fade-in: 340ms;
 }
 
+/* Keep the normal challenge in the page layer so Safari can extend its
+   background into the browser bars without tinting another fixed layer. */
+.replica-app [data-sketch-stage="observation"] > .design3-challenge {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  inline-size: 100vw;
+  block-size: 100dvh;
+  translate: -50% 0;
+}
+
+.replica-app:has([data-sketch-stage="observation"]) {
+  position: relative;
+}
+
+.replica-app:has([data-sketch-stage="observation"]) > .replica-album-toast {
+  position: absolute;
+  width: min(calc(100vw - 36px), 353px);
+}
+
 .replica-app[data-variant="product"] {
   --praise-fade-in: 300ms;
   --praise-rgb: 206 140 52;
@@ -27,9 +46,23 @@
 }
 
 /* The outgoing easel remains behind the challenge during the fade. */
-.replica-app[data-screen="challenge"] [data-sketch-stage] > [inert] > .design3-intro,
-.replica-app[data-screen="challenge"] [data-sketch-stage] > [inert] > .design3-intro::before {
+.replica-app[data-screen="challenge"] [data-sketch-stage="tutorial"] > [inert] > .design3-intro,
+.replica-app[data-screen="challenge"] [data-sketch-stage="tutorial"] > [inert] > .design3-intro::before {
   background: var(--challenge-color);
+}
+
+.replica-app[data-screen="challenge"] [data-sketch-stage="observation"]
+  > [inert] > .design3-intro {
+  background-color: var(--edge-top);
+}
+
+.replica-app[data-screen="challenge"] [data-sketch-stage="observation"]
+  > [inert] > .design3-intro::before {
+  background-color: var(--edge-bottom);
+}
+
+:root:has(.replica-app[data-screen="challenge"] [data-sketch-stage="observation"]) {
+  --edge-split: calc(var(--entry-meadow) + var(--easel-drop));
 }
 
 .replica-app[data-variant="product"] .design3-challenge > .difficulty-pill {
@@ -88,6 +121,21 @@
   pointer-events: none;
 }
 
+/* The normal flow paints the color behind the pattern from the viewport. */
+[data-sketch-stage="observation"] .challenge-background {
+  background-color: transparent;
+}
+
+.replica-app[data-screen="draw"]
+  [data-sketch-stage="observation"]:has(.design3-challenge) {
+  background-color: var(--edge-top);
+}
+
+.replica-app[data-screen="draw"]
+  [data-sketch-stage="observation"]:has(.design3-challenge) .design3-draw {
+  background-color: transparent;
+}
+
 .challenge-background::before {
   position: absolute;
   inset: -64px;
@@ -113,23 +161,26 @@
 }
 
 .replica-app[data-variant="product"]:has(
-    .design3-challenge[data-leaving], .design3-photo-celebration[data-purpose="sketch"]
+    [data-sketch-stage="observation"] > .design3-challenge,
+    [data-sketch-stage="tutorial"] .design3-challenge[data-leaving],
+    .design3-photo-celebration[data-purpose="sketch"]
   )
   > .replica-viewport-edge {
   visibility: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:has(.replica-app[data-variant="product"] .design3-challenge[data-leaving]) {
+  :root:has(
+      .replica-app[data-screen="challenge"] [data-sketch-stage="observation"],
+      .replica-app[data-variant="product"] .design3-challenge[data-leaving]
+    ) {
     transition-property: --edge-top, --edge-bottom;
     transition-duration: var(--scene-exit);
     transition-timing-function: ease-out;
   }
 
-  /* Safari animates the color around its controls after the page updates it. */
-  .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro[data-entry-lettering="loading"],
-  .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro[data-entry-lettering="loading"]::before {
-    transition: background-color 120ms ease-in-out;
+  :root:has(.replica-app[data-screen="challenge"] [data-sketch-stage="observation"]) {
+    transition-timing-function: ease-in-out;
   }
 
   .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro
@@ -155,9 +206,19 @@
     transition: opacity var(--scene-enter, var(--scene-exit)) ease-out;
   }
 
+  .replica-app[data-screen="draw"]
+    [data-sketch-stage="observation"]:has(.design3-challenge) .design3-draw {
+    transition: opacity var(--scene-exit) ease-out;
+  }
+
   @starting-style {
     .replica-app[data-variant="product"]
       :is(.design3-challenge, .design3-photo-celebration[data-purpose="sketch"]):not([data-leaving]) {
+      opacity: 0;
+    }
+
+    .replica-app[data-screen="draw"]
+      [data-sketch-stage="observation"]:has(.design3-challenge) .design3-draw {
       opacity: 0;
     }
   }

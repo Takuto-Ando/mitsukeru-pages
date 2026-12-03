@@ -85,17 +85,21 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   await expect(page.locator("html")).toHaveAttribute(
     "data-challenge-entry-colors",
     [
-      ...Array(4).fill("rgb(249, 168, 70)"),
+      "rgb(255, 250, 240)",
+      "rgb(223, 230, 195)",
+      "rgb(255, 250, 240)",
+      "rgb(223, 230, 195)",
       "rgb(255, 250, 240)",
       "rgb(223, 230, 195)",
     ].join("|"),
   );
   await expect(easel.locator("..")).toHaveAttribute("inert", "");
-  await expect(easel).toHaveCSS("transition-duration", "0.12s");
+  await expect(page.locator("html")).toHaveCSS("transition-duration", "0.235s");
   await expect(easel).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
+  await expect(page.locator('meta[name="theme-color"]')).not.toHaveAttribute("content");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(challenge).toHaveCSS("position", "absolute");
   await expect(challenge).toHaveCSS("transition-duration", "0.34s");
   const fade = await challenge.evaluate(async (node) => {
     const transition = node.getAnimations().find(
@@ -131,11 +135,14 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   expect(fade.fullViewport).toBe(true);
   for (const side of ["top", "bottom"] as const) {
     const edge = viewportEdge(page, side);
-    await expect(edge).toHaveCSS("visibility", "visible");
-    await expect(edge).toHaveCSS("background-color", "rgb(249, 168, 70)");
+    await expect(edge).toHaveCSS("visibility", "hidden");
   }
   const background = challenge.locator(".challenge-background");
-  await expect(background).toHaveCSS("background-color", "rgb(249, 168, 70)");
+  await expect(background).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const groundColor = await easel.evaluate((node) =>
+    getComputedStyle(node, "::before").backgroundColor,
+  );
+  expect(groundColor).toBe("rgb(249, 168, 70)");
   const pattern = () =>
     background.evaluate((element) => {
       const style = getComputedStyle(element, "::before");
@@ -164,6 +171,15 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
       document.documentElement.dataset.canvasBelowFade = String(
         Boolean(canvas && !canvas.closest("[inert]") && canvas.getBoundingClientRect().height > 0),
       );
+      const top = document.querySelector('[data-edge="top"]')!;
+      const bottom = document.querySelector('[data-edge="bottom"]')!;
+      document.documentElement.dataset.drawFadeEdges = String(
+        getComputedStyle(top).visibility === "hidden" &&
+        getComputedStyle(bottom).visibility === "hidden" &&
+        canvas !== null &&
+        getComputedStyle(canvas.closest("[data-sketch-stage]")!).backgroundColor ===
+          getComputedStyle(document.documentElement).backgroundColor,
+      );
     });
   });
   try {
@@ -177,6 +193,7 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
     releaseDrawing();
   }
   await expect(page.locator("html")).toHaveAttribute("data-canvas-below-fade", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-draw-fade-edges", "true");
   await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
   await expect(challenge).toHaveCount(0);
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 250, 240)");

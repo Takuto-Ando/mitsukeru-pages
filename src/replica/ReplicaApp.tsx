@@ -198,6 +198,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [screen, updateScreen] = useState<Screen>(legacy ? "splash" : "title");
   const [resumeEntry, setResumeEntry] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(() => !legacy && hasPlayedBefore());
+  const [tutorial, setTutorial] = useState(false);
   const [challengeLeaving, setChallengeLeaving] = useState(false);
   const [cameraModelLoading, setCameraModelLoading] = useState(false);
   useEffect(() => {
@@ -225,12 +226,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }, [legacy]);
   useLayoutEffect(() => {
     if (legacy) return;
-    const chromeColor = screen === "camera" && cameraModelLoading
-      ? chromeColors["tutorial-models"]
-      : screen === "draw" && challengeLeaving
-        ? chromeColors.challenge
+    const challenge = screen === "challenge" || (screen === "draw" && challengeLeaving);
+    const chromeColor = challenge
+      ? tutorial ? chromeColors.challenge : undefined
+      : screen === "camera" && cameraModelLoading
+        ? chromeColors["tutorial-models"]
         : chromeColors[screen];
-    const sketch = screen === "draw" || screen === "result";
+    const sketch = challenge || screen === "draw" || screen === "result";
     if (!chromeColor && !sketch) return;
     const theme = document.querySelector('meta[name="theme-color"]');
     if (!theme) return;
@@ -241,7 +243,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       if (previous === null) theme.removeAttribute("content");
       else theme.setAttribute("content", previous);
     };
-  }, [cameraModelLoading, challengeLeaving, legacy, screen]);
+  }, [cameraModelLoading, challengeLeaving, legacy, screen, tutorial]);
   useEffect(() => {
     if (legacy) return;
     const root = document.documentElement;
@@ -301,7 +303,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     window.location.assign(surveyUrl);
   }, [legacy, screen, surveyUrl]);
   const [introPage, setIntroPage] = useState(0);
-  const [tutorial, setTutorial] = useState(false);
   useModelPreload({
     enabled: !legacy,
     warmPhoto: true,
@@ -906,7 +907,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     : screen
               }
               className="replica-screen"
-              data-sketch-stage={sketchStage || undefined}
+              data-sketch-stage={sketchStage ? (tutorial ? "tutorial" : "observation") : undefined}
               data-first-intro={
                 (screen === "intro" && introPage === 0) || undefined
               }
