@@ -3,7 +3,9 @@ import { zooAnimalIdByName } from "../content/zooAnimalSummaries";
 import { albumSilhouetteForAnimal, animalIdInAlbum } from "../content/zooAreas";
 import type { ReplicaRecord } from "./ReplicaGallery";
 
-export function albumAnimalId(entry: ReplicaRecord) {
+export function albumAnimalId(
+  entry: Pick<ReplicaRecord, "groupId" | "taskId" | "animalName" | "samplePhoto">,
+) {
   const task = entry.taskId ? taskById[entry.taskId] : undefined;
   const id =
     entry.groupId ??
@@ -15,6 +17,10 @@ export function albumAnimalId(entry: ReplicaRecord) {
 
 type AlbumTile = { animalId?: string; entry?: ReplicaRecord };
 
+export function hasAlbumMedia(entry: ReplicaRecord, tab: "sketch" | "photo") {
+  return !!(entry[tab] || (tab === "photo" && entry.photoBlob));
+}
+
 /** Keep each pair on one row and leave at most one unpaired last tile. */
 export function albumTiles(
   records: readonly ReplicaRecord[],
@@ -25,7 +31,7 @@ export function albumTiles(
   const byAnimal = new Map(animalIds.map((id) => [id, [] as ReplicaRecord[]]));
   const unidentified: ReplicaRecord[] = [];
   const available = records
-    .filter((entry) => entry.sketch && entry[tab])
+    .filter((entry) => entry.sketch && hasAlbumMedia(entry, tab))
     .sort(
       (a, b) =>
         b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),

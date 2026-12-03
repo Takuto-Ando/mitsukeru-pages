@@ -501,9 +501,10 @@ export function ReplicaCamera({
     const ratio = legacy ? undefined : cameraPhotoRatio;
     try {
       const shot =
-        frame && drawCameraFrame(frame, 1000, cameraZoom.digital, ratio);
+        frame &&
+        drawCameraFrame(frame, legacy ? 1000 : 1280, cameraZoom.digital, ratio);
       if (shot) {
-        const photo = shot.canvas.toDataURL("image/jpeg", 0.82);
+        const photo = shot.canvas.toDataURL("image/jpeg", legacy ? 0.82 : 0.8);
         let recognitionInput: CameraCapture["recognitionInput"];
         if (!legacy && !sample && video.current) {
           try {

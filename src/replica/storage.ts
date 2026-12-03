@@ -5,6 +5,21 @@ const STORE_NAME = "gallery";
 const SHARE_STORE = "shareOutbox";
 const SHARE_STATE_INDEX = "queueState";
 
+type StoredReplicaRecord = Omit<ReplicaRecord, "photoBlob"> & {
+  photoBlob?: Blob | { bytes: Uint8Array<ArrayBuffer>; type: string };
+};
+
+function restoreReplicaRecord(record: StoredReplicaRecord): ReplicaRecord {
+  const photo = record.photoBlob;
+  return {
+    ...record,
+    photoBlob:
+      photo && !(photo instanceof Blob)
+        ? new Blob([photo.bytes], { type: photo.type })
+        : photo,
+  };
+}
+
 export type ReplicaShare = {
   id: string;
   queue: string;
@@ -76,8 +91,11 @@ async function inStore<T>(
   }
 }
 
-export function loadReplicaRecords(): Promise<ReplicaRecord[]> {
-  return inStore(STORE_NAME, "readonly", (gallery) => gallery.getAll());
+export async function loadReplicaRecords(): Promise<ReplicaRecord[]> {
+  const records = await inStore<StoredReplicaRecord[]>(
+    STORE_NAME, "readonly", (gallery) => gallery.getAll(),
+  );
+  return records.map(restoreReplicaRecord);
 }
 
 export async function hasReplicaHistory(): Promise<boolean> {
@@ -85,7 +103,7 @@ export async function hasReplicaHistory(): Promise<boolean> {
 }
 
 async function collectGalleryIds(
-  selectId: (record: ReplicaRecord) => string | undefined,
+  selectId: (record: StoredReplicaRecord) => string | undefined,
   limit = Infinity,
 ): Promise<Set<string>> {
   const database = await openGallery();
@@ -132,14 +150,19 @@ export async function loadPhotographedGroupIds(
 ): Promise<Set<string>> {
   const { albumAnimalId } = await import("./albumRecords");
   return collectGalleryIds((record) =>
-    record.id !== excludeId && record.photo ? albumAnimalId(record) : undefined,
+    record.id !== excludeId && (record.photo || record.photoBlob)
+      ? albumAnimalId(record)
+      : undefined,
   );
 }
 
-export function loadReplicaRecord(
+export async function loadReplicaRecord(
   id: string,
 ): Promise<ReplicaRecord | undefined> {
-  return inStore(STORE_NAME, "readonly", (gallery) => gallery.get(id));
+  const record = await inStore<StoredReplicaRecord | undefined>(
+    STORE_NAME, "readonly", (gallery) => gallery.get(id),
+  );
+  return record && restoreReplicaRecord(record);
 }
 
 export function shareableReplicaPhoto(record: ReplicaRecord | undefined) {
@@ -161,8 +184,9 @@ export async function discardReplicaPhoto(id: string): Promise<void> {
       const gallery = transaction.objectStore(STORE_NAME);
       const request = gallery.get(id);
       request.onsuccess = () => {
-        const record = request.result as ReplicaRecord | undefined;
-        if (record?.photo && !record.sketch) gallery.delete(id);
+        const record = request.result as StoredReplicaRecord | undefined;
+        if (record && (record.photo || record.photoBlob) && !record.sketch)
+          gallery.delete(id);
       };
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(transaction.error);
@@ -187,14 +211,15 @@ export async function identifyReplicaPhoto(
       const transaction = database.transaction(STORE_NAME, "readwrite");
       const gallery = transaction.objectStore(STORE_NAME);
       const request = gallery.get(id);
-      let updated: ReplicaRecord | undefined;
+      let updated: StoredReplicaRecord | undefined;
       request.onsuccess = () => {
-        const record = request.result as ReplicaRecord | undefined;
-        if (!record?.photo) return;
+        const record = request.result as StoredReplicaRecord | undefined;
+        if (!record || (!record.photo && !record.photoBlob)) return;
         updated = { ...record, ...details };
         gallery.put(updated);
       };
-      transaction.oncomplete = () => resolve(updated);
+      transaction.oncomplete = () =>
+        resolve(updated && restoreReplicaRecord(updated));
       transaction.onabort = () => reject(transaction.error);
       transaction.onerror = () => reject(transaction.error);
     });
@@ -206,11 +231,22 @@ export async function identifyReplicaPhoto(
 export async function saveReplicaRecord(
   record: ReplicaRecord,
   shareQueue?: string,
-  photoQueue?: string,
 ) {
-  const queuePhoto = photoQueue && shareableReplicaPhoto(record);
-  if (!shareQueue && !queuePhoto)
-    return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(record));
+  // WebKit can fail to store a Blob directly. Keep one copy of its bytes
+  // and restore the Blob when an album or submission needs it.
+  const photo = record.photoBlob;
+  const stored: StoredReplicaRecord = photo
+    ? {
+        ...record,
+        photo: undefined,
+        photoBlob: {
+          bytes: new Uint8Array(await photo.arrayBuffer()),
+          type: photo.type,
+        },
+      }
+    : record;
+  if (!shareQueue)
+    return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(stored));
 
   const database = await openGallery();
   try {
@@ -219,37 +255,19 @@ export async function saveReplicaRecord(
         [STORE_NAME, SHARE_STORE],
         "readwrite",
       );
-      const request = transaction.objectStore(STORE_NAME).put(record);
+      const request = transaction.objectStore(STORE_NAME).put(stored);
       const outbox = transaction.objectStore(SHARE_STORE);
-      // Media and its send markers commit together, even offline.
-      function queueOnce(id: string, makeShare: () => ReplicaShare) {
-        const lookup = outbox.getKey(id);
-        lookup.onsuccess = () => {
-          if (lookup.result) return;
-          try {
-            outbox.put(makeShare());
-          } catch (error) {
-            transaction.abort();
-            reject(error);
-          }
-        };
-      }
-      if (shareQueue)
-        queueOnce(record.id, () => pendingShare(record.id, shareQueue));
-      if (photoQueue && queuePhoto) {
-        const id = `photo:${record.id}`;
-        queueOnce(id, () => {
-          // Apps Script uses the first eight characters when naming files.
-          let submissionId: string;
-          do {
-            submissionId = crypto.randomUUID();
-          } while (submissionId.slice(0, 8) === record.id.slice(0, 8));
-          return {
-            ...pendingShare(id, photoQueue),
-            photo: { recordId: record.id, submissionId },
-          };
-        });
-      }
+      // The two images and their shared send marker commit together.
+      const lookup = outbox.getKey(record.id);
+      lookup.onsuccess = () => {
+        if (lookup.result) return;
+        try {
+          outbox.put(pendingShare(record.id, shareQueue));
+        } catch (error) {
+          transaction.abort();
+          reject(error);
+        }
+      };
       transaction.oncomplete = () => resolve(request.result);
       transaction.onabort = () => reject(transaction.error);
       transaction.onerror = () => reject(transaction.error);

@@ -97,6 +97,16 @@ export async function relayShare(request, env) {
   }
 
   submission.pngBase64 = data.pngBase64;
+  if (data.photoBase64 !== undefined) {
+    if (
+      isPhoto ||
+      typeof data.photoBase64 !== "string" ||
+      data.photoBase64.length % 4 !== 0 ||
+      !/^(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(data.photoBase64)
+    )
+      return reply(400);
+    submission.photoBase64 = data.photoBase64;
+  }
   if (!isPhoto && Array.isArray(data.strokes)) {
     // Copy only the coordinate data. Other client fields remain on the device.
     if (

@@ -182,7 +182,7 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
   }
 });
 
-test("フローAは付録のノード順に進み、描いた絵だけを送信して撮影へ合流する", async ({
+test("フローAは付録のノード順に進み、同意に従って提出し撮影へ合流する", async ({
   page,
 }) => {
   await mockTutorialModels(page);
@@ -199,11 +199,12 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     : "https://script.google.com/macros/s/zooketch-test/exec";
   await page.addInitScript(
     ({ url, production }) => {
-      if (!production)
-        localStorage.setItem(
-          "zooketch-share-v1",
-          JSON.stringify({ consent: true, endpoint: url, token: "test" }),
-        );
+      localStorage.setItem(
+        "zooketch-share-v1",
+        JSON.stringify(production
+          ? { consent: true, consentVersion: 2 }
+          : { consent: true, endpoint: url, token: "test" }),
+      );
     },
     { url: endpoint, production },
   );
@@ -439,7 +440,10 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   expect(payload.pngBase64).toMatch(/^iVBOR/);
   expect(payload.strokes.length).toBeGreaterThan(0);
   expect(payload).not.toHaveProperty("photo");
-  if (production) expect(payload).not.toHaveProperty("token");
+  if (production) {
+    expect(payload).not.toHaveProperty("token");
+    expect(payload.photoBase64).toMatch(/^\/9j\//);
+  }
   await expectPitsuneFace(button("つぎへ"), 0, [249, 168, 70, 255]);
   await button("つぎへ").click();
   await expect(node("43-1269")).toBeVisible();
@@ -621,13 +625,16 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   expect(await settingsAction.boundingBox()).toEqual(layoutBefore);
   await expect(settings.getByText("絵の自動送信（研究用）", { exact: true })).toHaveCount(0);
   const consent = settings.getByRole("checkbox", {
-    name: "保存した絵を研究用に自動で送る",
+    name: usesProductionShare(test.info().project.use.baseURL!)
+      ? "保存した絵と撮影した写真を研究用に自動で送る"
+      : /保存した絵と気づきのメモ/,
   });
   await expect(consent).toBeVisible();
   await expect(consent).toHaveCSS("accent-color", "rgb(134, 168, 67)");
+  await expect(consent).not.toBeChecked();
   if (usesProductionShare(test.info().project.use.baseURL!)) {
-    await expect(consent).toBeChecked();
     await expect(settings.getByLabel(/送信先URL|トークン/)).toHaveCount(0);
+    await consent.check();
     await consent.uncheck();
     await expect
       .poll(() =>
@@ -635,9 +642,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
           JSON.parse(localStorage.getItem("zooketch-share-v1") ?? "{}"),
         ),
       )
-      .toEqual({ consent: false, photoConsent: false });
-  } else {
-    await expect(consent).not.toBeChecked();
+      .toEqual({ consent: false, consentVersion: 2 });
   }
 });
 

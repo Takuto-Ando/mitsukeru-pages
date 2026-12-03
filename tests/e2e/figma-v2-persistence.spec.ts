@@ -154,11 +154,12 @@ test("localStorage容量不足と通信断のあと、保存した絵を再読�
   });
   await page.addInitScript(
     ({ production, endpoint }) => {
-      if (!production)
-        localStorage.setItem(
-          "zooketch-share-v1",
-          JSON.stringify({ consent: true, endpoint, token: "test" }),
-        );
+      localStorage.setItem(
+        "zooketch-share-v1",
+        JSON.stringify(production
+          ? { consent: true, consentVersion: 2 }
+          : { consent: true, endpoint, token: "test" }),
+      );
       const setItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
         if (this === localStorage && key.endsWith("share-queue-v1"))
@@ -271,11 +272,12 @@ test("旧版のギャラリーと未送信キューを更新してもスケッ�
   const endpoint = production ? relayUrl(base) : developmentRelay;
   await page.evaluate(
     ({ endpoint, production }) => {
-      if (!production)
-        localStorage.setItem(
-          "zooketch-share-v1",
-          JSON.stringify({ consent: true, endpoint, token: "test" }),
-        );
+      localStorage.setItem(
+        "zooketch-share-v1",
+        JSON.stringify(production
+          ? { consent: true, consentVersion: 2 }
+          : { consent: true, endpoint, token: "test" }),
+      );
       localStorage.setItem(
         "zooketch-share-queue-v1",
         JSON.stringify({ sent: [], pending: ["v1-sketch"] }),

@@ -6,7 +6,13 @@ import { groups } from "../content/groups";
 import type { DrawingRecord } from "../collection/storage";
 import type { ObservationRecord } from "./types";
 
-const imageKeys = ["ownPng", "answerPng", "comparisonPng"] as const;
+const imageTypes = {
+  ownPng: "image/png",
+  answerPng: "image/png",
+  comparisonPng: "image/png",
+  photoBlob: "image/jpeg",
+} as const;
+const imageKeys = Object.keys(imageTypes) as (keyof typeof imageTypes)[];
 
 async function toStorable<T extends Partial<ObservationRecord>>(record: T) {
   const copy: Record<string, unknown> = { ...record };
@@ -24,7 +30,7 @@ function fromStorable(raw: ObservationRecord): ObservationRecord {
   for (const key of imageKeys) {
     const val = copy[key] as unknown;
     if (val instanceof Uint8Array || val instanceof ArrayBuffer) {
-      copy[key] = new Blob([val as BlobPart], { type: "image/png" });
+      copy[key] = new Blob([val as BlobPart], { type: imageTypes[key] });
     }
   }
   return copy;

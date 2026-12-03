@@ -16,8 +16,6 @@ import {
   saveShareConfig,
 } from "../future/share";
 
-const photoConsentLabel = "撮影した写真を研究用に自動で送る";
-
 export function SettingsDialog({
   open,
   onClose,
@@ -155,6 +153,7 @@ export function SettingsDialog({
               <label className="share-consent">
                 <input
                   type="checkbox"
+                  aria-describedby={photoSharing ? "share-photo-note" : undefined}
                   checked={share.consent}
                   onChange={(event) => {
                     const next = {
@@ -167,31 +166,10 @@ export function SettingsDialog({
                       void flushShareQueue().then(refreshPending);
                   }}
                 />
-                {managedProductionShare
-                  ? "保存した絵を研究用に自動で送る"
+                {photoSharing
+                  ? "保存した絵と撮影した写真を研究用に自動で送る"
                   : "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）"}
               </label>
-              {photoSharing && (
-                <label className="share-consent">
-                  <input
-                    type="checkbox"
-                    aria-label={photoConsentLabel}
-                    aria-describedby="share-photo-note"
-                    checked={share.photoConsent === true}
-                    onChange={(event) => {
-                      const next = {
-                        ...loadShareConfig(),
-                        photoConsent: event.target.checked,
-                      };
-                      setShare(next);
-                      saveShareConfig(next);
-                      if (next.photoConsent)
-                        void flushShareQueue().then(refreshPending);
-                    }}
-                  />
-                  {photoConsentLabel}
-                </label>
-              )}
               {!product && !managedProductionShare && (
                 <>
                   <label>
@@ -237,7 +215,7 @@ export function SettingsDialog({
               </p>
               {photoSharing && (
                 <p id="share-photo-note" className="profile-setting-note">
-                  オンにすると、これから撮影した写真を、スケッチを保存したときに研究用の Google Drive に送ります。おうちの人と確認してからオンにしてね。
+                  オンにしてから撮影した写真を、スケッチと一緒に研究用の Google Drive に送ります。おうちの人と確認してからオンにしてね。
                 </p>
               )}
               {!product && (

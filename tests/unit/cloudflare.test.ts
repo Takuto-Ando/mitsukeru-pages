@@ -98,7 +98,7 @@ function submission(
   });
 }
 
-test("Drive中継は写真や埋め込まれた情報を除き、Workerだけが認証を添える", async () => {
+test("Drive中継は許可外の画像や個人情報を除き、Workerだけが認証を添える", async () => {
   const upstream = vi
     .spyOn(globalThis, "fetch")
     .mockResolvedValue(Response.json({ ok: true, duplicated: true }));
@@ -131,7 +131,31 @@ test("Drive中継は写真や埋め込まれた情報を除き、Workerだけが
   }
 });
 
-test("撮影写真は固定の課題名を付け、PNGと許可された項目だけをDriveへ送る", async () => {
+test.each(["/9j/4AAQSkZJRg==", "iVBORw0KGgo="])(
+  "Drive中継は写真%sと絵を同じ提出に載せる",
+  async (photoBase64) => {
+    const upstream = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ ok: true }));
+    try {
+      const response = await relayShare(
+        submission({ ...fakeSketch, photoBase64, token: "client-value" }),
+        workerConfig,
+      );
+      expect(response.status).toBe(204);
+      expect(upstream).toHaveBeenCalledOnce();
+      expect(JSON.parse(String(upstream.mock.calls[0][1]!.body))).toEqual({
+        ...fakeSketch,
+        photoBase64,
+        token: fakeToken,
+      });
+    } finally {
+      upstream.mockRestore();
+    }
+  },
+);
+
+test("旧版の未送信写真も固定の課題名で再送できる", async () => {
   const upstream = vi
     .spyOn(globalThis, "fetch")
     .mockResolvedValue(Response.json({ ok: true }));
@@ -210,6 +234,11 @@ test("Drive中継は不正なオリジン・内容を遮断し、受領失敗を
         )
       ).status,
     ).toBe(400);
+    for (const photoBase64 of [null, "xxxx", "data:image/jpeg;base64,/9j/4AA="]) {
+      expect(
+        (await relayShare(submission({ ...fakeSketch, photoBase64 }), workerConfig)).status,
+      ).toBe(400);
+    }
     expect(upstream).not.toHaveBeenCalled();
     expect((await relayShare(submission(), workerConfig)).status).toBe(502);
     expect(upstream).toHaveBeenCalledOnce();

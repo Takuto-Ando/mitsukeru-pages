@@ -156,6 +156,10 @@ test.describe("3G相当", () => {
     test.setTimeout(180_000);
     await useStillCamera(page);
     await page.addInitScript(() => {
+      localStorage.setItem("zooketch-share-v1", JSON.stringify({
+        consent: true,
+        consentVersion: 2,
+      }));
       const fetchNow = window.fetch.bind(window);
       let stalled = false;
       window.fetch = (request, options) => {

@@ -10,6 +10,7 @@ import type { prepareShare, prepareReplicaPhotoShare } from "./sharePayload";
 // The study server supplies its own relay. Its pending sketches are kept apart
 // from sketches submitted from users' ordinary sharing settings.
 const CONFIG_KEY = "zooketch-share-v1";
+const CONSENT_VERSION = 2;
 export const automaticStudyShare =
   import.meta.env.DEV && import.meta.env.VITE_LOCAL_SHARE_CONSENT === "1";
 export const managedProductionShare =
@@ -25,8 +26,7 @@ const PHOTO_QUEUE_KEY = "zooketch-photo-share-queue-v1";
 
 function defaultConfig(): ShareConfig {
   return {
-    consent: automaticStudyShare || managedProductionShare,
-    photoConsent: false,
+    consent: automaticStudyShare,
     endpoint: automaticStudyShare
       ? import.meta.env.BASE_URL + "__zooketch-test-share"
       : managedProductionShare
@@ -40,7 +40,6 @@ function defaultConfig(): ShareConfig {
 
 export type ShareConfig = {
   consent: boolean;
-  photoConsent?: boolean;
   endpoint: string;
   token: string;
 };
@@ -50,12 +49,18 @@ export function loadShareConfig(): ShareConfig {
   try {
     const raw = JSON.parse(
       localStorage.getItem(CONFIG_KEY) ?? "null",
-    ) as Partial<ShareConfig> | null;
+    ) as (Partial<ShareConfig> & {
+      consentVersion?: number;
+      photoConsent?: boolean;
+    }) | null;
     const defaults = defaultConfig();
+    // A sketch-only choice (including the old default) cannot cover photos.
+    const consent = managedProductionShare
+      ? raw?.consent === true &&
+        (raw.consentVersion === CONSENT_VERSION || raw.photoConsent === true)
+      : typeof raw?.consent === "boolean" ? raw.consent : defaults.consent;
     return {
-      consent:
-        typeof raw?.consent === "boolean" ? raw.consent : defaults.consent,
-      photoConsent: managedProductionShare && raw?.photoConsent === true,
+      consent,
       endpoint:
         !managedProductionShare && typeof raw?.endpoint === "string"
           ? raw.endpoint
@@ -78,7 +83,7 @@ export function saveShareConfig(config: ShareConfig) {
         managedProductionShare
           ? {
               consent: config.consent,
-              photoConsent: config.photoConsent === true,
+              consentVersion: CONSENT_VERSION,
             }
           : config,
       ),
@@ -147,22 +152,12 @@ export async function countPendingShares(): Promise<number> {
 }
 
 function sharingEnabled(config: ShareConfig, photo = false) {
-  return (
-    !!config.endpoint &&
-    (photo
-      ? managedProductionShare && config.photoConsent === true
-      : config.consent)
-  );
+  return config.consent && !!config.endpoint && (!photo || managedProductionShare);
 }
 
 /** Pass this into the sketch save so sending can resume after a reload. */
 export function replicaShareDestination(): string | undefined {
   return sharingEnabled(loadShareConfig()) ? QUEUE_KEY : undefined;
-}
-
-/** Pass this only when saving a newly captured photo with explicit consent. */
-export function replicaPhotoShareDestination(): string | undefined {
-  return sharingEnabled(loadShareConfig(), true) ? PHOTO_QUEUE_KEY : undefined;
 }
 
 // The legacy notebook still uses its original separate pending list.

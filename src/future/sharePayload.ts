@@ -16,6 +16,11 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+async function photoAttachment(blob: Blob | undefined) {
+  if (!blob?.size || !["image/jpeg", "image/png"].includes(blob.type)) return {};
+  return { photoBase64: await blobToBase64(blob) };
+}
+
 export async function buildSharePayload(
   record: ObservationRecord,
   token: string,
@@ -39,6 +44,7 @@ export async function buildSharePayload(
     profileId: record.profileId ?? "",
     discovery: record.discovery ?? "",
     pngBase64: await blobToBase64(ownPng),
+    ...(await photoAttachment(record.photoBlob)),
     // 線データは復元用。大きすぎる場合は絵だけ送る
     strokes: strokesJson.length < 6_000_000 ? record.strokes : undefined,
   };
@@ -71,6 +77,7 @@ export async function prepareReplicaShare(id: string, token: string) {
     taskName: taskById[record.taskId]?.part ?? record.taskId,
     groupId: record.groupId,
     pngBase64: match[1],
+    ...(await photoAttachment(record.samplePhoto ? undefined : record.photoBlob)),
     strokes:
       JSON.stringify(record.strokes ?? []).length < 6_000_000
         ? record.strokes

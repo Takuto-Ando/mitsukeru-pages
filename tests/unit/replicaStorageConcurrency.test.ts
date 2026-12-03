@@ -11,6 +11,7 @@ import {
   saveReplicaRecord,
 } from "../../src/replica/storage";
 import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
+import { prepareReplicaShare } from "../../src/future/sharePayload";
 
 // C3: cross-tab / repeated-operation checks for the replica gallery store
 // and its share outbox. Two callers in these tests stand in for two tabs:
@@ -58,29 +59,36 @@ describe("保存と送信マーカーの二重処理", () => {
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
   });
 
-  it("同じ写真の同時保存には別の提出IDを1つだけ発行する", async () => {
-    const capture = record("12345678-capture");
+  it("写真と絵を同時に保存しても同じIDで1件だけ提出待ちにする", async () => {
+    const capture = record("12345678-capture", {
+      photoBlob: new Blob([Buffer.from("/9j/4AA=", "base64")], { type: "image/jpeg" }),
+    });
     await Promise.all([
-      saveReplicaRecord(capture, QUEUE, PHOTO_QUEUE),
-      saveReplicaRecord(capture, QUEUE, PHOTO_QUEUE),
+      saveReplicaRecord(capture, QUEUE),
+      saveReplicaRecord(capture, QUEUE),
     ]);
-    const photos = await loadPendingReplicaShares(PHOTO_QUEUE);
-    expect(photos).toHaveLength(1);
-    expect(photos[0].photo?.recordId).toBe(capture.id);
-    expect(photos[0].photo?.submissionId.slice(0, 8)).not.toBe("12345678");
+    const saved = await loadReplicaRecord(capture.id);
+    expect(saved?.photo).toBeUndefined();
+    expect(saved?.photoBlob?.type).toBe("image/jpeg");
+    expect(await loadPendingReplicaShares(PHOTO_QUEUE)).toEqual([]);
     expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([{ id: capture.id }]);
+    expect(await prepareReplicaShare(capture.id, "")).toMatchObject({
+      id: capture.id,
+      photoBase64: "/9j/4AA=",
+    });
   });
 
-  it("過去の記録・サンプル・外部URLを写真の提出待ちに加えない", async () => {
+  it("過去の記録・サンプル・外部URLに写真の添付を足さない", async () => {
     await saveReplicaRecord(record("old"));
     await migrateReplicaShareQueue(QUEUE, ["old"]);
-    await saveReplicaRecord(record("sample", { samplePhoto: true }), QUEUE, PHOTO_QUEUE);
+    await saveReplicaRecord(record("sample", { samplePhoto: true }), QUEUE);
     await saveReplicaRecord(
       record("url", { photo: "https://example.org/animal.jpg" }),
       QUEUE,
-      PHOTO_QUEUE,
     );
     expect(await loadPendingReplicaShares(PHOTO_QUEUE)).toEqual([]);
+    for (const id of ["old", "sample", "url"])
+      expect(await prepareReplicaShare(id, "")).not.toHaveProperty("photoBase64");
   });
 
   it("旧キューの移行を同時に2回行っても送信待ちは重複しない", async () => {

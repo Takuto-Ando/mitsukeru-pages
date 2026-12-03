@@ -1,22 +1,18 @@
-import { drawGiraffeTongue, expect, test, useTestCamera } from "./fixtures";
+import type { BrowserContext } from "@playwright/test";
+import {
+  drawGiraffeTongue,
+  expect,
+  test,
+  useTestCamera,
+  type Page,
+} from "./fixtures";
 
-test("同意後の撮影写真はスケッチ確定時に別の記録として提出される", async ({
-  baseURL,
-  context,
-  page,
-}) => {
-  test.skip(
-    process.env.E2E_PREVIEW !== "1" && !baseURL?.startsWith("https://"),
-    "写真の提出は公開版ビルドの中継でのみ有効",
-  );
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const consent = (page: Page) =>
+  page.getByRole("checkbox", { name: "保存した絵と撮影した写真を研究用に自動で送る" });
 
-  // Use the synthetic camera and intercept both uploads, including when this
-  // test runs against the public deployment.
-  await useTestCamera(page, true);
-  await context.addInitScript(() => {
-    if (navigator.serviceWorker)
-      navigator.serviceWorker.register = () => Promise.reject();
-  });
+async function interceptSubmissions(context: BrowserContext) {
   const submissions: Record<string, unknown>[] = [];
   await context.route("**/__zooketch-share", (route) => {
     if (route.request().method() === "POST")
@@ -24,61 +20,148 @@ test("同意後の撮影写真はスケッチ確定時に別の記録として�
     const origin = route.request().headers().origin;
     return route.fulfill({
       status: 204,
-      headers: origin
-        ? {
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Headers": "Content-Type",
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
-          }
-        : {},
+      headers: origin ? { "Access-Control-Allow-Origin": origin } : {},
     });
   });
+  return submissions;
+}
 
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const photoConsent = page.getByRole("checkbox", {
-    name: "撮影した写真を研究用に自動で送る",
+async function galleryRecords(page: Page) {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("zooketch-figma-replica");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      return await new Promise<
+        { id: string; jpeg?: string; albumPhoto: boolean; sketch: boolean }[]
+      >((resolve, reject) => {
+        const request = database.transaction("gallery").objectStore("gallery").getAll();
+        request.onsuccess = () => resolve(request.result.map((row) => ({
+          id: row.id,
+          jpeg: row.photoBlob?.type,
+          albumPhoto: !!row.photo,
+          sketch: !!row.sketch,
+        })));
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      database.close();
+    }
   });
-  const sketchConsent = page.getByRole("checkbox", {
-    name: "保存した絵を研究用に自動で送る",
+}
+
+async function finishSketch(page: Page) {
+  await button(page, "修正").click();
+  await button(page, "キリン").click();
+  await button(page, "描いてもらう").click();
+  await expect(page.getByTestId("canvas")).toBeVisible({ timeout: 15_000 });
+  await drawGiraffeTongue(page);
+  await button(page, "できた！").click();
+  await expect(button(page, "写真を撮る")).toBeEnabled();
+}
+
+test.beforeEach(async ({ baseURL, context, page }) => {
+  test.skip(
+    process.env.E2E_PREVIEW !== "1" && !baseURL?.startsWith("https://"),
+    "写真の提出は公開版ビルドの中継でのみ有効",
+  );
+  test.setTimeout(55_000);
+  await useTestCamera(page, true);
+  await context.addInitScript(() => {
+    if (navigator.serviceWorker)
+      navigator.serviceWorker.register = () => Promise.reject();
   });
+});
+
+test("保護者同意のある実写を絵と同じ記録IDで1回だけ提出する", async ({
+  context,
+  page,
+}) => {
+  const submissions = await interceptSubmissions(context);
   await page.goto("./");
-  await button("つづきから").click();
-  await button("せってい").click();
-  await expect(photoConsent).toBeVisible();
-  await expect(photoConsent).not.toBeChecked();
-  await sketchConsent.uncheck();
-  await photoConsent.check();
-  await expect(sketchConsent).not.toBeChecked();
-  await sketchConsent.check();
+  await button(page, "つづきから").click();
+  await button(page, "せってい").click();
+  await expect(page.getByRole("dialog", { name: "せってい" }).getByRole("checkbox")).toHaveCount(1);
+  await expect(consent(page)).not.toBeChecked();
+  await consent(page).check();
 
   await page.reload();
-  await button("つづきから").click();
-  await button("せってい").click();
-  await expect(photoConsent).toBeChecked();
-  await button("設定を閉じる").click();
+  await page.evaluate(() => {
+    Object.defineProperties(HTMLVideoElement.prototype, {
+      videoWidth: { configurable: true, get: () => 2560 },
+      videoHeight: { configurable: true, get: () => 1920 },
+    });
+  });
+  await button(page, "つづきから").click();
+  await button(page, "せってい").click();
+  await expect(consent(page)).toBeChecked();
+  await page.getByRole("dialog", { name: "せってい" }).screenshot({
+    path: test.info().outputPath("photo-consent.png"),
+    animations: "disabled",
+  });
+  await button(page, "設定を閉じる").click();
 
-  await button("シャッター").click();
-  await button("撮りなおす").click();
-  await button("シャッター").click();
-  await button("修正").click();
-  await button("キリン").click();
-  await button("描いてもらう").click();
-  await button("スケッチの準備を確認してつぎへ").click();
-  await button("課題を確認してつぎへ").click();
-  await expect(page.getByTestId("canvas")).toBeVisible();
+  await button(page, "シャッター").click();
+  await expect.poll(() => galleryRecords(page)).toMatchObject([
+    { jpeg: "image/jpeg", albumPhoto: false, sketch: false },
+  ]);
+  const [original] = await galleryRecords(page);
+  await button(page, "撮りなおす").click();
+  await expect.poll(() => galleryRecords(page)).toEqual([]);
+  await button(page, "シャッター").click();
+  const preview = page.getByRole("img", { name: "撮影した動物の写真" });
+  await expect(preview).toHaveJSProperty("naturalWidth", 1024);
+  await expect(preview).toHaveJSProperty("naturalHeight", 1280);
+  const captured = await preview.getAttribute("src");
+  expect(captured).toMatch(/^data:image\/jpeg;base64,\/9j\//);
   expect(submissions).toEqual([]);
 
-  await drawGiraffeTongue(page);
-  await button("できた！").click();
-  await expect.poll(() => submissions).toHaveLength(2);
-  const photo = submissions.find((submission) => submission.kind === "photo");
-  const sketch = submissions.find((submission) => submission.kind !== "photo");
-  expect(photo).toMatchObject({
+  await finishSketch(page);
+  await expect.poll(() => submissions).toHaveLength(1);
+  const [record] = await galleryRecords(page);
+  expect(record.id).not.toBe(original.id);
+  expect(record).toMatchObject({ jpeg: "image/jpeg", albumPhoto: false, sketch: true });
+  expect(submissions[0]).toMatchObject({
+    id: record.id,
     groupId: "giraffe",
-    taskName: "撮影写真",
     pngBase64: expect.stringMatching(/^iVBOR/),
+    photoBase64: captured?.split(",")[1],
   });
-  expect(photo).not.toHaveProperty("strokes");
-  expect(sketch).toMatchObject({ strokes: expect.any(Array) });
-  expect(photo?.id).not.toBe(sketch?.id);
+  expect(submissions[0]).not.toHaveProperty("kind");
+  expect(submissions[0]).not.toHaveProperty("token");
+
+  await button(page, "写真を撮る").click();
+  await button(page, "アルバム").click();
+  await button(page, "すべての動物").click();
+  await page.getByRole("tab", { name: "写真", exact: true }).click();
+  await button(page, "キリンの写真を見る").click();
+  const albumPhoto = page.getByRole("img", { name: "撮影した写真" });
+  await expect(albumPhoto).toHaveAttribute("src", /^blob:/);
+  await expect(albumPhoto).toHaveJSProperty("naturalHeight", 1280);
+  await button(page, "スケッチを見る").click();
+  await button(page, "写真を見る").click();
+  await expect(albumPhoto).toHaveJSProperty("naturalHeight", 1280);
+  expect(submissions).toHaveLength(1);
+});
+
+test("同意OFFで撮った写真は端末に残り、後から同意しても自動提出しない", async ({
+  context,
+  page,
+}) => {
+  const submissions = await interceptSubmissions(context);
+  await page.goto("./");
+  await button(page, "つづきから").click();
+  await button(page, "シャッター").click();
+  await finishSketch(page);
+  await expect.poll(() => galleryRecords(page)).toMatchObject([
+    { jpeg: undefined, albumPhoto: true, sketch: true },
+  ]);
+  await button(page, "写真を撮る").click();
+  await button(page, "せってい").click();
+  await expect(consent(page)).not.toBeChecked();
+  await consent(page).check();
+  await expect(page.getByText(/未送信 0 件/)).toBeVisible();
+  expect(submissions).toEqual([]);
 });

@@ -14,6 +14,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
@@ -46,7 +47,12 @@ import {
 } from "../components/SketchResultCardFooter";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import { galleryPhotoLocation } from "./storage";
-import { albumAnimalId, albumRecordName, albumTiles } from "./albumRecords";
+import {
+  albumAnimalId,
+  albumRecordName,
+  albumTiles,
+  hasAlbumMedia,
+} from "./albumRecords";
 import {
   albumSilhouetteForAnimal,
   allAreaAnimalIds,
@@ -63,6 +69,7 @@ export interface ReplicaRecord {
   id: string;
   createdAt: string;
   photo?: string;
+  photoBlob?: Blob;
   sketch?: string;
   sketchViewport?: SceneViewport;
   difficulty?: Difficulty;
@@ -78,6 +85,22 @@ export interface ReplicaRecord {
 }
 
 type GalleryTab = "sketch" | "photo";
+
+function AlbumPhoto({
+  entry,
+  ...imageProps
+}: ComponentProps<"img"> & { entry: ReplicaRecord }) {
+  const blob = entry.photoBlob;
+  const [source, setSource] = useState<string>();
+  useLayoutEffect(() => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    setSource(url);
+    return () => URL.revokeObjectURL(url);
+  }, [blob]);
+  return <img {...imageProps} src={blob ? source : entry.photo} />;
+}
+
 const tabs = { sketch: "スケッチ", photo: "写真" } as const;
 const allLabel = "すべての動物";
 const seenAlbumCardsKey = "zooketch-album-seen-v1";
@@ -275,11 +298,14 @@ async function prepareGalleryShare(
   tab: GalleryTab,
   signal: AbortSignal,
 ) {
-  const src = entry[tab];
-  if (!src) throw Error("Missing gallery image");
-  const response = await fetch(src, { signal });
-  if (!response.ok) throw Error("Unable to read gallery image");
-  const image = await response.blob();
+  let image = tab === "photo" ? entry.photoBlob : undefined;
+  if (!image) {
+    const src = entry[tab];
+    if (!src) throw Error("Missing gallery image");
+    const response = await fetch(src, { signal });
+    if (!response.ok) throw Error("Unable to read gallery image");
+    image = await response.blob();
+  }
   const name = albumRecordName(entry) ?? "動物";
   if (tab === "sketch") {
     const scene = entry.taskId ? taskById[entry.taskId]?.scene : undefined;
@@ -489,10 +515,10 @@ function AlbumThumbnail({
       {tab === "sketch" ? (
         <Sketch entry={entry} paperFilterId={paperFilterId} onReady={ready} thumbnail />
       ) : (
-        <img
+        <AlbumPhoto
+          entry={entry}
           className="replica-photo-tile"
           data-sample={entry.samplePhoto || undefined}
-          src={entry.photo}
           alt=""
           loading="lazy"
           decoding="async"
@@ -652,9 +678,9 @@ function EntryCard({
     >
       <AlbumCardMotion enabled={!legacy}>
         <article className="replica-gallery-photo-card">
-          <img
+          <AlbumPhoto
+            entry={entry}
             className="replica-gallery-photo-preview"
-            src={entry.photo}
             alt={entry.samplePhoto ? "見本写真" : "撮影した写真"}
           />
           <div className="replica-gallery-photo-metadata">
@@ -768,13 +794,15 @@ export function ReplicaGallery({
   const entries = useMemo(
     () =>
       records
-        .filter((entry) => !!entry[filterKey])
+        .filter((entry) => hasAlbumMedia(entry, filterKey))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [filterKey, records],
   );
   const activeEntry = (legacy ? entries : records).find(
     (entry) =>
-      entry.id === selected && (legacy || entry.sketch) && entry[detailTab],
+      entry.id === selected &&
+      (legacy || entry.sketch) &&
+      hasAlbumMedia(entry, detailTab),
   );
   const oppositeTab = detailTab === "sketch" ? "photo" : "sketch";
   const paperFilterId = !legacy && tab === "sketch" ? `${id}-paper` : undefined;
@@ -1040,10 +1068,10 @@ export function ReplicaGallery({
           ) : tab === "sketch" ? (
             <Sketch entry={entry} paperFilterId={paperFilterId} />
           ) : (
-            <img
+            <AlbumPhoto
+              entry={entry}
               className="replica-photo-tile"
               data-sample={entry.samplePhoto || undefined}
-              src={entry.photo}
               alt=""
               loading="lazy"
               decoding="async"
@@ -1312,7 +1340,7 @@ export function ReplicaGallery({
                 className="gallery-card-switch"
                 type="button"
                 aria-label={switchLabel}
-                disabled={sharing || !activeEntry[oppositeTab]}
+                disabled={sharing || !hasAlbumMedia(activeEntry, oppositeTab)}
                 onClick={() => {
                   setShareError(false);
                   setTurn("detail");

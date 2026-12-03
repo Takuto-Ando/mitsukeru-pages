@@ -53,8 +53,43 @@ test.each(limits)(
     } else {
       expect(JSON.parse(JSON.stringify(payload))).not.toHaveProperty("strokes");
     }
+    expect(payload).not.toHaveProperty("photoBase64");
   },
 );
+
+test("観察ノートの実写を同じ記録IDに添付し、既存の提出項目を保つ", async () => {
+  const record = observationMetadata({
+    id: "observed-giraffe",
+    groupId: "giraffe",
+    taskId: "giraffe",
+    createdAt,
+    outcome: "self-confirmed",
+    profileId: "profile-1",
+    strokes: [],
+  });
+  const photoBase64 = "/9j/4AAQSkZJRg==";
+  const payload = await buildSharePayload(
+    {
+      ...record,
+      discovery: "首が長い",
+      ownPng: new Blob([Buffer.from(pngBase64, "base64")], { type: "image/png" }),
+      photoBlob: new Blob([Buffer.from(photoBase64, "base64")], { type: "image/jpeg" }),
+    },
+    "test-token",
+  );
+  expect(payload).toMatchObject({
+    id: record.id,
+    createdAt,
+    animalName: record.animalName,
+    taskName: record.taskName,
+    groupId: "giraffe",
+    token: "test-token",
+    profileId: "profile-1",
+    discovery: "首が長い",
+    pngBase64,
+    photoBase64,
+  });
+});
 
 test.each(limits)(
   "現行ギャラリーの線JSONが$length字なら$result",

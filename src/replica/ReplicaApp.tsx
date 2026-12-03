@@ -3,7 +3,7 @@ import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
 import {
   flushShareQueue,
-  replicaPhotoShareDestination,
+  managedProductionShare,
   replicaShareDestination,
 } from "../future/share";
 import {
@@ -548,7 +548,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function renderGalleryRecord(entry: ReplicaRecord) {
     if (!mounted.current) return;
-    if (entry.photo && entry.id === activeCapture.current) {
+    if ((entry.photo || entry.photoBlob) && entry.id === activeCapture.current) {
       storedPhoto.current = entry.id;
       setPhotoSaved(true);
     }
@@ -637,6 +637,18 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     }
   }
 
+  async function capturePhotoBlob(entry: ReplicaRecord | undefined) {
+    if (
+      !entry?.photo?.startsWith("data:image/jpeg;base64,") ||
+      entry.id !== shareableCapture.current ||
+      !replicaShareDestination()
+    )
+      return;
+    // This is the encoded shutter frame. Reading its data URL never takes
+    // another camera frame or applies any of the recognition crops.
+    return (await fetch(entry.photo)).blob();
+  }
+
   function persistCapturedPhoto(next: ReplicaRecord) {
     const photo = next.photo;
     if (!photo) return;
@@ -650,7 +662,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
           if (!response.ok) throw new Error("見本写真を読み込めませんでした。");
           source = await imageDataURL(await response.blob());
         }
-        const saved = { ...next, photo: source };
+        const saved = {
+          ...next,
+          photo: source,
+          photoBlob: await capturePhotoBlob(next),
+        };
         await saveReplicaRecord(saved);
         renderGalleryRecord(saved);
       })
@@ -693,7 +709,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     };
     activeCapture.current = next.id;
     shareableCapture.current =
-      !legacy && photo && !sample && replicaPhotoShareDestination()
+      !legacy &&
+      !sample &&
+      photo &&
+      managedProductionShare &&
+      replicaShareDestination()
         ? next.id
         : undefined;
     nextChallenge.current = prepareNextChallenge(captured?.groupId);
@@ -865,11 +885,17 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         if (!response.ok) throw new Error("見本写真を読み込めませんでした。");
         photo = await imageDataURL(await response.blob());
       }
+      const photoBlob =
+        saved?.photoBlob ??
+        (record && record.id === confirmedPhoto.current && !saved?.sketch
+          ? await capturePhotoBlob(record)
+          : undefined);
       const next: ReplicaRecord = {
         ...record,
         id: record?.id ?? recordId(),
         createdAt: record?.createdAt ?? new Date().toISOString(),
-        photo,
+        photo: photoBlob ? undefined : photo,
+        photoBlob,
         sketch,
         sketchViewport: legacy
           ? undefined
@@ -886,11 +912,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       await saveReplicaRecord(
         next,
         legacy ? undefined : replicaShareDestination(),
-        next.id === shareableCapture.current &&
-          next.id === confirmedPhoto.current &&
-          !saved?.sketch
-          ? replicaPhotoShareDestination()
-          : undefined,
       );
       if (!legacy) void flushShareQueue();
       if (!mounted.current) return;

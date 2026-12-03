@@ -7,6 +7,8 @@ export interface ObservationRecord extends DrawingRecord {
   question: string;
   sceneSnapshot: Scene;
   ownPng?: Blob;
+  /** The camera frame saved with this observation after agreeing to submit photos. */
+  photoBlob?: Blob;
   answerPng?: Blob;
   comparisonPng?: Blob;
   /** Optional participant self-report, never an automatic observation score. */
