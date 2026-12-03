@@ -43,6 +43,7 @@ export function offlinePlugin(legacy = false): Plugin {
             `Cloudflare HTTP gzip: ${file.path} ${file.originalBytes} → ${file.storedBytes} bytes`,
           );
       }
+      const iconPrefix = legacy ? "icon" : "pitsune";
       const manifest = {
         id: base,
         name: "ズーケッチ",
@@ -55,23 +56,20 @@ export function offlinePlugin(legacy = false): Plugin {
         theme_color: "#277e78",
         icons: [
           {
-            src: base + "icons/icon-192.png",
+            src: base + `icons/${iconPrefix}-192.png`,
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: base + "icons/icon-512.png",
+            src: base + `icons/${iconPrefix}-512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
-          {
-            src: base + "icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
-            purpose: "any",
-          },
+          ...(legacy
+            ? [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }]
+            : []),
         ],
       };
       await writeFile(

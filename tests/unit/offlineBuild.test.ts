@@ -108,10 +108,14 @@ test("製品は旧URLでも同じオフラインページとマニフェスト�
         readFile(join(dir, old, "manifest.webmanifest"), "utf8"),
       ).rejects.toMatchObject({ code: "ENOENT" });
     }
-    expect(
-      JSON.parse(await readFile(join(dir, "manifest.webmanifest"), "utf8"))
-        .start_url,
-    ).toBe("/zooketch/");
+    const manifest = JSON.parse(
+      await readFile(join(dir, "manifest.webmanifest"), "utf8"),
+    );
+    expect(manifest.start_url).toBe("/zooketch/");
+    expect(manifest.icons.map(({ src }: { src: string }) => src)).toEqual([
+      "/zooketch/icons/pitsune-192.png",
+      "/zooketch/icons/pitsune-512.png",
+    ]);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
