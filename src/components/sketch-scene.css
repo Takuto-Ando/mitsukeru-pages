@@ -26,8 +26,7 @@
   --praise-opacity: 90%;
 }
 
-/* The outgoing easel stays mounted during the fade. Match its ground and
-   paper to the new background before the title is painted. */
+/* The outgoing easel remains behind the challenge during the fade. */
 .replica-app[data-screen="challenge"] [data-sketch-stage] > [inert] > .design3-intro,
 .replica-app[data-screen="challenge"] [data-sketch-stage] > [inert] > .design3-intro::before {
   background: var(--challenge-color);
@@ -125,6 +124,12 @@
     transition-property: --edge-top, --edge-bottom;
     transition-duration: var(--scene-exit);
     transition-timing-function: ease-out;
+  }
+
+  /* Safari animates the color around its controls after the page updates it. */
+  .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro[data-entry-lettering="loading"],
+  .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro[data-entry-lettering="loading"]::before {
+    transition: background-color 120ms ease-in-out;
   }
 
   .replica-app[data-variant="product"] [data-sketch-stage] .design3-intro

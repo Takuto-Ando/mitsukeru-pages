@@ -84,9 +84,15 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   await expect(challenge).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute(
     "data-challenge-entry-colors",
-    Array(6).fill("rgb(249, 168, 70)").join("|"),
+    [
+      ...Array(4).fill("rgb(249, 168, 70)"),
+      "rgb(255, 250, 240)",
+      "rgb(223, 230, 195)",
+    ].join("|"),
   );
   await expect(easel.locator("..")).toHaveAttribute("inert", "");
+  await expect(easel).toHaveCSS("transition-duration", "0.12s");
+  await expect(easel).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
