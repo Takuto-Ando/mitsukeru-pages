@@ -40,7 +40,6 @@ import { tutorialSurveyUrl } from "../research/tutorialSurvey";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
-import { ReplicaIntro } from "./ReplicaScreens";
 import {
   discardReplicaPhoto,
   galleryPhotoLocation,
@@ -74,6 +73,10 @@ const AlbumSavedToast = lazy(() =>
   import("./AlbumSavedToast").then(({ AlbumSavedToast }) => ({
     default: AlbumSavedToast,
   })),
+);
+const loadReplicaIntro = () => import("./ReplicaScreens");
+const ReplicaIntro = lazy(() =>
+  loadReplicaIntro().then(({ ReplicaIntro }) => ({ default: ReplicaIntro })),
 );
 const SurveyRequestDialog = lazy(() => import("./SurveyRequestDialog"));
 const ReplicaCamera = lazy(() =>
@@ -631,7 +634,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     });
   }
 
-  function beginTutorial() {
+  async function beginTutorial() {
+    try {
+      await loadReplicaIntro();
+    } catch {
+      setError("チュートリアルを開けませんでした。もう一度試してね。");
+      return;
+    }
     markPlayed();
     resetCapture();
     setSettingsOpen(false);
