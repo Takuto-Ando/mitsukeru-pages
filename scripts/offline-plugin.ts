@@ -141,6 +141,7 @@ export function offlinePlugin(legacy = false): Plugin {
           else if (
             entryFiles.has(name) ||
             manifests.has(name) ||
+            name === "favicon.ico" ||
             name === "favicon.svg" ||
             name === "icon.svg" ||
             name.startsWith("icons/") ||
