@@ -101,6 +101,8 @@ test("表示枠を保存していないツノの提出待ちも、切り出し�
       art.fillRect(0, 0, 1200, 1200);
       art.fillStyle = "#835c3b";
       art.fillRect(340, 132, 240, 583);
+      const camera = document.createElement("canvas");
+      const photo = await (await fetch(camera.toDataURL("image/jpeg"))).arrayBuffer();
       await new Promise<void>((resolve, reject) => {
         const write = db.transaction(["gallery", "shareOutbox"], "readwrite");
         write.objectStore("gallery").put({
@@ -110,6 +112,7 @@ test("表示枠を保存していないツノの提出待ちも、切り出し�
           taskId: "giraffe-horns",
           animalName: "キリン",
           sketch: canvas.toDataURL(),
+          photoBlob: { bytes: new Uint8Array(photo), type: "image/jpeg" },
         });
         write.objectStore("shareOutbox").put({
           id: "old-horns",
@@ -127,7 +130,11 @@ test("表示枠を保存していないツノの提出待ちも、切り出し�
   });
   await page.reload();
   await expect.poll(() => submissions).toHaveLength(1);
-  expect(submissions[0]).toMatchObject({ id: "old-horns", taskName: "ツノ" });
+  expect(submissions[0]).toMatchObject({
+    id: "old-horns",
+    taskName: "ツノ",
+    photoBase64: expect.stringMatching(/^\/9j\//),
+  });
   const png = Buffer.from(String(submissions[0].pngBase64), "base64");
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([503, 570]);
 });

@@ -208,12 +208,14 @@ test("フローAは付録のノード順に進み、同意に従って提出し�
     },
     { url: endpoint, production },
   );
-  await page.route(endpoint, (route) =>
-    route.fulfill({
+  const submissions: { pngBase64: string; photoBase64: string; strokes: unknown[] }[] = [];
+  await page.route(endpoint, (route) => {
+    if (route.request().method() === "POST") submissions.push(route.request().postDataJSON());
+    return route.fulfill({
       status: 204,
       headers: { "Access-Control-Allow-Origin": new URL(base).origin },
-    }),
-  );
+    });
+  });
   await page.goto("./");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
@@ -399,7 +401,6 @@ test("フローAは付録のノード順に進み、同意に従って提出し�
     page.getByRole("slider", { name: "ペンの太さ" }),
   ).toHaveAttribute("aria-valuetext", "17");
   await drawGiraffeTongue(page);
-  const sending = page.waitForRequest((request) => request.url() === endpoint);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await button("できた！").click();
   const celebration = page.locator('[data-purpose="sketch"]');
@@ -436,13 +437,16 @@ test("フローAは付録のノード順に進み、同意に従って提出し�
   await button("スケッチの結果を見る").click();
   await expect(node("66-8363")).toBeVisible();
   await expect(button("もう一度見る")).toHaveCount(0);
-  const payload = (await sending).postDataJSON();
-  expect(payload.pngBase64).toMatch(/^iVBOR/);
-  expect(payload.strokes.length).toBeGreaterThan(0);
-  expect(payload).not.toHaveProperty("photo");
   if (production) {
+    await expect.poll(() => submissions.length).toBe(1);
+    const [payload] = submissions;
+    expect(payload.pngBase64).toMatch(/^iVBOR/);
+    expect(payload.strokes.length).toBeGreaterThan(0);
+    expect(payload).not.toHaveProperty("photo");
     expect(payload).not.toHaveProperty("token");
     expect(payload.photoBase64).toMatch(/^\/9j\//);
+  } else {
+    expect(submissions).toEqual([]);
   }
   await expectPitsuneFace(button("つぎへ"), 0, [249, 168, 70, 255]);
   await button("つぎへ").click();

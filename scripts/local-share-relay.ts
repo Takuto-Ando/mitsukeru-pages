@@ -66,12 +66,15 @@ export function localShareRelay(): Plugin {
             "taskName",
             "groupId",
             "pngBase64",
+            "photoBase64",
           ] as const;
           if (
             !fields.every(
               (key) => typeof data[key] === "string" && data[key].length > 0,
             ) ||
-            !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64)
+            !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64) ||
+            data.photoBase64.length % 4 !== 0 ||
+            !/^(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(data.photoBase64)
           ) {
             res.writeHead(400).end();
             return;
@@ -90,7 +93,7 @@ export function localShareRelay(): Plugin {
             signal: AbortSignal.timeout(15_000),
           });
           const result = await response.json();
-          // The client only learns whether the receiver accepted the sketch.
+          // The client only learns whether the receiver accepted the pair.
           res.writeHead(response.ok && result.ok === true ? 204 : 502).end();
         } catch {
           res.writeHead(502).end();

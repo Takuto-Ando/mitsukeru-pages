@@ -7,6 +7,7 @@ import {
   finishReplicaShare,
   loadPendingReplicaShares,
   loadReplicaRecord,
+  migrateReplicaShareQueue,
   saveReplicaRecord,
 } from "../../src/replica/storage";
 import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
@@ -17,6 +18,8 @@ import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
 // state is per tab, while the IndexedDB outbox and its lease are shared.
 const QUEUE = "zooketch-share-queue-v1";
 const CONFIG_KEY = "zooketch-share-v1";
+const photoBase64 = "/9j/4AA=";
+const photoBytes = Uint8Array.from(Buffer.from(photoBase64, "base64"));
 
 const fetchCalls: string[] = [];
 let releaseFetch: (() => void) | undefined;
@@ -67,6 +70,7 @@ async function seedSketch(id = "rec-1") {
     id,
     createdAt: "2026-11-29T00:00:00.000Z",
     sketch: "data:image/png;base64,BBBB",
+    photoBlob: new Blob([photoBytes], { type: "image/jpeg" }),
     taskId: "goat",
     groupId: "goat",
     animalName: "ヤギ",
@@ -136,7 +140,7 @@ describe("送信キューの二重処理", () => {
     const record = observationMetadata({
       id: "legacy-rec-1",
       createdAt: "2026-11-29T00:00:00.000Z",
-      groupId: "giraffe",
+      groupId: "goat",
       strokes: [
         [
           { x: 10, y: 20 },
@@ -148,6 +152,7 @@ describe("送信キューの二重処理", () => {
     await putValue("observations", {
       ...record,
       ownPng: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      photoBlob: photoBytes,
     });
     localStorage.setItem(
       QUEUE,
@@ -183,6 +188,7 @@ describe("送信キューの二重処理", () => {
       id: record.id,
       createdAt: record.createdAt,
       animalName: record.animalName,
+      photoBase64,
     });
     expect(second[0]).toBe(first[0]);
     expect(second[1].method).toBe("POST");
@@ -248,9 +254,10 @@ describe("本番中継の送信確認", () => {
       groupId: "goat",
       animalName: "ヤギ",
     };
-    await saveReplicaRecord(record, QUEUE);
+    await saveReplicaRecord(record);
     const alreadySent = { ...record, id: "sent" };
-    await saveReplicaRecord(alreadySent, QUEUE);
+    await saveReplicaRecord(alreadySent);
+    await migrateReplicaShareQueue(QUEUE, [record.id, alreadySent.id]);
     const claim = await claimReplicaShare(alreadySent.id, Date.now());
     await finishReplicaShare(claim!, true, Date.now());
     await saveReplicaRecord({ ...record, id: "photo-only", sketch: undefined }, QUEUE);
@@ -271,6 +278,28 @@ describe("本番中継の送信確認", () => {
     await saveReplicaRecord(alreadySent, QUEUE);
     await expect(share.flushShareQueue()).resolves.toBe(0);
     expect(post).toHaveBeenCalledOnce();
+  });
+
+  it("古い図だけの送信待ちを残しつつ、次のペアを止めない", async () => {
+    await seedSketch();
+    const sketch = (await loadReplicaRecord("rec-1"))!;
+    await saveReplicaRecord({ ...sketch, id: "old-sketch", photoBlob: undefined });
+    await migrateReplicaShareQueue(QUEUE, ["old-sketch"]);
+    const post = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", post);
+    const share = await importShare();
+
+    await expect(share.flushShareQueue()).resolves.toBe(1);
+    expect(post).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(post.mock.calls[0][1]?.body))).toMatchObject({
+      id: "rec-1",
+      pngBase64: "BBBB",
+      photoBase64,
+    });
+    expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([
+      { id: "old-sketch", retryAt: 0, attempts: 0, leaseUntil: undefined },
+    ]);
+    expect(await loadReplicaRecord("old-sketch")).toHaveProperty("sketch", sketch.sketch);
   });
 
   it("中継の200では送信待ちを維持し、再送の204で送信済みにする", async () => {

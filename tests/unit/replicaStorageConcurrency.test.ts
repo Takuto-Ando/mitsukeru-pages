@@ -19,6 +19,7 @@ import { prepareReplicaShare } from "../../src/future/sharePayload";
 // transactions in creation order, like a real browser database.
 const QUEUE = "zooketch-share-queue-v1";
 const PHOTO_QUEUE = "zooketch-photo-share-queue-v1";
+const photoBlob = new Blob([Buffer.from("/9j/4AA=", "base64")], { type: "image/jpeg" });
 
 function record(id: string, extra: Partial<ReplicaRecord> = {}): ReplicaRecord {
   return {
@@ -34,7 +35,7 @@ function record(id: string, extra: Partial<ReplicaRecord> = {}): ReplicaRecord {
 }
 
 async function seedPending(id = "rec-1") {
-  await saveReplicaRecord(record(id), QUEUE);
+  await saveReplicaRecord(record(id, { photoBlob }), QUEUE);
   const [pending] = await loadPendingReplicaShares(QUEUE);
   expect(pending?.id).toBe(id);
   return pending;
@@ -52,8 +53,8 @@ afterEach(() => {
 describe("保存と送信マーカーの二重処理", () => {
   it("同じ記録を同時に2回保存しても送信待ちは1件だけ", async () => {
     await Promise.all([
-      saveReplicaRecord(record("rec-1"), QUEUE),
-      saveReplicaRecord(record("rec-1"), QUEUE),
+      saveReplicaRecord(record("rec-1", { photoBlob }), QUEUE),
+      saveReplicaRecord(record("rec-1", { photoBlob }), QUEUE),
     ]);
     expect(await loadReplicaRecords()).toHaveLength(1);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
@@ -62,7 +63,7 @@ describe("保存と送信マーカーの二重処理", () => {
   it("写真と絵を同時に保存しても同じIDで1件だけ提出待ちにする", async () => {
     const capture = record("12345678-capture", {
       taskId: "giraffe-lashes",
-      photoBlob: new Blob([Buffer.from("/9j/4AA=", "base64")], { type: "image/jpeg" }),
+      photoBlob,
     });
     await Promise.all([
       saveReplicaRecord(capture, QUEUE),
@@ -79,18 +80,22 @@ describe("保存と送信マーカーの二重処理", () => {
     });
   });
 
-  it("過去の記録・サンプル・外部URLに写真の添付を足さない", async () => {
+  it("図だけ、写真だけ、見本写真は端末に残し、実写がそろった記録だけ送信待ちになる", async () => {
     const taskId = "giraffe-lashes";
-    await saveReplicaRecord(record("old", { taskId }));
-    await migrateReplicaShareQueue(QUEUE, ["old"]);
-    await saveReplicaRecord(record("sample", { taskId, samplePhoto: true }), QUEUE);
+    await saveReplicaRecord(record("old", { taskId, photo: undefined }), QUEUE);
+    await saveReplicaRecord(record("photo-only", { taskId, photoBlob, sketch: undefined }), QUEUE);
+    await saveReplicaRecord(record("sample", { taskId, photoBlob, samplePhoto: true }), QUEUE);
     await saveReplicaRecord(
       record("url", { taskId, photo: "https://example.org/animal.jpg" }),
       QUEUE,
     );
     expect(await loadPendingReplicaShares(PHOTO_QUEUE)).toEqual([]);
-    for (const id of ["old", "sample", "url"])
-      expect(await prepareReplicaShare(id, "")).not.toHaveProperty("photoBase64");
+    expect(await loadPendingReplicaShares(QUEUE)).toEqual([]);
+    expect(await loadReplicaRecords()).toHaveLength(4);
+    for (const id of ["old", "photo-only", "sample", "url"])
+      expect(await prepareReplicaShare(id, "")).toBeUndefined();
+    await saveReplicaRecord(record("old", { taskId, photoBlob }), QUEUE);
+    expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([{ id: "old" }]);
   });
 
   it("旧キューの移行を同時に2回行っても送信待ちは重複しない", async () => {
@@ -110,7 +115,7 @@ describe("保存と送信マーカーの二重処理", () => {
     expect(claim).toBeDefined();
     await finishReplicaShare(claim!, true, 2_000);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(0);
-    await saveReplicaRecord(record("rec-1"), QUEUE);
+    await saveReplicaRecord(record("rec-1", { photoBlob }), QUEUE);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(0);
   });
 });
@@ -190,8 +195,8 @@ describe("同じ記録への同時編集", () => {
 
   it("別々の記録の同時保存は両方残る", async () => {
     await Promise.all([
-      saveReplicaRecord(record("rec-1"), QUEUE),
-      saveReplicaRecord(record("rec-2"), QUEUE),
+      saveReplicaRecord(record("rec-1", { photoBlob }), QUEUE),
+      saveReplicaRecord(record("rec-2", { photoBlob }), QUEUE),
     ]);
     expect(await loadReplicaRecords()).toHaveLength(2);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(2);

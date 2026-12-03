@@ -6,6 +6,8 @@ import {
   saveShareConfig,
 } from "../../src/future/share";
 
+const photoBlob = new Blob([Uint8Array.of(255, 216, 255)], { type: "image/jpeg" });
+
 describe("絵の自動送信の設定とキュー", () => {
   beforeEach(() => {
     const store = new Map<string, string>();
@@ -37,20 +39,26 @@ describe("絵の自動送信の設定とキュー", () => {
 
   it("同意が無ければキューに入らない", () => {
     saveShareConfig({ consent: false, endpoint: "https://x", token: "" });
-    enqueueShare("rec-1");
+    enqueueShare({ id: "rec-1", photoBlob });
     expect(pendingShareCount()).toBe(0);
   });
 
-  it("同意とURLがあればキューに入り、重複は入らない", () => {
+  it("同意とURLがあっても実写がない記録はキューに入らない", () => {
+    saveShareConfig({ consent: true, endpoint: "https://x", token: "t" });
+    enqueueShare({ id: "rec-1" });
+    expect(pendingShareCount()).toBe(0);
+  });
+
+  it("実写付きの記録はキューに入り、重複は入らない", () => {
     saveShareConfig({ consent: true, endpoint: "https://x", token: "t" });
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => undefined)),
     );
     Object.defineProperty(navigator, "onLine", { value: true });
-    enqueueShare("rec-1");
-    enqueueShare("rec-1");
-    enqueueShare("rec-2");
+    enqueueShare({ id: "rec-1", photoBlob });
+    enqueueShare({ id: "rec-1", photoBlob });
+    enqueueShare({ id: "rec-2", photoBlob });
     expect(pendingShareCount()).toBe(2);
   });
 });

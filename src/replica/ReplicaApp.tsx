@@ -2,6 +2,7 @@ import { afterUiFontReady } from "../typography";
 import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
 import {
+  automaticStudyShare,
   flushShareQueue,
   loadShareConfig,
   managedProductionShare,
@@ -744,7 +745,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       !legacy &&
       !sample &&
       photo &&
-      managedProductionShare &&
+      (managedProductionShare || automaticStudyShare) &&
       replicaShareDestination()
         ? next.id
         : undefined;

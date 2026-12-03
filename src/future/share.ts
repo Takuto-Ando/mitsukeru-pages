@@ -1,6 +1,7 @@
 import {
   claimReplicaShare,
   finishReplicaShare,
+  isSubmissionPhoto,
   loadPendingReplicaShares,
   migrateReplicaShareQueue,
 } from "../replica/storage";
@@ -166,12 +167,15 @@ export function replicaShareDestination(): string | undefined {
 }
 
 // The legacy notebook still uses its original separate pending list.
-export function enqueueShare(recordId: string): void {
+export function enqueueShare({
+  id,
+  photoBlob,
+}: Pick<ObservationRecord, "id" | "photoBlob">): void {
   const config = loadShareConfig();
-  if (!config.consent || !config.endpoint) return;
+  if (!sharingEnabled(config) || !isSubmissionPhoto(photoBlob)) return;
   const queue = loadQueue();
-  if (queue.sent.includes(recordId) || queue.pending.includes(recordId)) return;
-  queue.pending.push(recordId);
+  if (queue.sent.includes(id) || queue.pending.includes(id)) return;
+  queue.pending.push(id);
   saveQueue(queue);
   void flushShareQueue();
 }
@@ -266,15 +270,18 @@ async function flushReplicaShares(): Promise<number> {
       .then(({ prepareReplicaShare }) =>
         prepareReplicaShare(claim.id, active.token, managedProductionShare),
       )
-      .catch(() => undefined);
-    const delivered = payload ? await deliverShare(payload, active) : false;
-    if (delivered) sentNow++;
+      .catch(() => null);
+    let delivered: boolean | "incomplete" = false;
+    // Old incomplete records can stay local without scheduling network retries.
+    if (payload === undefined) delivered = "incomplete";
+    else if (payload) delivered = await deliverShare(payload, active);
+    if (delivered === true) sentNow++;
     const current = await finishReplicaShare(
       claim,
       delivered,
       Date.now(),
     ).catch(() => undefined);
-    if (current?.state !== "sent")
+    if (delivered !== "incomplete" && current?.state !== "sent")
       retryShareAt(current?.retryAt ?? claim.leaseUntil!);
     if (payload && !delivered) {
       // Resume the rest of the queue after any active transport failure.

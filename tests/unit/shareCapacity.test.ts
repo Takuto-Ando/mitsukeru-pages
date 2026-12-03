@@ -12,9 +12,11 @@ import { installFakeIndexedDb, resetFakeIndexedDb } from "./fakeIndexedDb";
 
 const createdAt = "2026-11-29T00:00:00.000Z";
 const pngBase64 = "iVBORw0KGgo=";
+const photoBase64 = "/9j/4AAQSkZJRg==";
+const photoBlob = new Blob([Buffer.from(photoBase64, "base64")], { type: "image/jpeg" });
 const limits = [
   { length: 5_999_999, lastY: 1, keepStrokes: true, result: "線も送る" },
-  { length: 6_000_000, lastY: 10, keepStrokes: false, result: "絵だけ送る" },
+  { length: 6_000_000, lastY: 10, keepStrokes: false, result: "図と写真を送る" },
 ];
 
 function strokesWithLastY(y: number): Stroke[] {
@@ -45,35 +47,35 @@ test.each(limits)(
     record.ownPng = new Blob([Buffer.from(pngBase64, "base64")], {
       type: "image/png",
     });
+    record.photoBlob = photoBlob;
 
     const payload = await buildSharePayload(record, "test-token");
-    expect(payload.pngBase64).toBe(pngBase64);
+    expect(payload).toMatchObject({ pngBase64, photoBase64 });
     if (keepStrokes) {
-      expect(payload.strokes).toBe(strokes);
+      expect(payload?.strokes).toBe(strokes);
     } else {
       expect(JSON.parse(JSON.stringify(payload))).not.toHaveProperty("strokes");
     }
-    expect(payload).not.toHaveProperty("photoBase64");
   },
 );
 
 test("観察ノートの実写を同じ記録IDに添付し、既存の提出項目を保つ", async () => {
   const record = observationMetadata({
     id: "observed-giraffe",
-    groupId: "giraffe",
-    taskId: "giraffe",
+    groupId: "goat",
+    taskId: "goat",
     createdAt,
     outcome: "self-confirmed",
     profileId: "profile-1",
     strokes: [],
   });
-  const photoBase64 = "/9j/4AAQSkZJRg==";
+  await expect(buildSharePayload(record, "test-token")).resolves.toBeUndefined();
   const payload = await buildSharePayload(
     {
       ...record,
       discovery: "首が長い",
       ownPng: new Blob([Buffer.from(pngBase64, "base64")], { type: "image/png" }),
-      photoBlob: new Blob([Buffer.from(photoBase64, "base64")], { type: "image/jpeg" }),
+      photoBlob,
     },
     "test-token",
   );
@@ -82,7 +84,7 @@ test("観察ノートの実写を同じ記録IDに添付し、既存の提出項
     createdAt,
     animalName: record.animalName,
     taskName: record.taskName,
-    groupId: "giraffe",
+    groupId: "goat",
     token: "test-token",
     profileId: "profile-1",
     discovery: "首が長い",
@@ -120,6 +122,7 @@ test.each(limits)(
         id: "gallery-sketch",
         createdAt,
         sketch: `data:image/png;base64,${pngBase64}`,
+        photoBlob,
         groupId: "goat",
         taskId: "goat",
         animalName: "ヤギ",
@@ -131,7 +134,7 @@ test.each(limits)(
     await expect(flushShareQueue()).resolves.toBe(1);
     expect(upstream).toHaveBeenCalledOnce();
     const payload = JSON.parse(upstream.mock.calls[0][1]!.body as string);
-    expect(payload).toMatchObject({ id: "gallery-sketch", pngBase64 });
+    expect(payload).toMatchObject({ id: "gallery-sketch", pngBase64, photoBase64 });
     if (keepStrokes) {
       expect(JSON.stringify(payload.strokes)).toHaveLength(length);
       expect(payload.strokes[0].at(-1)).toEqual({ x: 100, y: lastY });

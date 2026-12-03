@@ -1,4 +1,4 @@
-import { drawGiraffeTongue, expect, test, type Page } from "./fixtures";
+import { drawGiraffeTongue, expect, test, useTestCamera, type Page } from "./fixtures";
 
 const relayUrl = (base: string) =>
   new URL(
@@ -12,7 +12,20 @@ const developmentRelay =
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function openDrawing(page: Page) {
+async function openDrawing(page: Page, capturePhoto = false) {
+  if (capturePhoto) {
+    await useTestCamera(page, true);
+  } else {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: {
+          getUserMedia: async () => {
+            throw new DOMException("Permission denied", "NotAllowedError");
+          },
+        },
+      });
+    });
+  }
   await page.goto("./");
   await button(page, "つづきから").click();
   await button(page, "シャッター").click();
@@ -66,13 +79,6 @@ async function storedSketches(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
-    Object.defineProperty(navigator, "mediaDevices", {
-      value: {
-        getUserMedia: async () => {
-          throw new DOMException("Permission denied", "NotAllowedError");
-        },
-      },
-    });
   });
 });
 
@@ -138,14 +144,14 @@ test("保存時の容量不足を表示し、空きができたら描いた絵�
   await expect.poll(() => storedSketches(page)).toHaveLength(1);
 });
 
-test("localStorage容量不足と通信断のあと、保存した絵を再読み込み後に同じIDで送る", async ({
+test("localStorage容量不足と通信断のあと、再読み込みしても同じ図・写真のペアを送る", async ({
   context,
   page,
 }) => {
   const base = test.info().project.use.baseURL!;
   const production =
     process.env.E2E_PREVIEW === "1" || base.startsWith("https://");
-  const endpoint = production ? relayUrl(base) : developmentRelay;
+  test.skip(!production, "実写の自動提出は本番設定のビルドで検証する");
   // WebKit bypasses Playwright routing for service-worker-controlled pages,
   // even when the worker leaves this POST to the network.
   await context.addInitScript(() => {
@@ -153,12 +159,10 @@ test("localStorage容量不足と通信断のあと、保存した絵を再読�
       navigator.serviceWorker.register = () => Promise.reject();
   });
   await page.addInitScript(
-    ({ production, endpoint }) => {
+    () => {
       localStorage.setItem(
         "zooketch-share-v1",
-        JSON.stringify(production
-          ? { consent: true, consentVersion: 2 }
-          : { consent: true, endpoint, token: "test" }),
+        JSON.stringify({ consent: true, consentVersion: 2 }),
       );
       const setItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
@@ -173,18 +177,14 @@ test("localStorage容量不足と通信断のあと、保存した絵を再読�
         get: () => sessionStorage.getItem("test:share-offline") !== "1",
       });
     },
-    { production, endpoint },
   );
-  const requests: string[] = [];
-  await context.route(endpoint, (route) => {
-    requests.push(route.request().postDataJSON().id);
-    if (requests.length !== 1) return route.fulfill({ status: 204 });
-    // A managed relay gives an explicit failure response. The development
-    // no-cors endpoint should instead simulate a network rejection.
-    return production ? route.fulfill({ status: 503 }) : route.abort("failed");
+  const requests: { id: string; pngBase64: string; photoBase64: string }[] = [];
+  await context.route(relayUrl(base), (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ status: requests.length === 1 ? 503 : 204 });
   });
 
-  await openDrawing(page);
+  await openDrawing(page, true);
   await page.evaluate(() => sessionStorage.setItem("test:share-offline", "1"));
   await button(page, "できた！").click();
   await expect.poll(() => storedSketches(page)).toHaveLength(1);
@@ -200,7 +200,13 @@ test("localStorage容量不足と通信断のあと、保存した絵を再読�
       window.dispatchEvent(new Event("online"));
     }),
   ]);
-  await expect.poll(() => requests, { timeout: 12_000 }).toEqual([id, id]);
+  await expect.poll(() => requests.length, { timeout: 12_000 }).toBe(2);
+  expect(requests[0]).toMatchObject({
+    id,
+    pngBase64: expect.stringMatching(/^iVBOR/),
+    photoBase64: expect.stringMatching(/^\/9j\//),
+  });
+  expect(requests[1]).toEqual(requests[0]);
   await expect
     .poll(() =>
       page.evaluate(async (recordId) => {
@@ -229,10 +235,10 @@ test("localStorage容量不足と通信断のあと、保存した絵を再読�
   await page.reload();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(button(page, "はじめから")).toBeVisible();
-  expect(requests).toEqual([id, id]);
+  expect(requests).toHaveLength(2);
 });
 
-test("旧版のギャラリーと未送信キューを更新してもスケッチを読めて送れる", async ({
+test("旧版の未送信キューを更新しても、実写がないスケッチは閲覧でき、送信されない", async ({
   page,
 }) => {
   await page.route("**/__storage-migration.html", (route) =>
@@ -296,7 +302,6 @@ test("旧版のギャラリーと未送信キューを更新してもスケッ�
   await button(page, "すべての動物").click();
   await expect(button(page, "キリンのスケッチを見る")).toBeVisible();
   expect(await storedSketches(page)).toEqual(["v1-sketch"]);
-  await expect.poll(() => uploaded).toEqual(["v1-sketch"]);
   await expect
     .poll(() =>
       page.evaluate(
@@ -306,6 +311,7 @@ test("旧版のギャラリーと未送信キューを更新してもスケッ�
       ),
     )
     .toEqual([]);
+  expect(uploaded).toEqual([]);
 });
 
 test("IndexedDBにアクセスできない間も撮影画面を開けてギャラリーを再試行できる", async ({

@@ -352,7 +352,7 @@ export default function App({ dopa = false }: { dopa?: boolean }) {
       });
       const images = await composeObservationImages(scene, visible);
       await addObservation({ ...record, ...images, ...reflection });
-      enqueueShare(record.id);
+      enqueueShare(record);
       removeDraft(taskId);
       if (generation === taskGeneration.current) {
         setSavedId(record.id);

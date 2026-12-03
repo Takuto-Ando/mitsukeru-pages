@@ -71,7 +71,10 @@ export async function relayShare(request, env) {
     !data ||
     ![undefined, "sketch"].includes(data.kind) ||
     typeof data.pngBase64 !== "string" ||
-    !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64)
+    !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64) ||
+    typeof data.photoBase64 !== "string" ||
+    data.photoBase64.length % 4 !== 0 ||
+    !/^(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(data.photoBase64)
   ) {
     return reply(400);
   }
@@ -105,15 +108,7 @@ export async function relayShare(request, env) {
     return reply(409);
 
   submission.pngBase64 = data.pngBase64;
-  if (data.photoBase64 !== undefined) {
-    if (
-      typeof data.photoBase64 !== "string" ||
-      data.photoBase64.length % 4 !== 0 ||
-      !/^(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(data.photoBase64)
-    )
-      return reply(400);
-    submission.photoBase64 = data.photoBase64;
-  }
+  submission.photoBase64 = data.photoBase64;
   if (Array.isArray(data.strokes)) {
     // Copy only the coordinate data. Other client fields remain on the device.
     if (

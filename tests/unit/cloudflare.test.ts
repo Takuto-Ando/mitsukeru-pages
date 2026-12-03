@@ -87,6 +87,7 @@ const fakeSketch = {
   taskName: "舌",
   groupId: "giraffe",
   pngBase64: "iVBORAAA",
+  photoBase64: "/9j/4AA=",
   strokes: [[{ x: 10, y: 20 }]],
 };
 
@@ -100,6 +101,22 @@ function submission(
     body: JSON.stringify(body),
   });
 }
+
+test("図だけ、または実写だけの提出は受け口に転送しない", async () => {
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ ok: true }));
+  try {
+    const sketchOnly = { ...fakeSketch, photoBase64: undefined };
+    const photoOnly = { ...fakeSketch, pngBase64: undefined, photoBase64: "/9j/4AA=" };
+    for (const incomplete of [sketchOnly, photoOnly]) {
+      expect((await relayShare(submission(incomplete), workerConfig)).status).toBe(400);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  } finally {
+    upstream.mockRestore();
+  }
+});
 
 test("旧版の正方形のツノ画像をDriveへ転送せず、切り出し済みは同じIDで送る", async () => {
   const pngHeader = (width: number, height: number) => {

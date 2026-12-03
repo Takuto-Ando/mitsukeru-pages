@@ -30,6 +30,12 @@ export type ReplicaShare = {
   photo?: { recordId: string; submissionId: string };
 };
 
+export function isSubmissionPhoto(photo?: Blob): photo is Blob {
+  return (
+    !!photo?.size && (photo.type === "image/jpeg" || photo.type === "image/png")
+  );
+}
+
 const shareLeaseMs = 40_000;
 const pendingShare = (id: string, queue: string): ReplicaShare => ({
   id,
@@ -235,7 +241,9 @@ export async function saveReplicaRecord(
         },
       }
     : record;
-  if (!shareQueue || !record.sketch)
+  if (
+    !shareQueue || !record.sketch || record.samplePhoto || !isSubmissionPhoto(photo)
+  )
     return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(stored));
 
   const database = await openGallery();
@@ -368,12 +376,14 @@ export function claimReplicaShare(id: string, now: number) {
 
 export function finishReplicaShare(
   claim: ReplicaShare,
-  sent: boolean,
+  sent: boolean | "incomplete",
   now: number,
 ) {
   return updateReplicaShare(claim.id, (share) => {
     if (share.leaseUntil !== claim.leaseUntil || share.state !== "pending")
       return;
+    if (sent === "incomplete")
+      return { ...share, leaseUntil: undefined, retryAt: 0 };
     const attempts = share.attempts + 1;
     const delay = Math.min(60_000, 2_000 * 2 ** Math.min(attempts - 1, 5));
     return {
