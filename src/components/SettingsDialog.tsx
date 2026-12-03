@@ -16,6 +16,8 @@ import {
   saveShareConfig,
 } from "../future/share";
 
+const photoConsentLabel = "撮影した写真を研究用に自動で送る";
+
 export function SettingsDialog({
   open,
   onClose,
@@ -45,11 +47,13 @@ export function SettingsDialog({
   const [shareNote, setShareNote] = useState("");
   const refreshPending = () => void countPendingShares().then(setPending);
   const ShareSection = product ? "div" : "details";
+  const photoSharing = product && managedProductionShare;
   useEffect(() => {
     const element = dialog.current;
     if (open && !element?.open) {
       wasOpen.current = true;
       stopSpeech();
+      setShare(loadShareConfig());
       element?.showModal();
       refreshPending();
     } else if (!open && wasOpen.current) {
@@ -153,7 +157,10 @@ export function SettingsDialog({
                   type="checkbox"
                   checked={share.consent}
                   onChange={(event) => {
-                    const next = { ...share, consent: event.target.checked };
+                    const next = {
+                      ...loadShareConfig(),
+                      consent: event.target.checked,
+                    };
                     setShare(next);
                     saveShareConfig(next);
                     if (next.consent)
@@ -164,6 +171,27 @@ export function SettingsDialog({
                   ? "保存した絵を研究用に自動で送る"
                   : "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）"}
               </label>
+              {photoSharing && (
+                <label className="share-consent">
+                  <input
+                    type="checkbox"
+                    aria-label={photoConsentLabel}
+                    aria-describedby="share-photo-note"
+                    checked={share.photoConsent === true}
+                    onChange={(event) => {
+                      const next = {
+                        ...loadShareConfig(),
+                        photoConsent: event.target.checked,
+                      };
+                      setShare(next);
+                      saveShareConfig(next);
+                      if (next.photoConsent)
+                        void flushShareQueue().then(refreshPending);
+                    }}
+                  />
+                  {photoConsentLabel}
+                </label>
+              )}
               {!product && !managedProductionShare && (
                 <>
                   <label>
@@ -205,8 +233,13 @@ export function SettingsDialog({
                 {managedProductionShare
                   ? "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、端末内の記録IDを送ります。"
                   : "完成した絵（PNG）、線のデータ、動物と課題の名前、日時、気づきのメモ、端末内の記録IDを送ります。"}
-                写真や声は送られません。
+                {!photoSharing && "写真や声は送られません。"}
               </p>
+              {photoSharing && (
+                <p id="share-photo-note" className="profile-setting-note">
+                  オンにすると、これから撮影した写真を、スケッチを保存したときに研究用の Google Drive に送ります。おうちの人と確認してからオンにしてね。
+                </p>
+              )}
               {!product && (
                 <>
                   <button

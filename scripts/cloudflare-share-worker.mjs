@@ -1,6 +1,6 @@
 const sharePath = "/__zooketch-share";
 const githubOrigin = "https://takuto-ando.github.io";
-const maximumSketchBytes = 12_000_000;
+const maximumSubmissionBytes = 12_000_000;
 const fieldLimits = {
   id: 128,
   createdAt: 40,
@@ -41,7 +41,7 @@ export async function relayShare(request, env) {
   const body = request.body;
   if (
     !body ||
-    Number(request.headers.get("Content-Length")) > maximumSketchBytes
+    Number(request.headers.get("Content-Length")) > maximumSubmissionBytes
   )
     return reply(body ? 413 : 400);
   const decoder = new TextDecoder();
@@ -50,7 +50,7 @@ export async function relayShare(request, env) {
   try {
     for await (const bytes of body) {
       size += bytes.byteLength;
-      if (size > maximumSketchBytes) return reply(413);
+      if (size > maximumSubmissionBytes) return reply(413);
       raw += decoder.decode(bytes, { stream: true });
     }
     raw += decoder.decode();
@@ -65,26 +65,39 @@ export async function relayShare(request, env) {
   }
   if (
     !data ||
+    ![undefined, "sketch", "photo"].includes(data.kind) ||
     typeof data.pngBase64 !== "string" ||
-    !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64) ||
-    !Object.entries(fieldLimits).every(
-      ([key, limit]) =>
-        typeof data[key] === "string" &&
-        data[key].length > 0 &&
-        data[key].length <= limit &&
-        !/^\s*[=+@-]/.test(data[key]),
-    ) ||
-    !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(data.id) ||
-    !Number.isFinite(Date.parse(data.createdAt))
+    !/^iVBOR[A-Za-z0-9+/=]+$/.test(data.pngBase64)
   ) {
     return reply(400);
   }
 
-  const sketch = Object.fromEntries(
+  const isPhoto = data.kind === "photo";
+  const submission = Object.fromEntries(
     Object.keys(fieldLimits).map((key) => [key, data[key]]),
   );
-  sketch.pngBase64 = data.pngBase64;
-  if (Array.isArray(data.strokes)) {
+  if (isPhoto) {
+    submission.kind = "photo";
+    submission.taskName = "撮影写真";
+  }
+  if (
+    !Object.entries(fieldLimits).every(([key, limit]) => {
+      const value = submission[key];
+      return (
+        typeof value === "string" &&
+        value.length > 0 &&
+        value.length <= limit &&
+        !/^\s*[=+@-]/.test(value)
+      );
+    }) ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(submission.id) ||
+    !Number.isFinite(Date.parse(submission.createdAt))
+  ) {
+    return reply(400);
+  }
+
+  submission.pngBase64 = data.pngBase64;
+  if (!isPhoto && Array.isArray(data.strokes)) {
     // Copy only the coordinate data. Other client fields remain on the device.
     if (
       !data.strokes.every(
@@ -96,7 +109,7 @@ export async function relayShare(request, env) {
       )
     )
       return reply(400);
-    sketch.strokes = data.strokes.map((stroke) =>
+    submission.strokes = data.strokes.map((stroke) =>
       stroke.map(({ x, y }) => ({ x, y })),
     );
   }
@@ -104,7 +117,7 @@ export async function relayShare(request, env) {
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...sketch, token }),
+      body: JSON.stringify({ ...submission, token }),
       signal: AbortSignal.timeout(15_000),
     });
     const result = upstream.ok ? await upstream.json() : null;

@@ -12,6 +12,7 @@ export type ReplicaShare = {
   retryAt: number;
   attempts: number;
   leaseUntil?: number;
+  photo?: { recordId: string; submissionId: string };
 };
 
 const shareLeaseMs = 40_000;
@@ -132,6 +133,16 @@ export function loadReplicaRecord(
   return inStore(STORE_NAME, "readonly", (gallery) => gallery.get(id));
 }
 
+export function shareableReplicaPhoto(record: ReplicaRecord | undefined) {
+  const photo = record?.photo;
+  if (
+    !record?.samplePhoto &&
+    photo &&
+    /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(photo)
+  )
+    return photo;
+}
+
 /** A retake only removes the uncompleted capture, never a saved sketch. */
 export async function discardReplicaPhoto(id: string): Promise<void> {
   const database = await openGallery();
@@ -186,8 +197,10 @@ export async function identifyReplicaPhoto(
 export async function saveReplicaRecord(
   record: ReplicaRecord,
   shareQueue?: string,
+  photoQueue?: string,
 ) {
-  if (!shareQueue)
+  const queuePhoto = photoQueue && shareableReplicaPhoto(record);
+  if (!shareQueue && !queuePhoto)
     return inStore(STORE_NAME, "readwrite", (gallery) => gallery.put(record));
 
   const database = await openGallery();
@@ -199,17 +212,35 @@ export async function saveReplicaRecord(
       );
       const request = transaction.objectStore(STORE_NAME).put(record);
       const outbox = transaction.objectStore(SHARE_STORE);
-      const lookup = outbox.get(record.id);
-      lookup.onsuccess = () => {
-        if (lookup.result) return;
-        // The sketch and its send marker commit together, even offline.
-        try {
-          outbox.put(pendingShare(record.id, shareQueue));
-        } catch (error) {
-          transaction.abort();
-          reject(error);
-        }
-      };
+      // Media and its send markers commit together, even offline.
+      function queueOnce(id: string, makeShare: () => ReplicaShare) {
+        const lookup = outbox.getKey(id);
+        lookup.onsuccess = () => {
+          if (lookup.result) return;
+          try {
+            outbox.put(makeShare());
+          } catch (error) {
+            transaction.abort();
+            reject(error);
+          }
+        };
+      }
+      if (shareQueue)
+        queueOnce(record.id, () => pendingShare(record.id, shareQueue));
+      if (photoQueue && queuePhoto) {
+        const id = `photo:${record.id}`;
+        queueOnce(id, () => {
+          // Apps Script uses the first eight characters when naming files.
+          let submissionId: string;
+          do {
+            submissionId = crypto.randomUUID();
+          } while (submissionId.slice(0, 8) === record.id.slice(0, 8));
+          return {
+            ...pendingShare(id, photoQueue),
+            photo: { recordId: record.id, submissionId },
+          };
+        });
+      }
       transaction.oncomplete = () => resolve(request.result);
       transaction.onabort = () => reject(transaction.error);
       transaction.onerror = () => reject(transaction.error);

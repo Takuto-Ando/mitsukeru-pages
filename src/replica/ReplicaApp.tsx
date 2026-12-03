@@ -1,7 +1,11 @@
 import { afterUiFontReady } from "../typography";
 import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
-import { flushShareQueue, replicaShareDestination } from "../future/share";
+import {
+  flushShareQueue,
+  replicaPhotoShareDestination,
+  replicaShareDestination,
+} from "../future/share";
 import {
   lazy,
   startTransition,
@@ -372,6 +376,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const activeCapture = useRef<string | undefined>(undefined);
   const storedPhoto = useRef<string | undefined>(undefined);
   const confirmedPhoto = useRef<string | undefined>(undefined);
+  const shareableCapture = useRef<string | undefined>(undefined);
   const nextChallenge =
     useRef<ReturnType<typeof prepareNextChallenge>>(undefined);
   const confirmingChallenge = useRef<typeof nextChallenge.current>(undefined);
@@ -500,6 +505,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     activeCapture.current = undefined;
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
+    shareableCapture.current = undefined;
     nextChallenge.current = undefined;
     confirmingChallenge.current = undefined;
     savedDrawing.current = undefined;
@@ -627,6 +633,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         : undefined,
     };
     activeCapture.current = next.id;
+    shareableCapture.current =
+      !legacy && photo && !sample && replicaPhotoShareDestination()
+        ? next.id
+        : undefined;
     nextChallenge.current = prepareNextChallenge(captured?.groupId);
     setPhotoSaved(false);
     setPhotoWriteFailed(false);
@@ -817,6 +827,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       await saveReplicaRecord(
         next,
         legacy ? undefined : replicaShareDestination(),
+        next.id === shareableCapture.current &&
+          next.id === confirmedPhoto.current &&
+          !saved?.sketch
+          ? replicaPhotoShareDestination()
+          : undefined,
       );
       if (!legacy) void flushShareQueue();
       if (!mounted.current) return;

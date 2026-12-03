@@ -46,6 +46,28 @@ function png(canvas: HTMLCanvasElement) {
   );
 }
 
+/** Resize the captured pixels and strip source image metadata before sending. */
+export async function encodePhotoSubmission(source: string): Promise<Blob> {
+  const image = await loadImage(source);
+  if (!image.naturalWidth || !image.naturalHeight)
+    throw new Error("写真を読み込めませんでした。");
+  const scale = Math.min(
+    1,
+    1024 / Math.max(image.naturalWidth, image.naturalHeight),
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  try {
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("写真を送信用に変換できませんでした。");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await png(canvas);
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
+}
+
 async function drawOwnCanvas(
   scene: Scene,
   strokes: Stroke[],

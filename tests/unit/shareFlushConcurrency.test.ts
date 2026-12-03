@@ -211,4 +211,79 @@ describe("本番中継の送信確認", () => {
     await expect(share.flushShareQueue()).resolves.toBe(0);
     expect(post).toHaveBeenCalledTimes(2);
   });
+
+  it("写真は明示的同意で絵と別IDで提出し、失敗時も絵は届く", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
+    vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
+    vi.useFakeTimers();
+    vi.stubGlobal("location", new URL("https://zooketch.pages.dev/"));
+    vi.stubGlobal("window", { setTimeout });
+    vi.stubGlobal("Image", class {
+      naturalWidth = 2048;
+      naturalHeight = 1024;
+      onload?: () => void;
+      set src(_source: string) { this.onload?.(); }
+    });
+    const drawImage = vi.fn();
+    const encoded = new Blob([Buffer.from("iVBORw0KGgo=", "base64")], { type: "image/png" });
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage }),
+      toBlob: (finish: BlobCallback) => finish(encoded),
+    };
+    vi.stubGlobal("document", { createElement: () => canvas });
+
+    const share = await importShare();
+    expect(share.replicaPhotoShareDestination()).toBeUndefined();
+    const config = share.loadShareConfig();
+    share.saveShareConfig({ ...config, photoConsent: true });
+    const destination = share.replicaPhotoShareDestination()!;
+    const record = {
+      id: "12345678-capture",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      photo: "data:image/jpeg;base64,AAAA",
+      sketch: "data:image/png;base64,BBBB",
+      taskId: "giraffe",
+      groupId: "giraffe",
+      animalName: "キリン",
+      strokes: [[{ x: 5, y: 6 }]],
+    };
+    await saveReplicaRecord(record, share.replicaShareDestination(), destination);
+
+    let photoAttempts = 0;
+    const post = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      const fail = body.kind === "photo" && ++photoAttempts === 1;
+      return new Response(null, { status: fail ? 502 : 204 });
+    });
+    vi.stubGlobal("fetch", post);
+    await expect(share.flushShareQueue()).resolves.toBe(1);
+    expect(await loadPendingReplicaShares(QUEUE)).toEqual([]);
+    expect(await loadPendingReplicaShares(destination)).toHaveLength(1);
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1024, 512);
+
+    const bodies = () => post.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    const firstPhoto = bodies().find((body) => body.kind === "photo");
+    expect(firstPhoto).toEqual({
+      kind: "photo",
+      id: expect.any(String),
+      createdAt: record.createdAt,
+      animalName: "キリン",
+      taskName: "撮影写真",
+      groupId: "giraffe",
+      pngBase64: "iVBORw0KGgo=",
+    });
+    expect(firstPhoto.id.slice(0, 8)).not.toBe(record.id.slice(0, 8));
+
+    share.saveShareConfig({ ...config, photoConsent: false });
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(post).toHaveBeenCalledTimes(2);
+    share.saveShareConfig({ ...config, consent: false, photoConsent: true });
+    await expect(share.flushShareQueue()).resolves.toBe(1);
+    expect(post).toHaveBeenCalledTimes(3);
+    expect(bodies().at(-1)).toEqual(firstPhoto);
+    expect(await loadPendingReplicaShares(destination)).toEqual([]);
+  });
 });

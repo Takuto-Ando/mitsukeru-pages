@@ -17,6 +17,7 @@ import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
 // storage opens a fresh connection per call and the fake database serializes
 // transactions in creation order, like a real browser database.
 const QUEUE = "zooketch-share-queue-v1";
+const PHOTO_QUEUE = "zooketch-photo-share-queue-v1";
 
 function record(id: string, extra: Partial<ReplicaRecord> = {}): ReplicaRecord {
   return {
@@ -55,6 +56,31 @@ describe("保存と送信マーカーの二重処理", () => {
     ]);
     expect(await loadReplicaRecords()).toHaveLength(1);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
+  });
+
+  it("同じ写真の同時保存には別の提出IDを1つだけ発行する", async () => {
+    const capture = record("12345678-capture");
+    await Promise.all([
+      saveReplicaRecord(capture, QUEUE, PHOTO_QUEUE),
+      saveReplicaRecord(capture, QUEUE, PHOTO_QUEUE),
+    ]);
+    const photos = await loadPendingReplicaShares(PHOTO_QUEUE);
+    expect(photos).toHaveLength(1);
+    expect(photos[0].photo?.recordId).toBe(capture.id);
+    expect(photos[0].photo?.submissionId.slice(0, 8)).not.toBe("12345678");
+    expect(await loadPendingReplicaShares(QUEUE)).toMatchObject([{ id: capture.id }]);
+  });
+
+  it("過去の記録・サンプル・外部URLを写真の提出待ちに加えない", async () => {
+    await saveReplicaRecord(record("old"));
+    await migrateReplicaShareQueue(QUEUE, ["old"]);
+    await saveReplicaRecord(record("sample", { samplePhoto: true }), QUEUE, PHOTO_QUEUE);
+    await saveReplicaRecord(
+      record("url", { photo: "https://example.org/animal.jpg" }),
+      QUEUE,
+      PHOTO_QUEUE,
+    );
+    expect(await loadPendingReplicaShares(PHOTO_QUEUE)).toEqual([]);
   });
 
   it("旧キューの移行を同時に2回行っても送信待ちは重複しない", async () => {

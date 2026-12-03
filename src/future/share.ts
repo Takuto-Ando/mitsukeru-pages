@@ -1,14 +1,11 @@
-import { drawingScene } from "../collection/drawingScene";
-import { loadObservation, updateObservationImages } from "../notebook/storage";
 import {
   claimReplicaShare,
   finishReplicaShare,
   loadPendingReplicaShares,
-  loadReplicaRecord,
   migrateReplicaShareQueue,
 } from "../replica/storage";
-import { taskById } from "../content/tasks";
 import type { ObservationRecord } from "../notebook/types";
+import type { prepareShare, prepareReplicaPhotoShare } from "./sharePayload";
 
 // The study server supplies its own relay. Its pending sketches are kept apart
 // from sketches submitted from users' ordinary sharing settings.
@@ -24,10 +21,12 @@ const productionRelay = "__zooketch-share";
 const QUEUE_KEY = automaticStudyShare
   ? "zooketch-study-share-queue-v1"
   : "zooketch-share-queue-v1";
+const PHOTO_QUEUE_KEY = "zooketch-photo-share-queue-v1";
 
 function defaultConfig(): ShareConfig {
   return {
     consent: automaticStudyShare || managedProductionShare,
+    photoConsent: false,
     endpoint: automaticStudyShare
       ? import.meta.env.BASE_URL + "__zooketch-test-share"
       : managedProductionShare
@@ -41,6 +40,7 @@ function defaultConfig(): ShareConfig {
 
 export type ShareConfig = {
   consent: boolean;
+  photoConsent?: boolean;
   endpoint: string;
   token: string;
 };
@@ -55,6 +55,7 @@ export function loadShareConfig(): ShareConfig {
     return {
       consent:
         typeof raw?.consent === "boolean" ? raw.consent : defaults.consent,
+      photoConsent: managedProductionShare && raw?.photoConsent === true,
       endpoint:
         !managedProductionShare && typeof raw?.endpoint === "string"
           ? raw.endpoint
@@ -74,7 +75,12 @@ export function saveShareConfig(config: ShareConfig) {
     localStorage.setItem(
       CONFIG_KEY,
       JSON.stringify(
-        managedProductionShare ? { consent: config.consent } : config,
+        managedProductionShare
+          ? {
+              consent: config.consent,
+              photoConsent: config.photoConsent === true,
+            }
+          : config,
       ),
     );
   } catch {
@@ -129,14 +135,34 @@ export function pendingShareCount(): number {
 
 export async function countPendingShares(): Promise<number> {
   const oldQueue = loadQueue();
-  const pending = await loadPendingReplicaShares(QUEUE_KEY).catch(() => []);
-  return new Set([...oldQueue.pending, ...pending.map(({ id }) => id)]).size;
+  const [sketches, photos] = await Promise.all([
+    loadPendingReplicaShares(QUEUE_KEY).catch(() => []),
+    loadPendingReplicaShares(PHOTO_QUEUE_KEY).catch(() => []),
+  ]);
+  const sketchesPending = new Set([
+    ...oldQueue.pending,
+    ...sketches.map(({ id }) => id),
+  ]);
+  return sketchesPending.size + photos.length;
+}
+
+function sharingEnabled(config: ShareConfig, photo = false) {
+  return (
+    !!config.endpoint &&
+    (photo
+      ? managedProductionShare && config.photoConsent === true
+      : config.consent)
+  );
 }
 
 /** Pass this into the sketch save so sending can resume after a reload. */
 export function replicaShareDestination(): string | undefined {
-  const { consent, endpoint } = loadShareConfig();
-  return consent && endpoint ? QUEUE_KEY : undefined;
+  return sharingEnabled(loadShareConfig()) ? QUEUE_KEY : undefined;
+}
+
+/** Pass this only when saving a newly captured photo with explicit consent. */
+export function replicaPhotoShareDestination(): string | undefined {
+  return sharingEnabled(loadShareConfig(), true) ? PHOTO_QUEUE_KEY : undefined;
 }
 
 // The legacy notebook still uses its original separate pending list.
@@ -150,74 +176,12 @@ export function enqueueShare(recordId: string): void {
   void flushShareQueue();
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 8192)
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return btoa(binary);
-}
-
 export async function buildSharePayload(
   record: ObservationRecord,
   token = loadShareConfig().token,
 ) {
-  let ownPng = record.ownPng;
-  if (!ownPng) {
-    const { composeObservationImages } = await import("../notebook/images");
-    const scene = record.sceneSnapshot || drawingScene(record);
-    const composed = await composeObservationImages(scene, record.strokes);
-    ownPng = composed.ownPng;
-    await updateObservationImages(record.id, composed).catch(() => undefined);
-  }
-  const strokesJson = JSON.stringify(record.strokes);
-  return {
-    token: token || undefined,
-    id: record.id,
-    createdAt: record.createdAt,
-    animalName: record.animalName,
-    taskName: record.taskName,
-    groupId: record.groupId,
-    profileId: record.profileId ?? "",
-    discovery: record.discovery ?? "",
-    pngBase64: await blobToBase64(ownPng),
-    // 線データは復元用。大きすぎる場合は絵だけ送る
-    strokes: strokesJson.length < 6_000_000 ? record.strokes : undefined,
-  };
-}
-
-async function prepareShare(id: string, token: string) {
-  if (!managedProductionShare) {
-    const observation = await loadObservation(id).catch(() => undefined);
-    if (observation) return buildSharePayload(observation, token);
-  }
-  return prepareReplicaShare(id, token);
-}
-
-async function prepareReplicaShare(id: string, token: string) {
-  const record = await loadReplicaRecord(id);
-  if (
-    !record?.sketch ||
-    !record.taskId ||
-    !record.groupId ||
-    !record.animalName
-  )
-    return;
-  const match = /^data:image\/png;base64,([a-z0-9+/=]+)$/i.exec(record.sketch);
-  if (!match) throw new Error("Invalid sketch PNG");
-  return {
-    token: token || undefined,
-    id,
-    createdAt: record.createdAt,
-    animalName: record.animalName,
-    taskName: taskById[record.taskId]?.part ?? record.taskId,
-    groupId: record.groupId,
-    pngBase64: match[1],
-    strokes:
-      JSON.stringify(record.strokes ?? []).length < 6_000_000
-        ? record.strokes
-        : undefined,
-  };
+  const { buildSharePayload } = await import("./sharePayload");
+  return buildSharePayload(record, token);
 }
 
 let flushing = false;
@@ -240,12 +204,16 @@ function retryShareAt(time: number) {
 }
 
 async function deliverShare(
-  payload: NonNullable<Awaited<ReturnType<typeof prepareShare>>>,
+  payload: NonNullable<
+    Awaited<
+      ReturnType<typeof prepareShare> | ReturnType<typeof prepareReplicaPhotoShare>
+    >
+  >,
   active: ShareConfig,
 ): Promise<boolean> {
   const latest = loadShareConfig();
   if (
-    !latest.consent ||
+    !sharingEnabled(latest, "kind" in payload) ||
     latest.endpoint !== active.endpoint ||
     latest.token !== active.token ||
     !navigator.onLine
@@ -281,12 +249,13 @@ async function deliverShare(
   }
 }
 
-async function flushReplicaShares(): Promise<number> {
-  const queued = await loadPendingReplicaShares(QUEUE_KEY).catch(() => []);
+async function flushReplicaShares(queue: string): Promise<number> {
+  const photo = queue === PHOTO_QUEUE_KEY;
+  const queued = await loadPendingReplicaShares(queue).catch(() => []);
   let sentNow = 0;
   for (const item of queued) {
     const active = loadShareConfig();
-    if (!active.consent || !active.endpoint || !navigator.onLine) break;
+    if (!sharingEnabled(active, photo) || !navigator.onLine) break;
     const now = Date.now();
     const nextSend = Math.max(item.retryAt, item.leaseUntil ?? 0);
     if (nextSend > now) {
@@ -298,9 +267,13 @@ async function flushReplicaShares(): Promise<number> {
       retryShareAt(now + 2_000);
       continue;
     }
-    const payload = await prepareReplicaShare(item.id, active.token).catch(
-      () => undefined,
-    );
+    const payload = await import("./sharePayload")
+      .then(async ({ prepareReplicaPhotoShare, prepareReplicaShare }) =>
+        photo
+          ? prepareReplicaPhotoShare(claim.photo)
+          : prepareReplicaShare(item.id, active.token),
+      )
+      .catch(() => undefined);
     const delivered = payload ? await deliverShare(payload, active) : false;
     if (delivered) sentNow++;
     const current = await finishReplicaShare(
@@ -341,7 +314,11 @@ async function flushPreviousQueue(
     if (adopted.has(id)) continue;
     const active = loadShareConfig();
     if (!active.consent || !active.endpoint || !navigator.onLine) break;
-    const payload = await prepareShare(id, active.token).catch(() => undefined);
+    const payload = await import("./sharePayload")
+      .then(({ prepareShare }) =>
+        prepareShare(id, active.token, !managedProductionShare),
+      )
+      .catch(() => undefined);
     if (!payload) continue;
     if (!(await deliverShare(payload, active))) {
       retryShareAt(Date.now() + 5_000);
@@ -357,9 +334,17 @@ async function flushPreviousQueue(
   return sentNow;
 }
 
+async function flushSketchShares() {
+  const adopted = await migratePreviousReplicaQueue();
+  const durable = await flushReplicaShares(QUEUE_KEY);
+  return durable + (await flushPreviousQueue(adopted));
+}
+
 export async function flushShareQueue(): Promise<number> {
   const config = loadShareConfig();
-  if (!config.consent || !config.endpoint) return 0;
+  const sendSketches = sharingEnabled(config);
+  const sendPhotos = sharingEnabled(config, true);
+  if (!sendSketches && !sendPhotos) return 0;
   if (typeof navigator === "undefined" || !navigator.onLine) return 0;
   if (flushing) {
     flushAgain = true;
@@ -370,9 +355,11 @@ export async function flushShareQueue(): Promise<number> {
   retryTimer = undefined;
   retryDeadline = Infinity;
   try {
-    const adopted = await migratePreviousReplicaQueue();
-    const durable = await flushReplicaShares();
-    return durable + (await flushPreviousQueue(adopted));
+    const [sketches, photos] = await Promise.all([
+      sendSketches ? flushSketchShares() : 0,
+      sendPhotos ? flushReplicaShares(PHOTO_QUEUE_KEY) : 0,
+    ]);
+    return sketches + photos;
   } finally {
     flushing = false;
     if (flushAgain) {

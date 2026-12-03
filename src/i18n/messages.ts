@@ -329,6 +329,15 @@ export const messages: Record<string, Translation> = {
     "Automatically send saved drawings for research",
     "自动提交已保存的画作用于研究",
   ],
+  撮影した写真を研究用に自動で送る: [
+    "Automatically send photos for research",
+    "自动提交拍摄的照片用于研究",
+  ],
+  "オンにすると、これから撮影した写真を、スケッチを保存したときに研究用の Google Drive に送ります。おうちの人と確認してからオンにしてね。":
+    [
+      "When this is on, new photos are sent to Google Drive for research when you save the matching sketch. Check with an adult at home before turning this on.",
+      "开启后，之后拍摄的照片会在保存对应画作时发送到研究用 Google Drive。开启前请先和家长确认。",
+    ],
   "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）":
     [
       "I agree to send saved drawings and observation notes for research. Check with an adult at home before turning this on.",

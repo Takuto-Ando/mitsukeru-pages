@@ -131,6 +131,41 @@ test("Drive中継は写真や埋め込まれた情報を除き、Workerだけが
   }
 });
 
+test("撮影写真は固定の課題名を付け、PNGと許可された項目だけをDriveへ送る", async () => {
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ ok: true }));
+  try {
+    const response = await relayShare(
+      submission({
+        ...fakeSketch,
+        id: "photo-test-id",
+        kind: "photo",
+        taskName: " =1+1",
+        token: "untrusted-client-token",
+        profileId: "private-profile",
+        discovery: "private-note",
+      }),
+      workerConfig,
+    );
+    expect(response.status).toBe(204);
+    expect(upstream).toHaveBeenCalledOnce();
+    expect(upstream.mock.calls[0][0]).toBe(shareEndpoint);
+    expect(JSON.parse(upstream.mock.calls[0][1]!.body as string)).toEqual({
+      id: "photo-test-id",
+      kind: "photo",
+      taskName: "撮影写真",
+      createdAt: fakeSketch.createdAt,
+      animalName: fakeSketch.animalName,
+      groupId: fakeSketch.groupId,
+      pngBase64: fakeSketch.pngBase64,
+      token: fakeToken,
+    });
+  } finally {
+    upstream.mockRestore();
+  }
+});
+
 test("Drive中継は不正なオリジン・内容を遮断し、受領失敗を200と扱わない", async () => {
   const upstream = vi
     .spyOn(globalThis, "fetch")
@@ -163,6 +198,14 @@ test("Drive中継は不正なオリジン・内容を遮断し、受領失敗を
       (
         await relayShare(
           submission({ ...fakeSketch, id: "../id" }),
+          workerConfig,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await relayShare(
+          submission({ ...fakeSketch, kind: "video" }),
           workerConfig,
         )
       ).status,
