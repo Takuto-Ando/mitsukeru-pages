@@ -34,6 +34,11 @@ test("保存済みの作品があれば初回の記録がなくてもつづき�
   await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("zooketch-figma-replica", 2);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("gallery", { keyPath: "id" });
+        request.result.createObjectStore("shareOutbox", { keyPath: "id" })
+          .createIndex("queueState", ["queue", "state"]);
+      };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
