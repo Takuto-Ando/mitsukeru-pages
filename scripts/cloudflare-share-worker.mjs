@@ -1,6 +1,8 @@
 const sharePath = "/__zooketch-share";
 const githubOrigin = "https://takuto-ando.github.io";
 const maximumSubmissionBytes = 12_000_000;
+// PNG signature and IHDR through the width and height fields (1200 × 1200).
+const uncroppedScenePngHeader = "iVBORw0KGgoAAAANSUhEUgAABLAAAASw";
 const fieldLimits = {
   id: 128,
   createdAt: 40,
@@ -92,6 +94,15 @@ export async function relayShare(request, env) {
   ) {
     return reply(400);
   }
+
+  // An older open tab can submit the entire scene. It will retain the record
+  // in its outbox until the current app sends the cropped PNG with the same ID.
+  if (
+    submission.groupId === "giraffe" &&
+    submission.taskName === "ツノ" &&
+    data.pngBase64.startsWith(uncroppedScenePngHeader)
+  )
+    return reply(409);
 
   submission.pngBase64 = data.pngBase64;
   if (data.photoBase64 !== undefined) {

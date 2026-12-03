@@ -1,6 +1,6 @@
 import { drawingScene } from "../collection/drawingScene";
 import { taskById } from "../content/tasks";
-import { albumSketchViewport } from "../drawing/viewport";
+import { albumSketchViewport, resultCardViewport } from "../drawing/viewport";
 import { loadObservation, updateObservationImages } from "../notebook/storage";
 import type { ObservationRecord } from "../notebook/types";
 import type { ReplicaRecord } from "../replica/ReplicaGallery";
@@ -86,7 +86,11 @@ export async function prepareReplicaShare(
   const match = /^data:image\/png;base64,([a-z0-9+/=]+)$/i.exec(record.sketch);
   if (!match) throw new Error("Invalid sketch PNG");
   const task = taskById[record.taskId];
-  const crop = task && albumSketchViewport(task.scene, record.sketchViewport);
+  const crop = task && (
+    albumSketchViewport(task.scene, record.sketchViewport) ??
+    // Earlier observations did not always record the finished viewport.
+    (task.id === "giraffe-horns" ? resultCardViewport(task.scene) : undefined)
+  );
   let pngBase64 = match[1];
   if (crop) {
     // Gallery storage preserves scene coordinates. Drive receives the same

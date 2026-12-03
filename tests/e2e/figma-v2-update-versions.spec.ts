@@ -1,7 +1,10 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
-import { renderOfflineWorker } from "../../scripts/offline-worker";
+import {
+  renderOfflineWorker,
+  renderReleaseRefreshPage,
+} from "../../scripts/offline-worker";
 
 test("開いているタブで新旧の素材が混ざらず、閉じると新しい版になる", async ({
   context,
@@ -47,6 +50,7 @@ test("開いているタブで新旧の素材が混ざらず、閉じると新�
       return response.end(Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
     }
     response.setHeader("Content-Type", "text/html");
+    if (path === "/demo/latest/") return response.end(renderReleaseRefreshPage("/demo/"));
     response.end(entry(release));
   });
   server.listen(0, "127.0.0.1");
@@ -141,6 +145,20 @@ test("開いているタブで新旧の素材が混ざらず、閉じると新�
       });
     }).toPass({ timeout: 10_000 });
     await expect(newTab).toHaveTitle("release b");
+    await newTab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await newTab.reload();
+    await expect(newTab.locator("#state")).toHaveText("b:b");
+    await newTab.evaluate(() => localStorage.setItem("test-sketch", "retained"));
+    release = "c";
+    const refreshed = await context.newPage();
+    await refreshed.goto(url + "latest/");
+    await expect(refreshed.locator("#state")).toHaveText("c:c");
+    expect(await refreshed.evaluate(() => localStorage.getItem("test-sketch")))
+      .toBe("retained");
+    await refreshed.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await expect(newTab).toHaveTitle("release b");
+    expect(await newTab.evaluate(() => fetch("/demo/animal.svg").then(r => r.text())))
+      .toBe("b");
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

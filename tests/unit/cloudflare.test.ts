@@ -101,6 +101,33 @@ function submission(
   });
 }
 
+test("旧版の正方形のツノ画像をDriveへ転送せず、切り出し済みは同じIDで送る", async () => {
+  const pngHeader = (width: number, height: number) => {
+    const header = Buffer.from("iVBORw0KGgoAAAANSUhEUgAABLAAAASw", "base64");
+    header.writeUInt32BE(width, 16);
+    header.writeUInt32BE(height, 20);
+    return header.toString("base64");
+  };
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ ok: true }));
+  const horns = { ...fakeSketch, taskName: "ツノ" };
+  try {
+    const old = await relayShare(
+      submission({ ...horns, pngBase64: pngHeader(1200, 1200) }),
+      workerConfig,
+    );
+    expect(old.status).toBe(409);
+    expect(upstream).not.toHaveBeenCalled();
+
+    const cropped = { ...horns, pngBase64: pngHeader(503, 570) };
+    expect((await relayShare(submission(cropped), workerConfig)).status).toBe(204);
+    expect(JSON.parse(String(upstream.mock.calls[0][1]!.body))).toMatchObject(cropped);
+  } finally {
+    upstream.mockRestore();
+  }
+});
+
 test("Drive中継は許可外の画像や個人情報を除き、Workerだけが認証を添える", async () => {
   const upstream = vi
     .spyOn(globalThis, "fetch")

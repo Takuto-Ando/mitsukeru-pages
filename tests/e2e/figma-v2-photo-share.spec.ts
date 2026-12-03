@@ -75,6 +75,63 @@ test.beforeEach(async ({ baseURL, context, page }) => {
   });
 });
 
+test("表示枠を保存していないツノの提出待ちも、切り出して同じIDで再送する", async ({
+  context,
+  page,
+}) => {
+  const submissions = await interceptSubmissions(context);
+  await page.goto("./");
+  await page.evaluate(async () => {
+    localStorage.setItem("zooketch-share-v1", JSON.stringify({ consent: true, consentVersion: 2 }));
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("zooketch-figma-replica", 2);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("gallery", { keyPath: "id" });
+        request.result.createObjectStore("shareOutbox", { keyPath: "id" })
+          .createIndex("queueState", ["queue", "state"]);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1200;
+      const art = canvas.getContext("2d")!;
+      art.fillStyle = "#faf7ec";
+      art.fillRect(0, 0, 1200, 1200);
+      art.fillStyle = "#835c3b";
+      art.fillRect(340, 132, 240, 583);
+      await new Promise<void>((resolve, reject) => {
+        const write = db.transaction(["gallery", "shareOutbox"], "readwrite");
+        write.objectStore("gallery").put({
+          id: "old-horns",
+          createdAt: "2026-12-03T11:00:55.000Z",
+          groupId: "giraffe",
+          taskId: "giraffe-horns",
+          animalName: "キリン",
+          sketch: canvas.toDataURL(),
+        });
+        write.objectStore("shareOutbox").put({
+          id: "old-horns",
+          queue: "zooketch-share-queue-v1",
+          state: "pending",
+          retryAt: 0,
+          attempts: 0,
+        });
+        write.oncomplete = () => resolve();
+        write.onerror = () => reject(write.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+  await page.reload();
+  await expect.poll(() => submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({ id: "old-horns", taskName: "ツノ" });
+  const png = Buffer.from(String(submissions[0].pngBase64), "base64");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([503, 570]);
+});
+
 test("年齢確認で送信を決定し、実写を絵と同じ記録IDで1回だけ提出する", async ({
   context,
   page,

@@ -3,7 +3,7 @@ import { prepareCloudflareAssets } from "./cloudflare-assets";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
-import { renderOfflineWorker } from "./offline-worker";
+import { renderOfflineWorker, renderReleaseRefreshPage } from "./offline-worker";
 // Build-time precache. No remote resources, photographs, notebook or research data.
 export function offlinePlugin(legacy = false): Plugin {
   let config: ResolvedConfig;
@@ -131,6 +131,13 @@ export function offlinePlugin(legacy = false): Plugin {
       await writeFile(
         join(dir, "index.html"),
         documentFor(enhancedHtml, "manifest.webmanifest"),
+      );
+      // The refresh entry is fetched from the host, outside the cached
+      // navigation list. Existing tabs keep their assets until they close.
+      await mkdir(join(dir, "latest"), { recursive: true });
+      await writeFile(
+        join(dir, "latest", "index.html"),
+        renderReleaseRefreshPage(base),
       );
       const files: string[] = [];
       async function scan(path: string) {

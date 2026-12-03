@@ -7,6 +7,29 @@ type Release = {
   documents: Record<string, string>;
 };
 
+export function renderReleaseRefreshPage(base: string): string {
+  return `<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ズーケッチ</title>
+<a href="${base}">ズーケッチを開く</a>
+<script>
+(async () => {
+  const start = new URL(${JSON.stringify(base)}, location.origin);
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration(start.href);
+    if (registration?.scope === start.href) await registration.unregister();
+  } finally {
+    start.search = location.search;
+    start.hash = location.hash;
+    location.replace(start);
+  }
+})().catch(() => {});
+</script>
+</html>`;
+}
+
 export function renderOfflineWorker(release: Release): string {
   return `
 const {base, prefix, version, urls, optionalUrls, documents} = ${JSON.stringify(release)};
@@ -37,6 +60,11 @@ self.addEventListener("install", event => event.waitUntil((async () => {
 // The browser activates the waiting worker once no documents use the old
 // release. Avoid skipWaiting and clients.claim, which can mix releases in a tab.
 self.addEventListener("activate", event => event.waitUntil((async () => {
+  // Opening the refresh entry can create a new registration while a tab
+  // from the previous one is still using its own cached assets.
+  const root = new URL(base, self.location.origin).href;
+  const windows = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+  if (windows.filter(client => client.url.startsWith(root)).length > 1) return;
   for (const name of await caches.keys()) {
     if (name.startsWith(prefix) && name !== cacheName) await caches.delete(name);
   }
