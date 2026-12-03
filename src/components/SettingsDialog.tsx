@@ -167,7 +167,7 @@ export function SettingsDialog({
                   }}
                 />
                 {photoSharing
-                  ? "保存した絵と撮影した写真を研究用に自動で送る"
+                  ? "絵と撮影写真を研究用に自動で送る"
                   : "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）"}
               </label>
               {!product && !managedProductionShare && (

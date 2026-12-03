@@ -330,7 +330,7 @@ export const messages: Record<string, Translation> = {
     "Send drawings for research",
     "自动提交画作（研究用）",
   ],
-  保存した絵と撮影した写真を研究用に自動で送る: [
+  絵と撮影写真を研究用に自動で送る: [
     "Automatically send saved drawings and photos for research",
     "自动提交已保存的画作和拍摄的照片用于研究",
   ],

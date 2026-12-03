@@ -626,7 +626,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   await expect(settings.getByText("絵の自動送信（研究用）", { exact: true })).toHaveCount(0);
   const consent = settings.getByRole("checkbox", {
     name: usesProductionShare(test.info().project.use.baseURL!)
-      ? "保存した絵と撮影した写真を研究用に自動で送る"
+      ? "絵と撮影写真を研究用に自動で送る"
       : /保存した絵と気づきのメモ/,
   });
   await expect(consent).toBeVisible();

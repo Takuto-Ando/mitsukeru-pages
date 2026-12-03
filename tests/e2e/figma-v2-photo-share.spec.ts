@@ -10,7 +10,7 @@ import {
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const consent = (page: Page) =>
-  page.getByRole("checkbox", { name: "保存した絵と撮影した写真を研究用に自動で送る" });
+  page.getByRole("checkbox", { name: "絵と撮影写真を研究用に自動で送る" });
 
 async function interceptSubmissions(context: BrowserContext) {
   const submissions: Record<string, unknown>[] = [];
