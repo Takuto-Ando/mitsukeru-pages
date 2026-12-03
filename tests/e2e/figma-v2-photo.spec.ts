@@ -556,6 +556,7 @@ for (const tutorial of [false, true]) {
     for (const name of steps) await button(page, name).click();
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 820 });
+      await expect(button(page, "アルバム")).toHaveCSS("translate", "0.175px");
       for (const name of ["アルバム", "せってい"]) {
         const geometry = await button(page, name).evaluate(async (control) => {
           const icon = control.querySelector("img")!;
@@ -687,7 +688,7 @@ test("チュートリアルで未検出なら撮影直後に動物を修正で�
     "background-color", "rgb(249, 168, 70)",
   );
   for (const side of ["top", "bottom"] as const)
-    await expect(viewportEdge(page, side)).toHaveCSS("visibility", "hidden");
+    await expect(viewportEdge(page, side)).toHaveCSS("visibility", "visible");
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCount(0);
 });

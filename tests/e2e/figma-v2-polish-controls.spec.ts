@@ -28,6 +28,46 @@ async function openDrawing(page: Page, animal: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+async function expectCenteredPraise(page: Page, message: string) {
+  const praise = page.locator('[data-purpose="sketch"]');
+  await expect(praise.locator("p")).toHaveText(message);
+  const imbalance = await praise.evaluate(async (element) => {
+    const caption = element.querySelector("p")!.getBoundingClientRect();
+    const stars = [...element.querySelectorAll<HTMLImageElement>(".photo-celebration-stars")];
+    const canvas = document.createElement("canvas");
+    const boundsBySide = await Promise.all(stars.map(async (img) => {
+      await img.decode();
+      const { naturalWidth: width, naturalHeight: height } = img;
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(img, 0, 0);
+      const { data } = context.getImageData(0, 0, width, height);
+      const box = img.getBoundingClientRect();
+      return [[136, 166], [178, 218], [222, 250]].map(([start, end]) => {
+        let left = width;
+        let right = -1;
+        for (let y = start; y < end; y++) {
+          for (let x = 0; x < width; x++) {
+            if (data[(y * width + x) * 4 + 3] < 128) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+          }
+        }
+        if (right < left) throw new Error("A praise star was not rendered");
+        return box.left + ((left + right + 1) / 2) * box.width / width;
+      });
+    }));
+    return [
+      Math.abs(caption.left + caption.width / 2 - innerWidth / 2),
+      ...boundsBySide[0].map((left, i) =>
+        Math.abs((left + boundsBySide[1][i]) / 2 - innerWidth / 2),
+      ),
+    ];
+  });
+  for (const offset of imbalance) expect(offset).toBeLessThan(1);
+}
+
 test("描画3回で完了が有効になり、形が離れていれば同じ画面でヒントが出る", async ({
   page,
 }) => {
@@ -57,9 +97,7 @@ test("描画3回で完了が有効になり、形が離れていれば同じ画�
 
   await drawGiraffeTongue(page);
   await done.click();
-  await expect(page.locator('[data-purpose="sketch"] p')).toHaveText(
-    "上手に描けたね！",
-  );
+  await expectCenteredPraise(page, "上手に描けたね！");
   await expect(page.locator(".design3-result")).toBeVisible();
 });
 
@@ -76,7 +114,7 @@ for (const [elapsed, message] of [
       performance.now = () => now() + offset;
     }, elapsed);
     await button(page, "できた！").click();
-    await expect(page.locator('[data-purpose="sketch"] p')).toHaveText(message);
+    await expectCenteredPraise(page, message);
   });
 }
 

@@ -22,6 +22,27 @@ export async function expectViewportEdges(page: Page, top: string, bottom: strin
   }
 }
 
+export async function expectLoadingViewportEdges(
+  page: Page,
+  bottom: readonly number[] = [103, 102, 99],
+) {
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content", "#676663",
+  );
+  for (const [side, expected] of [["top", [103, 102, 99]], ["bottom", bottom]] as const) {
+    const edge = viewportEdge(page, side);
+    await expect(edge).toHaveCSS("visibility", "visible");
+    const rgba = await edge.evaluate((element) => {
+      const cell = document.createElement("canvas").getContext("2d")!;
+      cell.fillStyle = getComputedStyle(element).backgroundColor;
+      cell.fillRect(0, 0, 1, 1);
+      return [...cell.getImageData(0, 0, 1, 1).data];
+    });
+    expect(rgba[3]).toBe(255);
+    expected.forEach((channel, i) => expect(Math.abs(rgba[i] - channel)).toBeLessThanOrEqual(1));
+  }
+}
+
 export function giraffeTongueStrokes() {
   const region = taskById.giraffe.scene.regions[0];
   const curve = Array.from({ length: 21 }, (_, index) => {

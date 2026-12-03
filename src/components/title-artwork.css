@@ -195,7 +195,7 @@
   }
   to {
     visibility: visible;
-    opacity: 1;
+    opacity: var(--title-control-opacity, 1);
     transform: none;
   }
 }

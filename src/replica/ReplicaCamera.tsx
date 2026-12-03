@@ -63,6 +63,7 @@ export function ReplicaCamera({
   legacy = false,
   framedExample,
   onCapture,
+  onModelDownloadVisibility,
   onGallery,
   onHome,
   onFreeDraw,
@@ -73,6 +74,7 @@ export function ReplicaCamera({
   legacy?: boolean;
   framedExample: boolean;
   onCapture: (capture: CameraCapture) => void;
+  onModelDownloadVisibility?: (visible: boolean) => void;
   onGallery: () => void;
   onHome: () => void;
   onFreeDraw: () => void;
@@ -721,6 +723,7 @@ export function ReplicaCamera({
               photo={photoModelDownloading}
               deferred={species.modelStatus === "deferred"}
               onRetry={canRetryModels ? retryModels : undefined}
+              onVisibilityChange={onModelDownloadVisibility}
             />
           )}
         {!legacy && (streamReady || sample) && message && (

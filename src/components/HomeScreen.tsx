@@ -20,6 +20,7 @@ const LanguageDialog = lazy(() => import("../i18n/LanguageDialog"));
 export function HomeScreen({
   onStart,
   onContinue,
+  continueDisabled = false,
   onCollection,
   onSettings,
   savedCount,
@@ -29,6 +30,7 @@ export function HomeScreen({
 }: {
   onStart: (trigger: HTMLButtonElement) => void;
   onContinue?: () => void;
+  continueDisabled?: boolean;
   onCollection: () => void;
   onSettings: (trigger: HTMLButtonElement) => void;
   savedCount: number;
@@ -118,6 +120,7 @@ export function HomeScreen({
           className="design3-continue"
           aria-label="つづきから"
           aria-haspopup={onContinue ? undefined : "dialog"}
+          disabled={continueDisabled}
           onClick={onContinue ?? (() => loginDemo.current?.showModal())}
         >
           {!onContinue && (

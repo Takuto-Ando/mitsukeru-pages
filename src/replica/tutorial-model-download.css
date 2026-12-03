@@ -29,6 +29,21 @@ dialog.tutorial-model-download {
   background: rgb(52 52 52 / 75%);
 }
 
+:root:has(.replica-app[data-variant="product"] .tutorial-model-download:is([open], .tutorial-model-download--camera)) {
+  --dimmed-edge-top: color-mix(in srgb, #343434 75%, var(--edge-top));
+  --dimmed-edge-bottom: color-mix(in srgb, #343434 75%, var(--edge-bottom));
+}
+
+/* The viewport and the dialog paint different regions, so each area is
+   shaded once, including the strips Safari uses for the browser chrome. */
+.replica-app[data-variant="product"] .tutorial-model-download::backdrop {
+  clip-path: inset(
+    max(12px, env(safe-area-inset-top))
+    max(0px, calc((100vw - 402px) / 2))
+    max(12px, env(safe-area-inset-bottom))
+  );
+}
+
 .tutorial-model-download:focus {
   outline: none;
 }

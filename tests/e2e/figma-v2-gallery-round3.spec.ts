@@ -7,6 +7,7 @@ const button = (page: Page, name: string) =>
 
 test("空き枠に読み込み中の色と動きを出し、読み込み後にシルエットを表示する", async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     const ready = new Promise<void>((resolve) =>
       window.addEventListener("test:album-ready", () => resolve(), { once: true }),
     );

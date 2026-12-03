@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { assetPath } from "../content/artwork";
 import {
   downloadLiveModel,
@@ -39,7 +39,7 @@ export function TutorialModelDownload({ onReady }: { onReady: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
     if (modal && !modal.open) modal.showModal();
   }, []);
@@ -104,14 +104,20 @@ export function CameraModelDownload({
   photo,
   deferred,
   onRetry,
+  onVisibilityChange,
 }: {
   live: boolean;
   photo: boolean;
   deferred: boolean;
   onRetry?: () => void;
+  onVisibilityChange?: (visible: boolean) => void;
 }) {
   const [progress, setProgress] = useState(0);
   const title = useId();
+  useLayoutEffect(() => {
+    onVisibilityChange?.(true);
+    return () => onVisibilityChange?.(false);
+  }, [onVisibilityChange]);
   useEffect(() => {
     if (!(live || photo)) return;
     const update = () => setProgress(downloadProgress(live, photo));

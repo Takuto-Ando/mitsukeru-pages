@@ -79,6 +79,10 @@ export function loadReplicaRecords(): Promise<ReplicaRecord[]> {
   return inStore(STORE_NAME, "readonly", (gallery) => gallery.getAll());
 }
 
+export async function hasReplicaHistory(): Promise<boolean> {
+  return (await inStore(STORE_NAME, "readonly", (gallery) => gallery.count())) > 0;
+}
+
 async function collectGalleryIds(
   selectId: (record: ReplicaRecord) => string | undefined,
 ): Promise<Set<string>> {

@@ -58,15 +58,39 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
     const ground = getComputedStyle(node, "::before");
     return [ground.backgroundColor, ground.borderTopLeftRadius];
   })).toEqual(["rgb(223, 230, 195)", expect.stringContaining("50%")]);
+  await page.evaluate(() => {
+    const shell = document.querySelector(".replica-app")!;
+    const observer = new MutationObserver(() => {
+      if (shell.getAttribute("data-screen") !== "challenge") return;
+      observer.disconnect();
+      const color = (node: Element, pseudo?: string) =>
+        getComputedStyle(node, pseudo).backgroundColor;
+      const previous = shell.querySelector("[inert] > .design3-intro")!;
+      const colors = [
+        color(document.documentElement),
+        color(document.body),
+        color(shell.querySelector('[data-edge="top"]')!),
+        color(shell.querySelector('[data-edge="bottom"]')!),
+        color(previous),
+        color(previous, "::before"),
+      ];
+      document.documentElement.dataset.challengeEntryColors = colors.join("|");
+    });
+    observer.observe(shell, { attributeFilter: ["data-screen"] });
+  });
   await holdScreenTap("スケッチの準備を確認してつぎへ");
 
   const challenge = page.locator(".design3-challenge");
   await expect(challenge).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-challenge-entry-colors",
+    Array(6).fill("rgb(249, 168, 70)").join("|"),
+  );
   await expect(easel.locator("..")).toHaveAttribute("inert", "");
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(249, 168, 70)");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9a846");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(249, 168, 70)");
-  await expect(page.locator("html")).toHaveCSS("transition-duration", "0.34s");
+  await expect(challenge).toHaveCSS("transition-duration", "0.34s");
   const fade = await challenge.evaluate(async (node) => {
     const transition = node.getAnimations().find(
       (animation) => animation instanceof CSSTransition &&
@@ -101,7 +125,7 @@ test("課題はフェードで出入りし、背景と吹き出しの位置が�
   expect(fade.fullViewport).toBe(true);
   for (const side of ["top", "bottom"] as const) {
     const edge = viewportEdge(page, side);
-    await expect(edge).toHaveCSS("visibility", "hidden");
+    await expect(edge).toHaveCSS("visibility", "visible");
     await expect(edge).toHaveCSS("background-color", "rgb(249, 168, 70)");
   }
   const background = challenge.locator(".challenge-background");

@@ -37,6 +37,7 @@ import { ReplicaIntro } from "./ReplicaScreens";
 import {
   discardReplicaPhoto,
   galleryPhotoLocation,
+  hasReplicaHistory,
   identifyReplicaPhoto,
   imageDataURL,
   loadClearedTaskIds,
@@ -147,12 +148,23 @@ type Screen =
 
 const chromeColors: Partial<Record<Screen, string>> = {
   intro: "#fffaf0",
-  "tutorial-models": "#fffaf0",
+  "tutorial-models": "#676663",
   easel: "#fffaf0",
   challenge: "#f9a846",
   tutorial: "#fffaf0",
   gallery: "#f9a846",
 };
+
+const playedKey = "zooketch-replica-played-v1";
+
+function hasPlayedBefore() {
+  try {
+    return [playedKey, "zooketch-replica-tutorial-v2", "zooketch-replica-tutorial-v1"]
+      .some((key) => localStorage.getItem(key) === "1");
+  } catch {
+    return false;
+  }
+}
 
 const introSteps = [
   { pose: "wave", node: "29-683" },
@@ -185,6 +197,24 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     : "zooketch-replica-tutorial-v2";
   const [screen, updateScreen] = useState<Screen>(legacy ? "splash" : "title");
   const [resumeEntry, setResumeEntry] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(() => !legacy && hasPlayedBefore());
+  const [challengeLeaving, setChallengeLeaving] = useState(false);
+  const [cameraModelLoading, setCameraModelLoading] = useState(false);
+  useEffect(() => {
+    if (legacy || hasPlayed) return;
+    let active = true;
+    const sync = () => {
+      if (hasPlayedBefore()) setHasPlayed(true);
+    };
+    window.addEventListener("storage", sync);
+    void hasReplicaHistory().then((found) => {
+      if (active && found) setHasPlayed(true);
+    }, () => {});
+    return () => {
+      active = false;
+      window.removeEventListener("storage", sync);
+    };
+  }, [legacy, hasPlayed]);
   useLayoutEffect(() => {
     if (legacy) return;
     const style = document.documentElement.style;
@@ -195,7 +225,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }, [legacy]);
   useLayoutEffect(() => {
     if (legacy) return;
-    const chromeColor = chromeColors[screen];
+    const chromeColor = screen === "camera" && cameraModelLoading
+      ? chromeColors["tutorial-models"]
+      : screen === "draw" && challengeLeaving
+        ? chromeColors.challenge
+        : chromeColors[screen];
     const sketch = screen === "draw" || screen === "result";
     if (!chromeColor && !sketch) return;
     const theme = document.querySelector('meta[name="theme-color"]');
@@ -207,7 +241,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       if (previous === null) theme.removeAttribute("content");
       else theme.setAttribute("content", previous);
     };
-  }, [legacy, screen]);
+  }, [cameraModelLoading, challengeLeaving, legacy, screen]);
   useEffect(() => {
     if (legacy) return;
     const root = document.documentElement;
@@ -247,7 +281,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
   const [feedback, setFeedback] = useState<Evaluation>();
   const [sketchCelebration, setSketchCelebration] = useState<string>();
-  const [challengeLeaving, setChallengeLeaving] = useState(false);
   const [surveyUrl] = useState(() =>
     tutorialSurveyUrl(
       window.location.search,
@@ -491,6 +524,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
 
   function beginTutorial() {
+    markPlayed();
     resetCapture();
     setSettingsOpen(false);
     setStartPreferencesOpen(false);
@@ -500,9 +534,20 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }
 
   function continueToCamera() {
+    markPlayed();
     setStartPreferencesOpen(false);
     setTutorial(false);
     restartCamera({ fromTitle: true });
+  }
+
+  function markPlayed() {
+    if (legacy || hasPlayed) return;
+    setHasPlayed(true);
+    try {
+      localStorage.setItem(playedKey, "1");
+    } catch {
+      // The current session can continue when storage is unavailable.
+    }
   }
 
   async function retakePhoto() {
@@ -875,6 +920,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   savedCount={records.length}
                   studyTutorial={legacy && !!surveyUrl}
                   onContinue={legacy ? undefined : continueToCamera}
+                  continueDisabled={!legacy && !hasPlayed}
                   onStart={(trigger) => {
                     if (!legacy) {
                       startTrigger.current = trigger;
@@ -929,6 +975,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   tutorial={tutorial}
                   framedExample={framedExample}
                   onCapture={takePhoto}
+                  onModelDownloadVisibility={setCameraModelLoading}
                   onFreeDraw={() => setScreen("free")}
                   onHome={() => setScreen("title")}
                   onGallery={() => setScreen("gallery")}

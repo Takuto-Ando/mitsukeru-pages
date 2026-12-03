@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import {
   drawGiraffeTongue,
   expect,
+  expectLoadingViewportEdges,
   expectViewportEdges,
   mockTutorialModels,
   test,
@@ -150,6 +151,7 @@ test("ピツネが元の動きで登場し、Now Loadingは文字とバーを縦
     await button("撮ってみる！").press("Enter");
     const loading = page.getByRole("dialog", { name: "Now Loading…" });
     await expect(loading).toBeVisible({ timeout: 15_000 });
+    await expectLoadingViewportEdges(page, [95, 97, 88]);
     await expect(loading).toHaveCSS("animation-name", "observation-dialog-pop");
     await loading.evaluate(async (element) => {
       await Promise.all(element.getAnimations().map((animation) => animation.finished));
@@ -222,7 +224,8 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
     "描きたせ、動きだせ！",
   );
   await expectLicensedTypeface(page, ".design3-title-tagline");
-  await expect(button("つづきから")).toBeEnabled();
+  await expect(button("つづきから")).toBeDisabled();
+  await expect(button("つづきから")).toHaveCSS("opacity", "0.5");
   for (const control of ["はじめから", "つづきから", "Language"]) {
     const bounds = (await button(control).boundingBox())!;
     expect(bounds.x + bounds.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
@@ -368,6 +371,7 @@ test("フローAは付録のノード順に進み、描いた絵だけを送信�
   });
   await button("描いてみる！").click();
   await expect(node("52-5984")).toBeVisible();
+  await expectViewportEdges(page, "rgb(249, 168, 70)", "rgb(249, 168, 70)");
   await expect(page.locator(".design3-challenge")).toHaveCSS(
     "transition-duration", "0.34s",
   );

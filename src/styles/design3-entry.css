@@ -530,7 +530,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  opacity: 0.4;
+  --title-control-opacity: 0.5;
+  opacity: var(--title-control-opacity);
   cursor: default;
 }
 

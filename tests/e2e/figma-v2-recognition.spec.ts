@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
-import { expect, mockTutorialModels, test, type Page } from "./fixtures";
+import { expect, expectLoadingViewportEdges, mockTutorialModels, test, type Page } from "./fixtures";
 
 type MockWorkerMessageHandler = (event: { data: unknown }) => void;
 
@@ -64,9 +64,13 @@ async function confirmCapturedPhoto(page: Page) {
   await expect(toast).toBeVisible();
 }
 
-async function useMockCamera(page: Page, waitForPermission = false) {
+async function useMockCamera(
+  page: Page,
+  { waitForPermission = false, previouslyPlayed = true } = {},
+) {
   await page.addInitScript(
-    ({ photo, waitForPermission }) => {
+    ({ photo, waitForPermission, previouslyPlayed }) => {
+      if (previouslyPlayed) localStorage.setItem("zooketch-replica-played-v1", "1");
       const image = new Image();
       image.src = photo;
       const track = { stop() {} };
@@ -103,7 +107,7 @@ async function useMockCamera(page: Page, waitForPermission = false) {
         return draw.apply(this, args);
       };
     },
-    { photo: sample, waitForPermission },
+    { photo: sample, waitForPermission, previouslyPlayed },
   );
 }
 
@@ -161,7 +165,7 @@ test("チュートリアルで許可がない間はグレーを表示し、再�
   page,
 }) => {
   await mockTutorialModels(page);
-  await useMockCamera(page);
+  await useMockCamera(page, { previouslyPlayed: false });
   await page.addInitScript(() =>
     sessionStorage.setItem("test:camera-denied", "1"),
   );
@@ -883,7 +887,7 @@ test("前の版で修了した端末も新しいチュートリアルで撮影�
   page,
 }) => {
   await mockTutorialModels(page, { detector: false });
-  await useMockCamera(page, true);
+  await useMockCamera(page, { waitForPermission: true, previouslyPlayed: false });
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v1", "1");
     window.Worker = new Proxy(window.Worker, {
@@ -1063,6 +1067,7 @@ test("タイトルからライブ認識を事前準備し、撮影画面でも�
     await expect(
       loading.getByText("画像識別モデルをダウンロード中…"),
     ).toBeVisible();
+    await expectLoadingViewportEdges(page);
     await expect(loading.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "0",

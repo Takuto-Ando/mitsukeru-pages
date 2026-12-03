@@ -9,6 +9,7 @@ test("長いスケッチ見出しも位置を保ち、難易度と並んで一�
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
+    localStorage.setItem("zooketch-replica-tutorial-v2", "1");
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
         getUserMedia: async () => {

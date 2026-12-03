@@ -405,16 +405,19 @@
 :root:has(.replica-app[data-variant="product"]) {
   --edge-top: #fffaf0;
   --edge-bottom: var(--edge-top);
+  --painted-edge-top: var(--dimmed-edge-top, var(--edge-top));
+  --painted-edge-bottom: var(--dimmed-edge-bottom, var(--edge-bottom));
   --edge-split: 0px;
+  --challenge-color: #f9a846;
   --easel-drop: clamp(12px, 3.3dvh, 24px);
-  background: var(--edge-top);
+  background: var(--painted-edge-top);
 }
 
 body:has(.replica-app[data-variant="product"]) {
   background: linear-gradient(
-    var(--edge-top) 0 var(--edge-split),
-    var(--edge-bottom) var(--edge-split)
-  ) var(--edge-bottom);
+    var(--painted-edge-top) 0 var(--edge-split),
+    var(--painted-edge-bottom) var(--edge-split)
+  ) var(--painted-edge-bottom);
 }
 
 :root:has(.replica-app[data-variant="product"] .design3-intro) {
@@ -425,6 +428,13 @@ body:has(.replica-app[data-variant="product"]) {
 
 :root:has(.replica-app[data-variant="product"] .design3-intro[data-entry-lettering="loading"]) {
   --edge-split: calc(var(--entry-meadow) + var(--easel-drop));
+}
+
+:root:has(.replica-app[data-variant="product"][data-screen="challenge"]) {
+  --edge-top: var(--challenge-color);
+  --edge-bottom: var(--challenge-color);
+  --edge-split: 0px;
+  overscroll-behavior: none;
 }
 
 .replica-app[data-variant="product"] .design3-intro {
@@ -443,7 +453,7 @@ body:has(.replica-app[data-variant="product"]) {
   pointer-events: none;
 }
 
-.replica-app:is([data-screen="camera"], [data-screen="draw"], [data-screen="result"])
+.replica-app:is([data-screen="camera"], [data-screen="challenge"], [data-screen="draw"], [data-screen="result"])
   > .replica-viewport-edge,
 .replica-app:has(.design3-intro, [data-album-view], .design3-challenge)
   > .replica-viewport-edge {
@@ -453,11 +463,11 @@ body:has(.replica-app[data-variant="product"]) {
 .replica-viewport-edge[data-edge="top"] {
   inset-block-start: 0;
   block-size: var(--viewport-edge-top);
-  background-color: var(--edge-top);
+  background-color: var(--painted-edge-top);
 }
 
 .replica-viewport-edge[data-edge="bottom"] {
   inset-block-end: 0;
   block-size: var(--viewport-edge-bottom);
-  background-color: var(--edge-bottom);
+  background-color: var(--painted-edge-bottom);
 }
