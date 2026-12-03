@@ -203,6 +203,35 @@ describe("本番中継の送信確認", () => {
     vi.useRealTimers();
   });
 
+  it("年齢確認の初期チェックと送信許可を分け、保存済みの選択を引き継ぐ", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
+    vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
+    vi.stubGlobal("location", new URL("https://zooketch.pages.dev/"));
+    localStorage.removeItem(CONFIG_KEY);
+    const share = await importShare();
+
+    expect(share.initialResearchShareConsent()).toBe(true);
+    expect(share.replicaShareDestination()).toBeUndefined();
+    expect(localStorage.getItem(CONFIG_KEY)).toBeNull();
+
+    for (const choice of [false, true]) {
+      share.saveShareConfig({ ...share.loadShareConfig(), consent: choice });
+      expect(share.initialResearchShareConsent()).toBe(choice);
+      expect(share.loadShareConfig().consent).toBe(choice);
+    }
+
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ consent: true }));
+    expect(share.initialResearchShareConsent()).toBe(false);
+    expect(share.replicaShareDestination()).toBeUndefined();
+
+    localStorage.setItem(
+      CONFIG_KEY,
+      JSON.stringify({ consent: true, photoConsent: true }),
+    );
+    expect(share.initialResearchShareConsent()).toBe(true);
+  });
+
   it("旧写真キューは元の絵が送信待ちのときだけ1件にまとめる", async () => {
     vi.stubEnv("PROD", true);
     vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);

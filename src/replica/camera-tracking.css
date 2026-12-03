@@ -156,7 +156,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .camera-side-button[data-album-prompt]::before {
-    animation: album-invitation-pulse 1.35s ease-out 3 both;
+    animation: album-invitation-pulse 1.35s ease-out infinite;
   }
 }
 

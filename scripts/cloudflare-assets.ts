@@ -15,6 +15,8 @@ export async function prepareCloudflareAssets(
     "/figma/\n  Cache-Control: no-cache\n",
     "/plus/\n  Cache-Control: no-cache\n",
     "/dopa/\n  Cache-Control: no-cache\n",
+    "/favicon.ico\n  Content-Type: image/x-icon\n",
+    "/icons/pitsune-tab.ico\n  Content-Type: image/x-icon\n",
   ];
   const aliases: Record<string, { path: string; type: string }> = {};
   const compressed: {

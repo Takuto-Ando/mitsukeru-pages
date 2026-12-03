@@ -69,12 +69,14 @@ test("2回目の観察を終えるとアンケートを案内し、別タブで�
   await finishObservation(true);
   await expect(survey).toBeVisible();
   await expect(survey.getByRole("button")).toHaveCount(0);
+  await expect(survey.locator("ruby")).toHaveCount(0);
   await expect(survey).toHaveCSS("animation-name", "observation-dialog-pop");
   await expect(survey.locator("img")).toHaveAttribute("data-arrived", "true");
   await expect(survey.locator("img")).toHaveCSS(
     "animation-name",
-    "survey-pitsune-pop",
+    "survey-pitsune-pop, pitsune-breathe",
   );
+  await expect(survey.locator("img")).toHaveCSS("animation-iteration-count", "1, infinite");
   await expect(survey).toHaveCSS("width", "363px");
   await expect(survey).toHaveCSS("height", "524px");
   await expectLoadingViewportEdges(page);
@@ -83,6 +85,8 @@ test("2回目の観察を終えるとアンケートを案内し、別タブで�
     animations: "disabled",
   });
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(survey.locator("img")).toHaveCSS("animation-name", "none");
   const [popup] = await Promise.all([
     page.waitForEvent("popup"),
     survey.getByRole("link", { name: "アンケートへ", exact: true }).click(),

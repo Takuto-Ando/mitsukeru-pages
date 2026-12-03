@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
+import {
+  automaticStudyShare,
+  initialResearchShareConsent,
+  researchShareLabel,
+} from "../future/share";
 import { FuriganaProvider } from "../furigana/Furigana";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import {
@@ -54,6 +59,7 @@ export function ObservationPreferenceControls({
           aria-label={ageLabel}
           aria-expanded={showAges}
           aria-controls={showAges ? agesId : undefined}
+          data-long-age={startDesign && (preferences.age ?? 0) >= 100 ? true : undefined}
           onClick={() => setShowAges((open) => !open)}
         >
           {startDesign
@@ -127,12 +133,15 @@ export function StartPreferencesDialog({
 }: {
   preferences: ObservationPreferences;
   onCancel: () => void;
-  onStart: (settings: ObservationPreferences) => void;
+  onStart: (settings: ObservationPreferences, researchConsent: boolean) => void;
 }) {
   const [draft, setDraft] = useState<ObservationPreferences>(() =>
     preferences.age === undefined
       ? { ...preferences, age: 10, difficulty: preferences.difficulty ?? 1 }
       : preferences,
+  );
+  const [researchConsent, setResearchConsent] = useState(
+    initialResearchShareConsent,
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -156,6 +165,7 @@ export function StartPreferencesDialog({
         ref={dialog}
         aria-labelledby={title}
         className="observation-start-dialog"
+        data-figma-node="254-4209"
         onCancel={(event) => {
           event.preventDefault();
           cancel();
@@ -179,10 +189,24 @@ export function StartPreferencesDialog({
             onChange={setDraft}
             startDesign
           />
+          {!automaticStudyShare && (
+            <label className="observation-start-share">
+              <span className="observation-start-share-box">
+                <input
+                  type="checkbox"
+                  aria-label={researchShareLabel}
+                  checked={researchConsent}
+                  onChange={(event) => setResearchConsent(event.target.checked)}
+                />
+                <Check aria-hidden="true" size={12} strokeWidth={3} />
+              </span>
+              <span>{researchShareLabel}</span>
+            </label>
+          )}
           <button
             type="button"
             className="observation-primary"
-            onClick={() => onStart(draft)}
+            onClick={() => onStart(draft, researchConsent)}
           >
             決定！
             <ChevronRight aria-hidden="true" size={20} strokeWidth={2.6} />

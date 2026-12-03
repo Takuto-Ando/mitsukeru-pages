@@ -13,6 +13,7 @@ import {
   managedProductionShare,
   countPendingShares,
   pendingShareCount,
+  researchShareLabel,
   saveShareConfig,
 } from "../future/share";
 
@@ -153,6 +154,7 @@ export function SettingsDialog({
               <label className="share-consent">
                 <input
                   type="checkbox"
+                  aria-label={product ? researchShareLabel : undefined}
                   aria-describedby={photoSharing ? "share-photo-note" : undefined}
                   checked={share.consent}
                   onChange={(event) => {
@@ -166,8 +168,8 @@ export function SettingsDialog({
                       void flushShareQueue().then(refreshPending);
                   }}
                 />
-                {photoSharing
-                  ? "絵と撮影写真を研究用に自動で送る"
+                {product
+                  ? researchShareLabel
                   : "保存した絵と気づきのメモを研究のために送ることに同意します（おうちの人と確認してからONにしてください）"}
               </label>
               {!product && !managedProductionShare && (

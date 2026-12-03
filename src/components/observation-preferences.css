@@ -1,9 +1,9 @@
 .observation-start-dialog {
-  --age-paper: var(--observation-dialog-paper, #fbf7ed);
-  --age-ink: #795d42;
-  --age-green: #93aa55;
-  --age-orange: var(--observation-dialog-orange, #eeab56);
-  width: min(90%, 364px);
+  --age-paper: #fffaf0;
+  --age-ink: #835c3b;
+  --age-green: #86a843;
+  --age-orange: #f9a846;
+  width: min(90.3%, 363px);
   max-width: none;
   margin: auto;
   overflow: visible;
@@ -13,6 +13,7 @@
   color: var(--age-ink);
   font-family: var(--font-body);
   font-weight: 700;
+  translate: 0 9.5px;
 }
 
 .observation-start-dialog::backdrop {
@@ -40,7 +41,7 @@
   align-items: center;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: clamp(24px, 7.8dvh, 68px) 10px clamp(26px, 5.65dvh, 49px);
+  padding: clamp(22px, 5.05dvh, 44px) 10px clamp(21px, 4.24dvh, 37px);
   border-radius: var(--observation-dialog-radius, 34px);
   background: var(--age-paper);
   text-align: center;
@@ -50,7 +51,7 @@
   margin: 0;
   font-size: clamp(16px, 5.06vw, 21px);
   font-weight: inherit;
-  line-height: 1.49;
+  line-height: 42px;
   white-space: nowrap;
 }
 
@@ -59,9 +60,9 @@
 }
 
 .observation-start-panel > p {
-  margin: 9px 0 0;
-  font-size: clamp(11px, 3.2vw, 13px);
-  line-height: 1.4;
+  margin: -5px 0 0;
+  font-size: clamp(11px, 3.42vw, 13.73px);
+  line-height: 27px;
 }
 
 .observation-preferences {
@@ -154,14 +155,14 @@
   position: relative;
   width: 168px;
   flex-shrink: 0;
-  gap: 12px;
-  margin-block: clamp(18px, 3.5dvh, 29px) clamp(24px, 6.48dvh, 43px);
+  gap: 11.67px;
+  margin-block-start: clamp(15px, 2.44dvh, 21.3px);
 }
 
 .observation-start-controls .observation-age-row {
   justify-content: center;
   gap: 16px;
-  margin-block-end: 18px;
+  margin-block-end: 19.43px;
 }
 
 .observation-start-controls .observation-age-row > button {
@@ -169,19 +170,27 @@
   width: 108px;
   height: 76px;
   place-items: center;
-  padding: 0;
+  padding: 8px 0 0;
   border: 0;
   border-radius: 11px;
   background: #fff;
   color: var(--age-ink);
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 15%);
-  font-size: 40px;
+  font-size: 58.57px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.observation-start-controls .observation-age-row > button[data-long-age] {
+  font-size: 43px;
+  letter-spacing: 0.08em;
 }
 
 .observation-start-controls .observation-age-row > span {
   align-self: end;
-  font-size: 30px;
+  font-size: 31.4px;
   line-height: 1.25;
+  translate: 0 7px;
 }
 
 .observation-age-empty {
@@ -201,8 +210,17 @@
 
 .observation-start-controls
   .observation-preference-row:not(.observation-age-row) {
-  gap: 8px;
-  font-size: 14px;
+  display: grid;
+  grid-template-columns: 60px 93px;
+  gap: 14px;
+  height: 28.6px;
+  font-size: 14.64px;
+  translate: -5px 0;
+}
+
+.observation-start-controls
+  .observation-preference-row:not(.observation-age-row) > span {
+  justify-self: center;
 }
 
 .observation-start-controls
@@ -211,12 +229,12 @@
   position: relative;
   display: grid;
   width: 93px;
-  min-height: 28px;
+  min-height: 28.6px;
   place-items: center;
   padding: 0 4px;
   border: 0;
   background: var(--age-green);
-  color: #fff;
+  color: var(--age-paper);
   white-space: nowrap;
 }
 
@@ -240,22 +258,77 @@
   box-shadow: 0 3px 10px rgb(0 0 0 / 12%);
 }
 
+.observation-start-share {
+  position: relative;
+  display: flex;
+  min-height: 28px;
+  max-width: 100%;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6.64px;
+  margin-block-start: clamp(16px, 2.58dvh, 22.5px);
+  cursor: pointer;
+  font-size: 14.16px;
+  line-height: 1.45;
+}
+
+.observation-start-share::before {
+  position: absolute;
+  inset: -8px 0;
+  content: "";
+}
+
+.observation-start-share-box {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.observation-start-share-box input {
+  width: 15.05px;
+  height: 15.05px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--age-green);
+  border-radius: 3.54px;
+  background: #fff;
+  cursor: inherit;
+}
+
+.observation-start-share-box input:checked {
+  background: var(--age-green);
+}
+
+.observation-start-share-box svg {
+  position: absolute;
+  display: none;
+  color: #fff;
+  pointer-events: none;
+}
+
+.observation-start-share-box input:checked + svg {
+  display: block;
+}
+
 .observation-start-panel .observation-primary {
   display: flex;
-  width: min(100%, 189px);
-  min-height: 51px;
+  width: min(100%, 188.53px);
+  min-height: 51.25px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 10px;
+  margin-block-start: clamp(17px, 3.1dvh, 27px);
   padding: 4px 12px 4px 26px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 999px;
   background: var(--age-orange);
   color: var(--age-paper);
   box-shadow: 0 2px 4px rgb(86 54 24 / 18%);
-  font-size: 19px;
+  font-size: 19.36px;
   font-weight: inherit;
+  translate: 2.5px 0;
 }
 
 .observation-start-panel button {

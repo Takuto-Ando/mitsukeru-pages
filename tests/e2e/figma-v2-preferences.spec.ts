@@ -31,13 +31,22 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await expect(button("難易度 かんたん")).toBeVisible();
   const panel = start.locator(".observation-start-panel");
   await page.setViewportSize({ width: 402, height: 874 });
+  await expect(panel).toHaveCSS("width", "363px");
+  const designPanel = (await panel.boundingBox())!;
+  const consent = start.getByRole("checkbox", {
+    name: "スケッチ・写真を研究用に送信",
+  });
+  await expect(consent).toBeChecked();
+  const consentRow = (await start.locator(".observation-start-share").boundingBox())!;
   const defaultDifficulty = (await button("難易度 かんたん").boundingBox())!;
   const submit = (await button("決定！").boundingBox())!;
-  expect(submit.y - defaultDifficulty.y - defaultDifficulty.height).toBeCloseTo(
-    43,
-    0,
-  );
+  expect(designPanel.width).toBeCloseTo(363, 0);
+  expect(designPanel.height).toBeCloseTo(471, 0);
+  expect(Math.abs(defaultDifficulty.y - designPanel.y - 276.83)).toBeLessThan(1);
+  expect(Math.abs(consentRow.y - designPanel.y - 328)).toBeLessThan(1);
+  expect(submit.y - consentRow.y - consentRow.height).toBeCloseTo(27, 0);
   await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(289, 0);
   const panelY = (await panel.boundingBox())!.y;
   expect(
     (await start.getByRole("button", { name: "閉じる" }).boundingBox())!.y,

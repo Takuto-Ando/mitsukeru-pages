@@ -10,7 +10,7 @@ import {
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const consent = (page: Page) =>
-  page.getByRole("checkbox", { name: "絵と撮影写真を研究用に自動で送る" });
+  page.getByRole("checkbox", { name: "スケッチ・写真を研究用に送信" });
 
 async function interceptSubmissions(context: BrowserContext) {
   const submissions: Record<string, unknown>[] = [];
@@ -75,17 +75,20 @@ test.beforeEach(async ({ baseURL, context, page }) => {
   });
 });
 
-test("保護者同意のある実写を絵と同じ記録IDで1回だけ提出する", async ({
+test("年齢確認で送信を決定し、実写を絵と同じ記録IDで1回だけ提出する", async ({
   context,
   page,
 }) => {
   const submissions = await interceptSubmissions(context);
   await page.goto("./");
-  await button(page, "つづきから").click();
-  await button(page, "せってい").click();
-  await expect(page.getByRole("dialog", { name: "せってい" }).getByRole("checkbox")).toHaveCount(1);
-  await expect(consent(page)).not.toBeChecked();
-  await consent(page).check();
+  await button(page, "はじめから").click();
+  const ageDialog = page.getByRole("dialog", { name: "あなたの年齢を教えてください。" });
+  await expect(ageDialog).toBeVisible();
+  await expect(consent(page)).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem("zooketch-share-v1"))).toBeNull();
+  await button(page, "難易度 かんたん").click();
+  await button(page, "決定！").click();
+  await expect(ageDialog).toBeHidden();
 
   await page.reload();
   await page.evaluate(() => {
@@ -96,6 +99,7 @@ test("保護者同意のある実写を絵と同じ記録IDで1回だけ提出�
   });
   await button(page, "つづきから").click();
   await button(page, "せってい").click();
+  await expect(page.getByRole("dialog", { name: "せってい" }).getByRole("checkbox")).toHaveCount(1);
   await expect(consent(page)).toBeChecked();
   await page.getByRole("dialog", { name: "せってい" }).screenshot({
     path: test.info().outputPath("photo-consent.png"),
@@ -149,12 +153,19 @@ test("保護者同意のある実写を絵と同じ記録IDで1回だけ提出�
   expect(submissions).toHaveLength(1);
 });
 
-test("同意OFFで撮った写真は端末に残り、後から同意しても自動提出しない", async ({
+test("年齢確認で送信を外すと写真は端末に残り、後から同意しても自動提出しない", async ({
   context,
   page,
 }) => {
   const submissions = await interceptSubmissions(context);
   await page.goto("./");
+  await button(page, "はじめから").click();
+  await consent(page).uncheck();
+  await button(page, "難易度 かんたん").click();
+  await button(page, "決定！").click();
+  await expect(page.locator(".replica-app")).toHaveAttribute("data-screen", "intro");
+
+  await page.reload();
   await button(page, "つづきから").click();
   await button(page, "シャッター").click();
   await finishSketch(page);

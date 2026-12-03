@@ -11,6 +11,7 @@ import type { prepareShare } from "./sharePayload";
 // from sketches submitted from users' ordinary sharing settings.
 const CONFIG_KEY = "zooketch-share-v1";
 const CONSENT_VERSION = 2;
+export const researchShareLabel = "スケッチ・写真を研究用に送信";
 export const automaticStudyShare =
   import.meta.env.DEV && import.meta.env.VITE_LOCAL_SHARE_CONSENT === "1";
 export const managedProductionShare =
@@ -71,6 +72,15 @@ export function loadShareConfig(): ShareConfig {
     };
   } catch {
     return defaultConfig();
+  }
+}
+
+/** The initial checkbox is a choice that is saved only on confirmation. */
+export function initialResearchShareConsent(): boolean {
+  try {
+    return localStorage.getItem(CONFIG_KEY) === null || loadShareConfig().consent;
+  } catch {
+    return false;
   }
 }
 

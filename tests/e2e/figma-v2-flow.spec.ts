@@ -494,10 +494,16 @@ test("フローAは付録のノード順に進み、同意に従って提出し�
   await expect(button("アルバム")).toHaveAttribute("data-album-prompt", "true");
   const pulse = await button("アルバム").evaluate((album) => {
     const style = getComputedStyle(album, "::before");
-    return [style.animationName, style.backgroundColor];
+    return [style.animationName, style.backgroundColor, style.animationIterationCount];
   });
-  expect(pulse).toEqual(["album-invitation-pulse", "rgba(249, 168, 70, 0.4)"]);
+  expect(pulse).toEqual(["album-invitation-pulse", "rgba(249, 168, 70, 0.4)", "infinite"]);
+  await page.reload();
+  await button("つづきから").click();
+  await expect(button("アルバム")).toHaveAttribute("data-album-prompt", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => button("アルバム").evaluate((album) =>
+    getComputedStyle(album, "::before").animationName,
+  )).toBe("none");
   await button("アルバム").click();
   await page.getByRole("button", { name: /アフリカの草原/ }).click();
   await expect(node("63-6390")).toBeVisible();
@@ -513,6 +519,9 @@ test("フローAは付録のノード順に進み、同意に従って提出し�
   await expect(node("733-3677")).toBeVisible();
   await button("写真を撮る").click();
   await expect(node("38-1026")).toBeVisible();
+  await expect(button("アルバム")).not.toHaveAttribute("data-album-prompt");
+  await page.reload();
+  await button("つづきから").click();
   await expect(button("アルバム")).not.toHaveAttribute("data-album-prompt");
 });
 
@@ -625,9 +634,7 @@ test("旧URLからも同一本体が開き、設定でふりがなをOFFにで�
   expect(await settingsAction.boundingBox()).toEqual(layoutBefore);
   await expect(settings.getByText("絵の自動送信（研究用）", { exact: true })).toHaveCount(0);
   const consent = settings.getByRole("checkbox", {
-    name: usesProductionShare(test.info().project.use.baseURL!)
-      ? "絵と撮影写真を研究用に自動で送る"
-      : /保存した絵と気づきのメモ/,
+    name: "スケッチ・写真を研究用に送信",
   });
   await expect(consent).toBeVisible();
   await expect(consent).toHaveCSS("accent-color", "rgb(134, 168, 67)");

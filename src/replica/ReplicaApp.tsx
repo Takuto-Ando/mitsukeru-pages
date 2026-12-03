@@ -3,8 +3,10 @@ import { useModelPreload } from "../recognition/useModelPreload";
 import { FuriganaProvider } from "../furigana/Furigana";
 import {
   flushShareQueue,
+  loadShareConfig,
   managedProductionShare,
   replicaShareDestination,
+  saveShareConfig,
 } from "../future/share";
 import {
   lazy,
@@ -163,6 +165,18 @@ const chromeColors: Partial<Record<Screen, string>> = {
 
 const playedKey = "zooketch-replica-played-v1";
 const surveyRequestKey = "zooketch-survey-request-v1";
+const albumInvitationKey = "zooketch-album-invitation-v1";
+
+type AlbumInvitation = "pending" | "opened";
+
+function loadAlbumInvitation(): AlbumInvitation | undefined {
+  try {
+    const stored = localStorage.getItem(albumInvitationKey);
+    if (stored === "pending" || stored === "opened") return stored;
+  } catch {
+    // The invitation can still be used during the current session.
+  }
+}
 
 function hasDismissedSurveyRequest() {
   try {
@@ -293,7 +307,25 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       setScreen((active) => (active === "tutorial-models" ? "camera" : active)),
     [setScreen],
   );
-  const [albumPrompt, setAlbumPrompt] = useState(false);
+  const [albumInvitation, setAlbumInvitation] = useState(loadAlbumInvitation);
+  useEffect(() => {
+    if (legacy) return;
+    const sync = (event: StorageEvent) => {
+      if (event.key === albumInvitationKey)
+        setAlbumInvitation(loadAlbumInvitation());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [legacy]);
+
+  function updateAlbumInvitation(next: AlbumInvitation) {
+    setAlbumInvitation(next);
+    try {
+      localStorage.setItem(albumInvitationKey, next);
+    } catch {
+      // Keep the current user's choice active for the rest of this session.
+    }
+  }
   const surveyDismissed = useRef(false);
   const settingsTrigger = useRef<HTMLElement | null>(null);
   const [preferences, setPreferences] = useState(loadObservationPreferences);
@@ -1075,10 +1107,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   onFreeDraw={() => setScreen("free")}
                   onHome={() => setScreen("title")}
                   onGallery={() => {
-                    setAlbumPrompt(false);
+                    if (!legacy) updateAlbumInvitation("opened");
                     setScreen("gallery");
                   }}
-                  albumPrompt={albumPrompt}
+                  albumPrompt={albumInvitation === "pending"}
                   suspended={settingsOpen}
                   onSettings={
                     legacy
@@ -1271,7 +1303,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                   surveyUrl={surveyUrl}
                   showProgress={!legacy}
                   onDone={() => {
-                    if (!legacy) setAlbumPrompt(true);
+                    if (
+                      !legacy &&
+                      albumInvitation !== "opened" &&
+                      loadAlbumInvitation() !== "opened"
+                    )
+                      updateAlbumInvitation("pending");
                     setTutorial(false);
                     restartCamera();
                   }}
@@ -1316,7 +1353,9 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
             <StartPreferencesDialog
               preferences={preferences}
               onCancel={cancelStartPreferences}
-              onStart={(next) => {
+              onStart={(next, researchConsent) => {
+                saveShareConfig({ ...loadShareConfig(), consent: researchConsent });
+                if (researchConsent) void flushShareQueue();
                 updatePreferences(next);
                 beginTutorial();
               }}

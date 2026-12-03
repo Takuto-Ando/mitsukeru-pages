@@ -32,9 +32,12 @@ test("Cloudflare用の大きなWASMを同じURLで配信し、元バイト列を
     ).toEqual(wasm);
 
     expect(await readFile(join(dir, "assets/keep.js"))).toEqual(small);
-    expect(await readFile(join(dir, "_headers"), "utf8")).toContain(
+    const headers = await readFile(join(dir, "_headers"), "utf8");
+    expect(headers).toContain(
       "/assets/runtime.wasm\n  Content-Type: application/wasm\n  Content-Encoding: gzip",
     );
+    expect(headers).toContain("/favicon.ico\n  Content-Type: image/x-icon\n");
+    expect(headers).toContain("/icons/pitsune-tab.ico\n  Content-Type: image/x-icon\n");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

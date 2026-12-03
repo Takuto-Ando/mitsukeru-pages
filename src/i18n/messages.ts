@@ -330,9 +330,9 @@ export const messages: Record<string, Translation> = {
     "Send drawings for research",
     "自动提交画作（研究用）",
   ],
-  絵と撮影写真を研究用に自動で送る: [
-    "Automatically send saved drawings and photos for research",
-    "自动提交已保存的画作和拍摄的照片用于研究",
+  "スケッチ・写真を研究用に送信": [
+    "Send sketches and photos for research",
+    "提交画作和照片用于研究",
   ],
   "オンにしてから撮影した写真を、スケッチと一緒に研究用の Google Drive に送ります。おうちの人と確認してからオンにしてね。":
     [
