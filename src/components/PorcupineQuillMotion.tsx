@@ -50,7 +50,7 @@ export function PorcupineQuillMotion({
         <g key={index} transform={`translate(${x} ${y}) rotate(${angle})`}>
           <g
             className="porcupine-quill-grow"
-            style={{ animationDelay: `${0.6 + index * 0.105}s` }}
+            style={{ animationDelay: `${600 + index * 95}ms` }}
           >
             <use
               href={`#${id}-quill-${source}`}
