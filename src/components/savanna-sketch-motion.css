@@ -17,6 +17,16 @@
   display: none;
 }
 
+.savanna-fennec-paw--left {
+  --paw-reach-x: 16px;
+  --paw-delay: 0s;
+}
+
+.savanna-fennec-paw--right {
+  --paw-reach-x: -16px;
+  --paw-delay: .32s;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .savanna-breathe {
     animation: pitsune-breathe 3.1s ease-in-out infinite;
@@ -112,26 +122,18 @@
     animation: savanna-heat 1.43s ease-in-out 4.4s 3;
   }
 
-  .savanna-ground-flow {
-    transform-box: view-box;
-    transform-origin: 50% 75%;
-    animation: savanna-ground-flow 1.34s linear 4 both;
+  .savanna-fennec-hole {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: savanna-fennec-hole 6.2s ease-out both;
   }
 
-  .savanna-walking-body {
-    animation: savanna-walk-body 0.67s ease-in-out 8;
+  .savanna-fennec-paw {
+    animation: savanna-fennec-dig 1.55s ease-in-out var(--paw-delay) 4;
   }
 
   .savanna-fennec-tail {
     animation: savanna-fennec-tail 1.34s ease-in-out 4;
-  }
-
-  .savanna-walk-left {
-    animation: savanna-step 1.34s ease-in-out 4;
-  }
-
-  .savanna-walk-right {
-    animation: savanna-step 1.34s ease-in-out -0.67s 5;
   }
 
 }
@@ -235,21 +237,17 @@
   100% { opacity: 0; transform: translateY(-33px) scale(1.17); }
 }
 
-@keyframes savanna-ground-flow {
-  0%, 100% { opacity: 1; transform: none; }
-  58% { opacity: 0; transform: translateY(33px) scale(1.05); }
-  59% { opacity: 0; transform: translateY(-22px) scale(.97); }
+@keyframes savanna-fennec-dig {
+  0%, 100% { transform: none; }
+  40% { transform: translate(var(--paw-reach-x), -9px) scale(.91, .84); }
+  47% { transform: translate(var(--paw-reach-x), -9px) scale(.91, .84); }
+  70% { transform: translateY(9px) scale(1.07, 1.04); }
 }
 
-@keyframes savanna-step {
-  0%, 100% { transform: none; }
-  27% { transform: translateY(-3px) rotate(-3.7deg) scaleY(.88); }
-  61% { transform: translateY(3px) rotate(3.3deg) scaleY(1.025); }
-}
-
-@keyframes savanna-walk-body {
-  0%, 100% { transform: none; }
-  50% { transform: translateY(-5px) scale(1.012, 1.015); }
+@keyframes savanna-fennec-hole {
+  0%, 8% { opacity: 0; transform: scale(.74, .48); }
+  12% { opacity: 1; transform: scale(.8, .58); }
+  100% { opacity: 1; transform: none; }
 }
 
 @keyframes savanna-fennec-tail {
