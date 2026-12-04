@@ -259,48 +259,24 @@ function FennecListen({ asset, ink }: MotionProps) {
   );
 }
 
-function FennecDig({ asset, ink }: MotionProps) {
-  const holeFill = useId();
+function FennecWalk({ asset, ink }: MotionProps) {
   return (
     <>
-      <defs>
-        <linearGradient id={holeFill} x2="0" y2="1">
-          <stop stopColor="#94652f" />
-          <stop offset="1" stopColor="#c19553" />
-        </linearGradient>
-      </defs>
       <Layer asset={asset} name="sky" bleed />
-      <Layer asset={asset} name="sand" />
-      {/* At full reach, the paw tips meet the hole at about (177, 476) and (227, 476). */}
-      <g className="savanna-fennec-hole" aria-hidden="true">
-        <path
-          d="M140 481C141 469 169 462 201 463C233 462 258 470 263 480C270 493 240 506 200 505C164 505 136 495 140 481Z"
-          fill="#c29552"
-        />
-        <path
-          d="M148 481C152 471 177 466 201 467C230 466 251 473 255 481C260 491 235 501 200 500C172 501 144 491 148 481Z"
-          fill={`url(#${holeFill})`}
-        />
-        <path
-          d="M141 487C157 495 174 493 188 497C204 500 218 498 232 495C247 494 256 490 262 485C263 497 234 507 200 506C169 507 144 499 141 487Z"
-          fill="#dbb573"
-        />
-      </g>
-      <Pivot x={156} y={429} className="savanna-fennec-paw savanna-fennec-paw--left">
-        <Layer asset={asset} name="feet-left" />
-      </Pivot>
-      <Pivot x={245} y={429} className="savanna-fennec-paw savanna-fennec-paw--right">
-        <Layer asset={asset} name="feet-right" />
-      </Pivot>
-      <Layer asset={asset} name="body" />
-      <Pivot x={196} y={411} className="savanna-fennec-tail">
-        <PositionedInk
-          from={{ x: -24.089, y: -80.555 }}
-          to={{ x: 103, y: 229 }}
-          scale={0.44239}
-        >
-          {ink}
-        </PositionedInk>
+      <Layer asset={asset} name="sand" className="savanna-ground-flow" />
+      <Pivot x={201} y={492} className="savanna-walking-body">
+        <Pivot x={156} y={429} className="savanna-walk-left">
+          <Layer asset={asset} name="feet-left" />
+        </Pivot>
+        <Pivot x={245} y={429} className="savanna-walk-right">
+          <Layer asset={asset} name="feet-right" />
+        </Pivot>
+        <Layer asset={asset} name="body" />
+        <Pivot x={196} y={411} className="savanna-fennec-tail">
+          <PositionedInk from={{ x: -24.089, y: -80.555 }} to={{ x: 103, y: 229 }} scale={0.44239}>
+            {ink}
+          </PositionedInk>
+        </Pivot>
       </Pivot>
     </>
   );
@@ -311,7 +287,7 @@ const motions = {
   "meerkat-eyes": MeerkatGlasses,
   "meerkat-tail": MeerkatWatch,
   "fennec-ears": FennecListen,
-  "fennec-tail": FennecDig,
+  "fennec-tail": FennecWalk,
   "hippo-tail": HippoScatter,
   "hippo-mouth": HippoRoar,
   "porcupine-quills": PorcupineQuillMotion,

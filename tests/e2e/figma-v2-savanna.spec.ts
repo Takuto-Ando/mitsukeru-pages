@@ -206,34 +206,12 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await expect(hole).toHaveCSS("opacity", "1");
     }
     if (id === "fennec-tail") {
-      const hole = animation.locator(".savanna-fennec-hole");
-      const pawPose = (side: "left" | "right", tipX: number) => animation
-        .locator(`.savanna-fennec-paw--${side}`)
-        .evaluate((paw, x) => {
-          const image = paw.querySelector("image")!;
-          const tip = new DOMPoint(x, 496).matrixTransform(image.getScreenCTM()!);
-          const holeBox = paw.closest("[data-savanna-motion]")!
-            .querySelector(".savanna-fennec-hole")!.getBoundingClientRect();
-          return {
-            scale: new DOMMatrixReadOnly(getComputedStyle(paw).transform).d,
-            contactsHole: tip.x > holeBox.left && tip.x < holeBox.right
-              && tip.y > holeBox.top && tip.y < holeBox.bottom,
-          };
-        }, tipX);
-      await seek(0);
-      await expect(hole).toHaveCSS("opacity", "0");
-      await seek(645);
-      const leftReach = await pawPose("left", 161);
-      expect(leftReach.scale).toBeLessThan(.9);
-      expect(leftReach.contactsHole).toBe(true);
-      await seek(965);
-      const rightReach = await pawPose("right", 243);
-      expect(rightReach.scale).toBeLessThan(.9);
-      expect(rightReach.contactsHole).toBe(true);
-      await seek(1085);
-      expect((await pawPose("left", 161)).scale).toBeGreaterThan(1);
-      await seek(6200);
-      await expect(hole).toHaveCSS("opacity", "1");
+      const left = animation.locator(".savanna-walk-left");
+      const right = animation.locator(".savanna-walk-right");
+      await expect(right).toHaveCSS("animation-delay", "-0.67s");
+      await seek(320);
+      await expect(left).not.toHaveCSS("transform", "none");
+      await expect(right).not.toHaveCSS("transform", "none");
     }
     if (id === "fennec-ears") {
       const air = animation.locator(".savanna-listen-waves");
