@@ -424,14 +424,18 @@ test("完了したエリアと全30種のボックスで紙吹雪が左右から
     })).toBe(true);
 
   await expect(page.locator(".album-count")).toHaveText("8/8");
+  const congratulations = page.getByRole("status").filter({ hasText: "コンプリートおめでとう！" });
+  await expect(congratulations).toBeVisible();
   await expectBothSides();
   await button(page, "マイアルバムに戻る").click();
   await expect(confetti).toHaveCount(0);
+  await expect(congratulations).toHaveCount(0);
   await button(page, "すべての動物").click();
   await expect(page.locator(".album-count")).toHaveText("30/30");
   await expectBothSides();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(confetti).toBeHidden();
+  await expect(congratulations).toBeVisible();
 });
 
 test("同じ記録の写真とスケッチを1回の操作で共有し、非対応環境では保存できる", async ({

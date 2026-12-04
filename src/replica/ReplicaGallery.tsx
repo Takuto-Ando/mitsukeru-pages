@@ -785,6 +785,7 @@ export function ReplicaGallery({
   const areaCount = area
     ? animalIds.filter((animalId) => observed.has(animalId)).length
     : observed.size;
+  const areaComplete = !legacy && areaId !== undefined && areaCount === animalIds.length;
   const tiles = useMemo(
     () =>
       areaId === undefined
@@ -1132,7 +1133,7 @@ export function ReplicaGallery({
       }
       aria-labelledby={id}
     >
-      {areaId !== undefined && areaCount === animalIds.length && (
+      {areaComplete && (
         <AlbumConfetti key={`confetti-${areaId}`} />
       )}
       {paperFilterId && <SketchPaperFilter id={paperFilterId} />}
@@ -1187,6 +1188,11 @@ export function ReplicaGallery({
         />
       ) : (
         <div className="gallery-sheet" key={areaId}>
+          {areaComplete && (
+            <p className="album-completion-message" role="status">
+              <Furi text="コンプリートおめでとう！" />
+            </p>
+          )}
           <div
             className="gallery-tabs"
             role="tablist"

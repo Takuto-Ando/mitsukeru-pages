@@ -318,6 +318,7 @@ export const messages: Record<string, Translation> = {
   京都市動物園: ["Kyoto City Zoo", "京都市动物园"],
   "コンプリート！": ["Complete!", "集齐啦！"],
   "コンプリート達成！": ["Collection complete!", "已集齐！"],
+  "コンプリートおめでとう！": ["You did it! Collection complete!", "恭喜集齐！"],
   せってい: ["Settings", "设置"],
   設定: ["Settings", "设置"],
   設定を閉じる: ["Close settings", "关闭设置"],
