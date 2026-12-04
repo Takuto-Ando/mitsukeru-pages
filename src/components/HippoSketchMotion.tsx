@@ -51,13 +51,47 @@ const mudStreaks = [
   { x: -55, rise: 64, size: 0.7, angle: -39, ground: 524 },
 ];
 
+const mudSplats = [
+  {
+    body: "M-15-4C-18-8-13-10-8-8C-3-6-5-15 0-15C5-15 3-9 8-8C13-8 18-4 16 0C14 5 7 1 6 6C5 11 0 13-4 10C-8 7-3 4-8 3C-13 2-10-1-15-4ZM13 9C17 6 20 12 16 14C13 16 10 12 13 9Z",
+    sheen: "M-10-5C-6-5-4-2-1-4C1-5 1-8 3-8C6-8 3-3 7-3C9-3 11-2 11 0",
+  },
+  {
+    body: "M-13-11C-15-17-7-15-5-11C-2-7 1-2 6-3C9-4 9-11 13-9C17-8 13-2 14 1C14 5 9 7 5 6C1 5 3 13-2 15C-7 17-7 10-7 7C-8 3-12 5-15 1C-18-3-10-5-13-11ZM11 10C16 8 18 13 15 15C12 17 9 14 11 10Z",
+    sheen: "M-9-10C-8-6-6 2-1 2C3 2 5 1 7 2",
+  },
+  {
+    body: "M-19-1C-19-5-12-5-9-7C-5-10-4-15 0-13C4-12 0-6 5-5C9-4 13-8 17-5C21-2 17 3 12 3C8 2 7 4 9 7C12 12 5 14 1 11C-2 9-1 3-6 5C-11 7-18 4-19-1ZM-16 10C-13 8-10 11-12 14C-14 17-19 13-16 10Z",
+    sheen: "M-13-1C-9 0-7-4-3-4C0-4 1-1 6-1C9 0 12-2 14-2",
+  },
+  {
+    body: "M-9-14C-6-18-2-16-1-11C0-7-1-4 4-4C9-6 13-2 12 2C11 6 7 5 6 9C5 15 2 18-2 14C-6 12-1 7-5 4C-7 2-13 4-15 0C-18-5-10-7-9-14ZM11-11C14-15 19-10 16-7C13-4 9-8 11-11Z",
+    sheen: "M-7-10C-7-6-9-3-7-1C-5 1-1 0 1 3",
+  },
+];
+
+const mudPuddles = [
+  {
+    body: "M-31 2C-28-3-20 0-15-4C-10-8-7-3-2-5C4-8 11-8 15-4C19-1 25-6 29-2C34 2 22 4 20 7C16 12 8 5 2 8C-5 12-11 8-15 6C-20 4-35 8-31 2ZM-27 9C-23 8-19 10-24 12C-29 13-32 11-27 9Z",
+    sheen: "M-17 1C-12 1-9-3-4-2C2-1 7-5 12-3M18 1C20 0 22 0 24 0",
+  },
+  {
+    body: "M-28-2C-23-6-16 0-11-4C-7-8-2-8 3-5C8-2 14-6 17-3C20 0 25-2 30 0C36 3 27 8 19 6C14 5 13 10 7 10C1 10 0 6-6 8C-13 10-17 3-22 4C-29 6-32 2-28-2ZM22 10C24 8 30 8 30 10C30 13 20 14 22 10Z",
+    sheen: "M-20 0C-15 2-10-2-6-3C-1-4 3-1 7-1M13 2C16 1 20 2 23 3",
+  },
+  {
+    body: "M-30 3C-30-1-20-1-16-3C-12-5-14-8-9-8C-5-9-2-5 2-5C7-5 13-9 17-6C19-4 17-2 21-2C26-3 34-2 34 1C34 4 26 5 22 4C15 3 13 8 8 9C3 10 1 6-3 6C-9 7-12 11-18 7C-22 4-30 7-30 3ZM-36-3C-33-5-28-4-29-2C-31 1-37-1-36-3Z",
+    sheen: "M-19 1C-13 0-11-4-8-4C-5-4-3-1 1-1C6-1 9-4 13-4",
+  },
+];
+
 function MudSpray({ tip }: { tip: Point }) {
   const { pivot } = rearTail;
   const dx = tip.x - pivot.x;
   const dy = tip.y - pivot.y;
   return (
     <g className="hippo-mud" aria-hidden="true">
-      {mudSprays.map(({ at, angle, speed, direction }) => {
+      {mudSprays.map(({ at, angle, speed, direction }, sprayIndex) => {
         const radians = (angle * Math.PI) / 180;
         const origin = {
           x: pivot.x + dx * Math.cos(radians) - dy * Math.sin(radians),
@@ -76,6 +110,9 @@ function MudSpray({ tip }: { tip: Point }) {
               );
               const fall = streak.ground - origin.y;
               const delay = (tailSwingDuration * at) / 100 + index * 13;
+              const splat = mudSplats[(sprayIndex + index) % mudSplats.length];
+              const puddle =
+                mudPuddles[(sprayIndex + index) % mudPuddles.length];
               const style = {
                 "--mud-delay": `${delay}ms`,
                 "--mud-flight": `${flight}ms`,
@@ -91,12 +128,15 @@ function MudSpray({ tip }: { tip: Point }) {
                   <g className="hippo-mud-streak">
                     <g transform={`scale(${streak.size})`}>
                       <path
-                        d="M-3-13C1-17 7-13 7-6C6 1 3 3 3 8C3 12-1 16-4 22C-7 20-4 13-5 9C-6 5-7 1-6-4C-6-8-5-11-3-13Z"
+                        d={splat.body}
                         fill={index % 3 ? "#805033" : "#6f412b"}
                       />
                       <path
-                        d="M0-11Q4-12 4-6Q4-1 1 3Q3-6 0-11Z"
-                        fill="#c48656"
+                        d={splat.sheen}
+                        fill="none"
+                        stroke="#c48656"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
                       />
                     </g>
                   </g>
@@ -104,11 +144,16 @@ function MudSpray({ tip }: { tip: Point }) {
                     <g
                       transform={`translate(${x} ${fall}) scale(${streak.size})`}
                     >
-                      <path
-                        className="hippo-mud-puddle"
-                        d="M-29 3C-24-1-17 1-13-3C-10-7-5-4 2-4C8-3 13-7 17-4C20-2 24-3 27-1C32 1 29 4 24 5C17 6 17 7 12 8C3 8-2 5-8 7C-21 10-34 6-29 3Z"
-                        fill="#805132"
-                      />
+                      <g className="hippo-mud-puddle">
+                        <path d={puddle.body} fill="#805132" />
+                        <path
+                          d={puddle.sheen}
+                          fill="none"
+                          stroke="#ba8053"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      </g>
                     </g>
                   )}
                 </g>
