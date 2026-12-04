@@ -166,7 +166,7 @@
 }
 
 .observation-start-controls .observation-age-row > button {
-  --age-digit-spacing: 0.14em;
+  --age-digit-spacing: 0.1em;
   display: grid;
   width: 108px;
   height: 76px;
@@ -182,7 +182,7 @@
 }
 
 .observation-start-controls .observation-age-row > button[data-long-age] {
-  --age-digit-spacing: 0.08em;
+  --age-digit-spacing: 0.06em;
   font-size: 43px;
 }
 
