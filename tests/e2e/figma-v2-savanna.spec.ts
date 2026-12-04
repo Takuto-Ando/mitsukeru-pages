@@ -156,6 +156,36 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       expect(moved[0]).toBeCloseTo(initial[0], 3);
       expect(moved[1]).toBeCloseTo(initial[1], 3);
     }
+    if (id === "hippo-tail") {
+      const mud = animation.locator(".hippo-mud");
+      expect(
+        await mud.evaluate((layer) =>
+          Boolean(layer.nextElementSibling?.querySelector(".savanna-hippo-tail")),
+        ),
+      ).toBe(true);
+      const visibleFlights = async (time: number) => {
+        await seek(time);
+        return mud.locator(".hippo-mud-streak").evaluateAll((particles) =>
+          particles.flatMap((particle) => {
+            const { opacity, transform, animationDuration } = getComputedStyle(particle);
+            if (Number(opacity) <= 0.5) return [];
+            return [{
+              distance: Math.abs(new DOMMatrixReadOnly(transform).e),
+              duration: parseFloat(animationDuration),
+            }];
+          }),
+        );
+      };
+      const slow = await visibleFlights(320);
+      const fast = await visibleFlights(4640);
+      expect(slow.length).toBeGreaterThan(0);
+      expect(fast.length).toBeGreaterThan(slow.length);
+      expect(Math.max(...fast.map((flight) => flight.distance))).toBeGreaterThan(
+        Math.max(...slow.map((flight) => flight.distance)),
+      );
+      expect(fast[0].duration).toBeLessThan(slow[0].duration);
+      expect((await visibleFlights(5300)).length).toBeGreaterThan(0);
+    }
     if (id === "meerkat") {
       const lenses = animation.locator(".savanna-glint");
       await expect(lenses).toHaveCount(2);

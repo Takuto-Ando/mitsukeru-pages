@@ -1,5 +1,4 @@
 .hippo-mud,
-.hippo-mud-tail,
 .hippo-roar-ring,
 .hippo-roar-speed {
   opacity: 0;
@@ -10,34 +9,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hippo-tail-scene {
-    --mud-release: 1.94s;
-  }
-
   .savanna-hippo-tail {
-    animation: hippo-tail-swing 5.4s ease-in-out both;
+    animation: hippo-tail-swing var(--hippo-tail-duration) ease-in-out both;
   }
 
   .hippo-mud {
     opacity: 1;
   }
 
-  .hippo-mud-sheet {
-    animation: hippo-mud-sheet .65s ease-out var(--mud-release) both;
-  }
-
-  .hippo-mud-tail {
-    animation: hippo-mud-cling .35s ease-out calc(var(--mud-release) + 60ms) both;
-  }
-
   .hippo-mud-streak {
-    animation: hippo-mud-flight .84s linear
-      calc(var(--mud-release) + 100ms + var(--mud-delay)) both;
+    animation: hippo-mud-flight var(--mud-flight) linear var(--mud-delay) both;
   }
 
   .hippo-mud-puddle {
     animation: hippo-mud-land .33s ease-out
-      calc(var(--mud-release) + 890ms + var(--mud-delay)) both;
+      calc(var(--mud-delay) + var(--mud-flight) - 50ms) both;
   }
 
   .hippo-roar-scene {
@@ -77,19 +63,6 @@
   43%, 54%, 64%, 73%, 81%, 89% { transform: rotate(-38deg); }
   49%, 59%, 69%, 77%, 85%, 93% { transform: rotate(37deg); }
   97% { transform: rotate(-12deg); }
-}
-
-@keyframes hippo-mud-sheet {
-  0% { opacity: 0; transform: scale(.15, .1); }
-  21% { opacity: 1; transform: scale(.85, 1.25); }
-  42% { opacity: 1; transform: translateY(7px) scale(1.4, 1.18); }
-  75% { opacity: .84; transform: translateY(24px) scale(1.73, .72); }
-  100% { opacity: 0; transform: translateY(40px) scale(1.85, .45); }
-}
-
-@keyframes hippo-mud-cling {
-  from { opacity: 0; transform: scaleY(.45); }
-  to { opacity: 1; transform: none; }
 }
 
 @keyframes hippo-mud-flight {
