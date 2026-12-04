@@ -244,8 +244,8 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
         <Pivot {...attachment} className="savanna-watch-camera">
           <Layer asset={asset} name="sky" bleed />
           <g className="savanna-watch-subject">
-            <Pivot x={161} y={501} className="savanna-watch">
-              <Pivot x={161} y={501} className="savanna-breathe">
+            <Pivot {...attachment} className="savanna-watch">
+              <Pivot {...attachment} className="savanna-breathe">
                 <Pivot {...attachment} className="savanna-tail-grounded">
                   <g transform={`translate(${attachment.x} ${attachment.y}) scale(${scale} ${scale * stretch}) translate(${-root.x} ${-root.y})`}>
                     {ink}

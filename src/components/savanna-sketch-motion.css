@@ -92,7 +92,7 @@
   }
 
   .savanna-tail-grounded {
-    animation: savanna-tail 2.2s 1.25s ease-in-out 3;
+    animation: savanna-tail 3.25s 1.45s ease-in-out 2;
   }
 
   .savanna-listen-turn {
@@ -209,16 +209,14 @@
 
 @keyframes savanna-watch {
   0%, 50%, 100% { transform: none; }
-  18% { transform: rotate(-2.8deg); }
-  32% { transform: rotate(-2.1deg); }
-  69% { transform: rotate(3.9deg); }
-  82% { transform: rotate(3deg); }
+  24% { transform: rotate(-1.2deg); }
+  75% { transform: rotate(1.4deg); }
 }
 
 @keyframes savanna-tail {
   0%, 100% { transform: none; }
-  33% { transform: scaleX(1.075) skewY(1.8deg); }
-  67% { transform: scaleX(.93) skewY(-2deg); }
+  28% { transform: rotate(-5deg); }
+  72% { transform: rotate(4deg); }
 }
 
 @keyframes savanna-listen-wave {

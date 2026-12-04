@@ -139,22 +139,24 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     if (id === "meerkat-tail" || id === "hippo-tail") {
       const tail = animation.locator(id === "meerkat-tail"
         ? ".savanna-tail-grounded" : ".savanna-hippo-tail");
-      const center = () => tail.evaluate((element, followsBody) => {
+      const center = () => tail.evaluate((element) => {
         const target = element as SVGGElement;
-        let point = new DOMPoint().matrixTransform(target.getScreenCTM()!);
-        if (followsBody) {
-          const body = target.closest(".savanna-breathe")!;
-          const artwork = body.querySelector<SVGImageElement>('image[href$="meerkat-tail-body.svg"]')!;
-          point = point.matrixTransform(artwork.getScreenCTM()!.inverse());
-        }
+        const point = new DOMPoint()
+          .matrixTransform(target.getScreenCTM()!)
+          .matrixTransform(target.ownerSVGElement!.getScreenCTM()!.inverse());
         return [point.x, point.y];
-      }, id === "meerkat-tail");
-      await seek(0);
+      });
+      await seek(id === "meerkat-tail" ? 1600 : 0);
       const initial = await center();
+      const initialTransform = await tail.evaluate((element) => getComputedStyle(element).transform);
       await seek(id === "meerkat-tail" ? 2500 : 3300);
       const moved = await center();
       expect(moved[0]).toBeCloseTo(initial[0], 3);
       expect(moved[1]).toBeCloseTo(initial[1], 3);
+      if (id === "meerkat-tail") {
+        const movedTransform = await tail.evaluate((element) => getComputedStyle(element).transform);
+        expect(movedTransform).not.toBe(initialTransform);
+      }
     }
     if (id === "hippo-tail") {
       const mud = animation.locator(".hippo-mud");
