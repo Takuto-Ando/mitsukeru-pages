@@ -226,6 +226,13 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
           const matrix = new DOMMatrixReadOnly(getComputedStyle(paw).transform);
           return Math.hypot(matrix.a, matrix.b);
         });
+      const clawY = (index: number) =>
+        hands.nth(index).locator("image").evaluate((image, x) => {
+          const paw = image as SVGImageElement;
+          return new DOMPoint(x, 370)
+            .matrixTransform(paw.getScreenCTM()!)
+            .matrixTransform(paw.ownerSVGElement!.getScreenCTM()!.inverse()).y;
+        }, index === 0 ? 147 : 253);
       const contactInsideHole = (index: number) =>
         dust.nth(index).evaluate((cloud) => {
           const origin = cloud.parentNode as SVGGElement;
@@ -243,10 +250,14 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await expect(animation.locator(".savanna-dig-particle")).toHaveCount(18);
       await seek(0);
       await expect(hole).toHaveCSS("opacity", "0");
-      await seek(805);
+      await seek(456);
+      const raisedY = await clawY(0);
+      await seek(700);
       expect(await pawScale(0)).toBeLessThan(0.9);
       expect(await contactInsideHole(0)).toBe(true);
-      await seek(970);
+      const plantedY = await clawY(0);
+      expect(plantedY - raisedY).toBeGreaterThan(20);
+      await seek(1010);
       expect(
         Number(
           await dust
@@ -255,11 +266,13 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
         ),
       ).toBeGreaterThan(0.2);
       await expect(dust.last()).toHaveCSS("opacity", "0");
-      await seek(1526);
+      await seek(1121);
       expect(await pawScale(0)).toBeGreaterThan(1.05);
+      expect(await clawY(0)).toBeGreaterThan(plantedY);
+      await seek(1650);
       expect(await pawScale(1)).toBeLessThan(0.9);
       expect(await contactInsideHole(1)).toBe(true);
-      await seek(7150);
+      await seek(6650);
       await expect(hole).toHaveCSS("opacity", "1");
     }
     if (id === "fennec-tail") {

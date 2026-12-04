@@ -1,5 +1,6 @@
 .savanna-dig-particle,
 .savanna-dig-dust,
+.savanna-dig-grooves,
 .savanna-heat,
 .savanna-listen-waves,
 .savanna-listen-notes,
@@ -27,10 +28,11 @@
   }
 
   .savanna-dig-hand,
+  .savanna-dig-grooves,
   .savanna-dig-dust,
   .savanna-dig-particle {
-    --dig-cycle: 2.15s;
-    --dig-scatter-delay: calc(var(--dig-delay) + var(--dig-cycle) * .36);
+    --dig-cycle: 1.9s;
+    --dig-scatter-delay: calc(var(--dig-delay) + var(--dig-cycle) * .44);
   }
 
   .savanna-dig-hand {
@@ -44,7 +46,7 @@
   }
 
   .savanna-hole {
-    animation: savanna-hole 7.15s ease-in-out both;
+    animation: savanna-hole 6.65s ease-in-out both;
   }
 
   .savanna-soil-pile {
@@ -53,6 +55,10 @@
 
   .savanna-dig-dust {
     animation: savanna-dig-dust var(--dig-cycle) var(--dig-scatter-delay) ease-out 3 both;
+  }
+
+  .savanna-dig-grooves {
+    animation: savanna-dig-grooves var(--dig-cycle) var(--dig-scatter-delay) ease-out 3 both;
   }
 
   .savanna-dig-particle {
@@ -149,10 +155,23 @@
 
 @keyframes savanna-dig {
   0%, 100% { transform: none; }
-  18% { transform: translate(calc(7px * var(--dig-direction)), -8px) rotate(calc(3deg * var(--dig-direction))) scale(.91, .89); }
-  36%, 44% { transform: var(--dig-contact); }
-  71% { transform: translate(calc(-15px * var(--dig-direction)), 32px) rotate(calc(-6deg * var(--dig-direction))) scale(1.08, 1.05); }
-  86% { transform: translate(calc(-8px * var(--dig-direction)), 15px) rotate(calc(-3deg * var(--dig-direction))) scale(1.03, 1.025); }
+  24% {
+    transform: translate(calc(11px * var(--dig-direction)), -12px)
+      rotate(calc(2deg * var(--dig-direction))) scale(.91, .88);
+  }
+  36% { transform: var(--dig-contact); }
+  44% {
+    transform: translate(calc(13px * var(--dig-direction)), 29px)
+      rotate(calc(14deg * var(--dig-direction))) scale(.87, .87);
+  }
+  59% {
+    transform: translate(calc(-13px * var(--dig-direction)), 73px)
+      rotate(calc(-4deg * var(--dig-direction))) scale(1.09, 1.04);
+  }
+  76% {
+    transform: translate(calc(-6px * var(--dig-direction)), 18px)
+      rotate(calc(-8deg * var(--dig-direction))) scale(1.025, .92);
+  }
 }
 
 @keyframes savanna-hole {
@@ -164,9 +183,15 @@
 
 @keyframes savanna-dig-dust {
   0% { opacity: 0; transform: scale(.24); }
-  9% { opacity: .86; transform: translateY(-3px) scale(1); }
-  27% { opacity: .64; transform: translateY(-18px) scale(1.55); }
-  70%, 100% { opacity: 0; transform: translateY(-33px) scale(2.1); }
+  9% { opacity: .76; transform: translate(0, 7px) scale(.8); }
+  27% { opacity: .45; transform: translate(calc(-15px * var(--dig-direction)), 18px) scale(1.3); }
+  62%, 100% { opacity: 0; transform: translate(calc(-32px * var(--dig-direction)), 39px) scale(1.75); }
+}
+
+@keyframes savanna-dig-grooves {
+  0% { opacity: 0; }
+  6%, 30% { opacity: .72; }
+  50%, 100% { opacity: 0; }
 }
 
 @keyframes savanna-soil-scatter {
