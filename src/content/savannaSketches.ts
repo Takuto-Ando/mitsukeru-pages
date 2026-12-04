@@ -106,7 +106,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     asset: "hippo-tail",
     animal: "カバ",
     part: "尻尾",
-    prompt: "舌をよく観察してみて！",
+    prompt: "尻尾をよく観察してみて！",
     explanation: [
       "尻尾が平たい三角なのは、糞を周りに撒き散らす",
       "「まきふん」をより広範囲にするためです。",
