@@ -18,12 +18,19 @@
   }
 
   .hippo-mud-streak {
-    animation: hippo-mud-flight var(--mud-flight) linear var(--mud-delay) both;
+    animation:
+      hippo-mud-flight var(--mud-flight) linear var(--mud-delay) both,
+      hippo-mud-impact-fade 110ms ease-out
+        calc(var(--mud-delay) + var(--mud-flight)) forwards;
+  }
+
+  .hippo-mud-shape {
+    animation: hippo-mud-deform var(--mud-flight) ease-in-out var(--mud-delay) both;
   }
 
   .hippo-mud-puddle {
     animation: hippo-mud-land .33s ease-out
-      calc(var(--mud-delay) + var(--mud-flight) - 50ms) both;
+      calc(var(--mud-delay) + var(--mud-flight)) both;
   }
 
   .hippo-roar-scene {
@@ -66,30 +73,50 @@
 }
 
 @keyframes hippo-mud-flight {
-  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(.36, .42); }
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
   16% {
     opacity: 1;
-    transform: translate(var(--mud-short-x), -16px) rotate(var(--mud-angle)) scale(.92, 1.32);
+    transform: translate(var(--mud-short-x), -16px) rotate(var(--mud-angle));
   }
-  54% {
-    opacity: 1;
-    transform: translate(var(--mud-high-x), var(--mud-rise)) rotate(var(--mud-angle)) scale(1.06, 1.04);
-  }
+  54% { transform: translate(var(--mud-high-x), var(--mud-rise)) rotate(var(--mud-angle)); }
   79% {
-    opacity: 1;
     transform: translate(calc(var(--mud-x) * .88), calc(var(--mud-rise) * .38))
-      rotate(calc(var(--mud-angle) * -.4)) scale(.85, 1.15);
+      rotate(calc(var(--mud-angle) * -.4));
   }
-  94% { opacity: 1; }
   100% {
-    opacity: 0;
-    transform: translate(var(--mud-x), var(--mud-fall)) rotate(0deg) scale(1.48, .34);
+    opacity: 1;
+    transform: translate(var(--mud-x), var(--mud-fall)) rotate(0deg);
   }
 }
 
+@keyframes hippo-mud-deform {
+  0% { transform: scale(.36, .42) skewX(0deg); }
+  16% {
+    transform: scale(calc(.99 - var(--mud-stretch) * .34), calc(1.08 + var(--mud-stretch)))
+      skewX(0deg);
+  }
+  34% { transform: scale(1.12, .91) skewX(calc(var(--mud-angle) * -.12)); }
+  54% { transform: scale(1, 1.02) skewX(0deg); }
+  73% { transform: scale(1.09, .92) skewX(calc(var(--mud-angle) * .095)); }
+  90% {
+    transform: scale(calc(.95 - var(--mud-stretch) * .18), calc(1.07 + var(--mud-stretch) * .38))
+      skewX(0deg);
+    animation-timing-function: cubic-bezier(.62, 0, .71, 1);
+  }
+  100% {
+    transform: scale(calc(1.52 + var(--mud-stretch) * .32), calc(.34 - var(--mud-stretch) * .1))
+      skewX(0deg);
+  }
+}
+
+@keyframes hippo-mud-impact-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 @keyframes hippo-mud-land {
-  0% { opacity: 0; transform: scale(.35, .65); }
-  36% { opacity: 1; transform: scale(1.12, 1.05); }
+  0% { opacity: 0; transform: scale(.72, .55); }
+  36% { opacity: 1; transform: scale(1.12, .86); }
   100% { opacity: .92; transform: none; }
 }
 

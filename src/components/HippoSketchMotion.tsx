@@ -109,6 +109,10 @@ function MudSpray({ tip }: { tip: Point }) {
                 Math.min(347 - origin.x, reach),
               );
               const fall = streak.ground - origin.y;
+              const stretch = Math.min(
+                (Math.hypot(x, streak.rise * distance) / flight) * 1.85,
+                0.62,
+              );
               const delay = (tailSwingDuration * at) / 100 + index * 13;
               const splat = mudSplats[(sprayIndex + index) % mudSplats.length];
               const puddle =
@@ -122,22 +126,25 @@ function MudSpray({ tip }: { tip: Point }) {
                 "--mud-rise": `${-streak.rise * distance}px`,
                 "--mud-fall": `${fall}px`,
                 "--mud-angle": `${streak.angle}deg`,
+                "--mud-stretch": stretch,
               } as CSSProperties;
               return (
                 <g key={streak.x} style={style}>
                   <g className="hippo-mud-streak">
                     <g transform={`scale(${streak.size})`}>
-                      <path
-                        d={splat.body}
-                        fill={index % 3 ? "#805033" : "#6f412b"}
-                      />
-                      <path
-                        d={splat.sheen}
-                        fill="none"
-                        stroke="#c48656"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                      />
+                      <g className="hippo-mud-shape">
+                        <path
+                          d={splat.body}
+                          fill={index % 3 ? "#805033" : "#6f412b"}
+                        />
+                        <path
+                          d={splat.sheen}
+                          fill="none"
+                          stroke="#c48656"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                        />
+                      </g>
                     </g>
                   </g>
                   {index < 2 && (

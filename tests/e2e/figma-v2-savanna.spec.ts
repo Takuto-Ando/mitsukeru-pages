@@ -187,6 +187,28 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       );
       expect(fast[0].duration).toBeLessThan(slow[0].duration);
       expect((await visibleFlights(5300)).length).toBeGreaterThan(0);
+
+      const firstStreak = mud.locator(".hippo-mud-streak").first();
+      const firstFlight = await firstStreak.evaluate((particle) =>
+        parseFloat(getComputedStyle(particle).getPropertyValue("--mud-flight")),
+      );
+      const aspectAt = async (progress: number) => {
+        await seek(firstFlight * progress);
+        return firstStreak.locator(".hippo-mud-shape").evaluate((shape) => {
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(shape).transform);
+          return Math.hypot(matrix.c, matrix.d) / Math.hypot(matrix.a, matrix.b);
+        });
+      };
+      const launchAspect = await aspectAt(0.16);
+      const apexAspect = await aspectAt(0.54);
+      expect(launchAspect).toBeGreaterThan(apexAspect + 0.1);
+      expect(await aspectAt(1)).toBeLessThan(0.3);
+      await expect(firstStreak).toHaveCSS("opacity", "1");
+      await seek(firstFlight + 120);
+      await expect(firstStreak).toHaveCSS("opacity", "0");
+      const puddleOpacity = await mud.locator(".hippo-mud-puddle").first()
+        .evaluate((puddle) => Number(getComputedStyle(puddle).opacity));
+      expect(puddleOpacity).toBeGreaterThan(0.9);
     }
     if (id === "meerkat") {
       const lenses = animation.locator(".savanna-glint");
