@@ -77,9 +77,9 @@ export const speciesRecognizer: SpeciesRecognizer = {
     }
   },
   keepWarm: () => {
-    if (!ready) return false;
+    if (!ready && !preparation) return false;
     if (finish) {
-      // A capture can hand off while a live view is still running.
+      // A capture can hand off while a live view or model setup is running.
       // Cancelling it would destroy the session (the only way to stop a
       // WASM inference is to terminate the worker), so keep the worker
       // and arm the idle unload for when the request settles instead.
@@ -109,8 +109,10 @@ export const speciesRecognizer: SpeciesRecognizer = {
       });
     preparation = run(undefined, progress)
       .then((result) => {
-        if (result.status === "ready")
+        if (result.status === "ready") {
+          clearTimeout(idleWarmTimer);
           idleWarmTimer = setTimeout(() => speciesRecognizer.unload(), 45_000);
+        }
         return result;
       })
       .finally(() => {

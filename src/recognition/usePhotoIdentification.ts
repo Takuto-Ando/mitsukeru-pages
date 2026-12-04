@@ -29,13 +29,11 @@ export function usePhotoModelDownloading() {
 type Identification = {
   candidates?: Pick<Candidate, "groupId" | "speciesId">[];
   message: string;
-  failed?: true;
+  referenceOnly?: true;
 };
 const empty: Identification = { message: "" };
-const unidentified: Identification = { message: "", failed: true };
 const unavailable: Identification = {
   message: "画像認識を利用できませんでした。",
-  failed: true,
 };
 
 export function usePhotoIdentification(
@@ -59,25 +57,21 @@ export function usePhotoIdentification(
 
     async function identify(image: string) {
       try {
-        // A capture made while a live view is still running hands the
-        // warm recognizer over instead of destroying it (see keepWarm
-        // in species.ts). Wait for that view to settle rather than
-        // spending both attempts below on the busy response. The wait
-        // is bounded; if the worker never frees up, the attempts still
-        // run and report as before.
-        await speciesRecognizer.waitForIdle(4_000);
-        if (!active) return;
-        if (!(await photoModelCached())) {
+        // Allow a live inference to settle while checking or downloading the
+        // cached model. A ready worker already has the model in memory.
+        const idle = speciesRecognizer.waitForIdle(4_000);
+        if (!speciesRecognizer.isReady() && !(await photoModelCached())) {
           if (!active) return;
           const pending = photoDownloadInProgress();
           if (!pending && !canAutoDownloadPhotoModel()) {
-            update(unidentified);
+            update(empty);
             return;
           }
           update({ message: "画像認識モデルをダウンロード中…" });
           await (pending ?? downloadPhotoModel());
           update(empty);
         }
+        await idle;
         if (!active) return;
         const views = photoSpeciesViews(image, crop, tiles);
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -99,8 +93,9 @@ export function usePhotoIdentification(
                 ? [{ groupId: referenceGroupId }]
                 : candidates,
               message: "",
+              referenceOnly: referenceGroupId ? true : undefined,
             });
-          } else update(unidentified);
+          } else update(empty);
           return;
         }
         update(unavailable);

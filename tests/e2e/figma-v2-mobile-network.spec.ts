@@ -48,12 +48,10 @@ async function useStillCamera(page: Page) {
 async function captureGiraffe(page: Page) {
   await expect(page.locator(".pitsune-bubble")).toHaveText("キリンかも！");
   await action(page, "シャッター").tap();
-  await expect(action(page, "描いてもらう")).toBeDisabled();
-  await action(page, "修正").tap();
-  await action(page, "キリン").tap();
   await expect(
     page.getByRole("heading", { name: "キリン", exact: true }),
   ).toBeVisible();
+  await expect(action(page, "描いてもらう")).toBeEnabled();
 }
 
 async function drawTongue(page: Page) {

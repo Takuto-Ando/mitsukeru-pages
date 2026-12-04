@@ -11,7 +11,7 @@ import {
 } from "../content/zooAreas";
 import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { CornerDownLeft, Pencil, Search } from "lucide-react";
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { PhotoRecognitionGuide } from "../components/ChallengeIntro";
 import { assetPath } from "../content/artwork";
 import type { ObservationGroup } from "../content/groups";
@@ -68,7 +68,7 @@ export function ReplicaPhotoReview({
   const [confirmed, setConfirmed] = useState(false);
   const [progressRevision, refreshProgress] = useState(0);
   const study = useSavannaStudy(!!figmaFlow);
-  const { candidates, message } = usePhotoIdentification(
+  const { candidates, message, referenceOnly } = usePhotoIdentification(
     figmaFlow && !sample && !confirmed
       ? (recognitionInput?.full ?? photo)
       : undefined,
@@ -86,8 +86,20 @@ export function ReplicaPhotoReview({
     : zooAnimalSummary(group?.id);
   const selectionPrompt = figmaFlow && photo && !group;
   const search = normalizeAnimalSearch(query);
+  const recognitionCandidates = study
+    ? candidates?.filter(({ groupId }) => inSavanna(groupId))
+    : candidates;
+  const automaticCandidate = referenceOnly
+    ? undefined
+    : recognitionCandidates?.[0];
+  useEffect(() => {
+    if (!figmaFlow || group || confirmed || retaking || !automaticCandidate)
+      return;
+    const { groupId, speciesId } = automaticCandidate;
+    if (canChooseAnimal(groupId)) onSelect(groupId, speciesId);
+  }, [automaticCandidate, confirmed, figmaFlow, group, onSelect, retaking]);
   const matchingCandidates = matchPhotoCandidates(
-    study ? candidates?.filter(({ groupId }) => inSavanna(groupId)) : candidates,
+    recognitionCandidates,
     choices,
     !!figmaFlow,
     search,

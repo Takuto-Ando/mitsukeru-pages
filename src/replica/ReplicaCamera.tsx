@@ -541,7 +541,12 @@ export function ReplicaCamera({
             // The full photo is still available for recognition.
           }
         }
-        submitCapture({ photo, sample, animal, recognitionInput });
+        submitCapture({
+          photo,
+          sample,
+          animal: animal ?? candidate,
+          recognitionInput,
+        });
       } else if (legacy && sample) {
         submitCapture({ photo: samplePhoto(), sample: true });
       } else {

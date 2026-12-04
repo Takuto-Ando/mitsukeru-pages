@@ -194,7 +194,7 @@ test("チュートリアルで許可がない間はグレーを表示し、再�
   await confirmCapturedPhoto(page);
 });
 
-test("ライブ認識を再試行し、白い枠だけの候補は撮影後の動物名として確定しない", async ({
+test("ライブ認識を再試行し、白い枠から提示した動物を写真カードに反映する", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -256,45 +256,16 @@ test("ライブ認識を再試行し、白い枠だけの候補は撮影後の�
 
   await shutter.click();
   const review = page.locator(".design3-photo-review");
-  await expect(review).toHaveAttribute("data-figma-node", "733-3972");
-  await expect(button(page, "描いてもらう")).toBeDisabled();
+  await expect(review).toHaveAttribute("data-figma-node", "733-3887");
+  await expect(review.getByRole("heading", { name: "キリン" })).toBeVisible();
+  await expect(button(page, "描いてもらう")).toBeEnabled();
   await expect(review.locator(".replica-photo-recognition-note")).toHaveText(
     "画像認識を利用できませんでした。",
   );
-  await expect(review.locator(".replica-photo-selection-prompt")).toBeVisible();
-  const edit = button(page, "修正");
-  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  expect(
-    await edit.evaluate((element) => {
-      const pill = getComputedStyle(element, "::before");
-      const ripple = getComputedStyle(element, "::after");
-      return {
-        animation: ripple.animationName,
-        duration: ripple.animationDuration,
-        repeats: ripple.animationIterationCount,
-        fitsPill:
-          ripple.width === pill.width &&
-          ripple.height === pill.height &&
-          ripple.borderRadius === pill.borderRadius,
-      };
-    }),
-  ).toEqual({
-    animation: "album-invitation-pulse",
-    duration: "1.35s",
-    repeats: "infinite",
-    fitsPill: true,
-  });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect
-    .poll(() =>
-      edit.evaluate(
-        (element) => getComputedStyle(element, "::after").animationName,
-      ),
-    )
-    .toBe("none");
-  await edit.click();
-  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
+  await expect(review.locator(".replica-photo-selection-prompt")).toHaveCount(0);
+  await expect(button(page, "修正")).not.toHaveAttribute(
+    "data-recognition-prompt",
+  );
   expect(photoModelRequests).toBeGreaterThan(0);
 });
 
@@ -510,7 +481,7 @@ test(studyWindow
 });
 }
 
-test("白枠がなくても撮影中の有力候補を見せ、撮影時は名前を確定しない", async ({
+test("白枠がなくても撮影中の候補を見せ、撮影時に写真カードへ反映する", async ({
   page,
 }) => {
   await useMockCamera(page);
@@ -580,12 +551,12 @@ test("白枠がなくても撮影中の有力候補を見せ、撮影時は名�
   expect(modelRequests).toBe(1);
   await expect(page.locator(".replica-camera-tracking")).toHaveCount(0);
   await button(page, "シャッター").click();
-  await expect(page.locator(".design3-photo-review")).toHaveAttribute(
-    "data-figma-node",
-    "733-3972",
-  );
-  await expect(button(page, "描いてもらう")).toBeDisabled();
-  await expect(button(page, "描いてもらう")).toHaveCSS("opacity", "0.25");
+  const review = page.locator(".design3-photo-review");
+  await expect(review).toHaveAttribute("data-figma-node", "733-3887");
+  await expect(
+    review.getByRole("heading", { name: "ホオアカトキ" }),
+  ).toBeVisible();
+  await expect(button(page, "描いてもらう")).toBeEnabled();
 });
 
 test("タブを開き直してモデルを使えないときはNow Loadingから更新できる", async ({
@@ -780,7 +751,14 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
               );
               return;
             }
-            if (!document.querySelector(".design3-photo-review")) return;
+            if (!document.querySelector(".design3-photo-review")) {
+              queueMicrotask(() =>
+                this.onmessage?.({
+                  data: { type: "result", result: { status: "unknown" } },
+                }),
+              );
+              return;
+            }
             const reply = () => {
               released = true;
               this.onmessage?.({
@@ -802,9 +780,15 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
                           {
                             groupId: "kyoto-g-eremita",
                             speciesId: "kyoto-g-eremita",
-                            score: 0.66,
+                            score: 0.51,
+                          },
+                          {
+                            groupId: "giraffe",
+                            speciesId: "giraffe",
+                            score: 0.47,
                           },
                         ],
+                        recognition: { status: "uncertain" },
                       },
                 },
               });
@@ -838,21 +822,62 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
     "data-test-species-pending",
     "true",
   );
-  await expect(button(page, "修正")).toHaveAttribute(
-    "data-recognition-prompt",
-    "true",
-  );
+  const edit = button(page, "修正");
+  const confirm = button(page, "描いてもらう");
+  await expect(
+    review.getByRole("heading", { name: "？？？？？" }),
+  ).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await expect(confirm).toHaveCSS("opacity", "0.25");
+  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(
+    await edit.evaluate((element) => {
+      const pill = getComputedStyle(element, "::before");
+      const ripple = getComputedStyle(element, "::after");
+      return {
+        animation: ripple.animationName,
+        duration: ripple.animationDuration,
+        repeats: ripple.animationIterationCount,
+        fitsPill:
+          ripple.width === pill.width &&
+          ripple.height === pill.height &&
+          ripple.borderRadius === pill.borderRadius,
+      };
+    }),
+  ).toEqual({
+    animation: "album-invitation-pulse",
+    duration: "1.35s",
+    repeats: "infinite",
+    fitsPill: true,
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() =>
+      edit.evaluate(
+        (element) => getComputedStyle(element, "::after").animationName,
+      ),
+    )
+    .toBe("none");
+  await edit.click();
+  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
+  await edit.click();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() =>
     window.dispatchEvent(new Event("test:species-ready")),
   );
   const suggestion = review.getByRole("list", {
     name: "写真から見つけた候補",
   });
-  const fact = review.locator(".design3-photo-fact");
-  await expect(fact).toHaveText("写真を見て、動物の名前を選んでください。");
   await expect(suggestion).toHaveCount(0);
-  await expect(button(page, "描いてもらう")).toBeDisabled();
-  await button(page, "修正").click();
+  if (!photoReferenceOnly) {
+    await expect(
+      review.getByRole("heading", { name: "ホオアカトキ" }),
+    ).toBeVisible();
+    await expect(confirm).toBeEnabled();
+    await expect(edit).not.toHaveAttribute("data-recognition-prompt");
+  }
+  await edit.click();
   await expect(
     review
       .locator(".replica-photo-picker > :first-child")
@@ -861,11 +886,16 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   await expect(
     review.locator(".replica-photo-picker").locator(":scope > :nth-child(2)"),
   ).toHaveAttribute("aria-label", "写真から見つけた候補");
-  await expect(fact).toHaveText("写真を見て、動物の名前を選んでください。");
   const suggestedBird = suggestion.getByRole("button", {
     name: "ホオアカトキ 候補",
   });
   await expect(suggestedBird.getByText("候補", { exact: true })).toBeVisible();
+  if (photoReferenceOnly) {
+    await expect(review.locator(".design3-photo-fact")).toHaveText(
+      "写真を見て、動物の名前を選んでください。",
+    );
+    await expect(confirm).toBeDisabled();
+  }
   await expect(suggestedBird.locator(".photo-picker-candidate-tag")).toHaveCSS(
     "color",
     "rgb(255, 255, 255)",
@@ -888,7 +918,7 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   );
 }
 
-test("撮影直後に確認画面を開き、図鑑の種候補から課題を選べる", ({ page }) =>
+test("撮影後の曖昧な第1候補を写真カードに反映し、修正候補も表示する", ({ page }) =>
   checkReviewCandidate(page, false));
 
 test("通常候補がないときは写真参照の候補を修正から選べる", ({ page }) =>
@@ -1091,12 +1121,6 @@ test("前の版で修了した端末も新しいチュートリアルで撮影�
   await expect(camera.locator(".live-animal-overlay")).toHaveCount(0);
   await expect(camera.getByRole("button", { name: "アルバム" })).toBeDisabled();
   await shutter.click();
-  await expect(page.locator(".design3-photo-review")).toHaveAttribute(
-    "data-figma-node",
-    "733-4161",
-  );
-  await button(page, "修正").click();
-  await button(page, "キリン").click();
   await expect(page.locator(".design3-photo-review")).toHaveAttribute(
     "data-figma-node",
     "733-4043",
@@ -1687,10 +1711,20 @@ for (const recover of [true, false]) {
     );
     await button(page, "修正").click();
     if (recover) {
+      await expect(page.getByRole("heading", { name: "キリン" })).toBeVisible();
+      await expect(button(page, "描いてもらう")).toBeEnabled();
       await expect(
         page.getByRole("list", { name: "写真から見つけた候補" }),
       ).toContainText("キリン");
     } else {
+      await expect(
+        page.getByRole("heading", { name: "？？？？？" }),
+      ).toBeVisible();
+      await expect(button(page, "描いてもらう")).toBeDisabled();
+      await expect(button(page, "修正")).toHaveAttribute(
+        "data-recognition-prompt",
+        "true",
+      );
       await expect(page.locator(".replica-photo-recognition-note")).toHaveText(
         "画像認識を利用できませんでした。",
       );

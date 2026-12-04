@@ -157,6 +157,25 @@ test("写真確認はライブ推論の完了直後に同じワーカーを使�
   expect(vi.getTimerCount()).toBe(0);
 });
 
+test("モデル準備中に撮影しても、同じ準備とワーカーを引き継ぐ", async () => {
+  const camera = speciesRecognizer.prepare();
+  const [worker] = WorkerDouble.instances;
+  expect(speciesRecognizer.keepWarm()).toBe(true);
+  const review = speciesRecognizer.prepare();
+  expect(review).toBe(camera);
+  expect(worker.postMessage).toHaveBeenCalledOnce();
+
+  worker.respond({ status: "ready" });
+  await expect(review).resolves.toEqual({ status: "ready" });
+  const photo = speciesRecognizer.recognize("data:image/jpeg;base64,");
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await expect(photo).resolves.toMatchObject({ status: "unknown" });
+  await vi.advanceTimersByTimeAsync(8_000);
+  expect(worker.terminate).not.toHaveBeenCalled();
+  expect(WorkerDouble.instances).toEqual([worker]);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 test("ライブ推論が続いていても写真確認の引き継ぎ待ちは4秒で終わる", async () => {
   const prepare = speciesRecognizer.prepare();
   const [worker] = WorkerDouble.instances;

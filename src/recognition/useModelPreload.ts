@@ -49,25 +49,24 @@ export function useModelPreload({
       startedPhoto = true;
       void (async () => {
         try {
-          if (live) await live;
-          // With warmLive the detector session is prepared during
-          // preload as well; wait for it (bounded, best effort) so the
-          // species transfer cannot take bandwidth from the runtime
-          // transfer that the white frame still needs. The bound has
-          // to cover a slow-link runtime transfer (the WASM binary
-          // alone needs about 70 s at 1.6 Mbps), so it matches the
-          // camera screen species gate instead of a short guess.
-          if (warmLive)
-            await Promise.race([
-              prepareLiveDetector().catch(() => {}),
-              new Promise((resolve) => setTimeout(resolve, 150_000)),
-            ]);
           const cached = await photoModelCached();
           if (disposed || document.hidden) {
             startedPhoto = false;
             return;
           }
           if (!cached) {
+            if (live) await live;
+            // Only a species model download needs to give the detector's
+            // model and runtime transfers priority on slow connections.
+            if (warmLive)
+              await Promise.race([
+                prepareLiveDetector().catch(() => {}),
+                new Promise((resolve) => setTimeout(resolve, 150_000)),
+              ]);
+            if (disposed || document.hidden) {
+              startedPhoto = false;
+              return;
+            }
             if (!canAutoDownloadPhotoModel()) {
               startedPhoto = false;
               return;
