@@ -126,6 +126,7 @@ test("E3: 推論の実行中に keepWarm するとワーカーを壊さず、完
 });
 
 test("写真確認はライブ推論の完了直後に同じワーカーを使える", async () => {
+  vi.setSystemTime(new Date(2026, 11, 6));
   const prepare = speciesRecognizer.prepare();
   const [worker] = WorkerDouble.instances;
   worker.respond({ status: "ready" });
@@ -149,12 +150,38 @@ test("写真確認はライブ推論の完了直後に同じワーカーを使�
   expect(worker.postMessage).toHaveBeenLastCalledWith({
     photo,
     fit: undefined,
+    savannaOnly: false,
   });
   expect(worker.terminate).not.toHaveBeenCalled();
   worker.respond({ status: "unknown", reason: "候補なし" });
   await expect(live).resolves.toMatchObject({ status: "unknown" });
   await expect(review).resolves.toMatchObject({ status: "unknown" });
   expect(vi.getTimerCount()).toBe(0);
+});
+
+test("同じ認識ワーカーで端末の12月6日0時から全候補に戻す", async () => {
+  vi.setSystemTime(new Date(2026, 11, 5, 23, 59, 59, 999));
+  const photo = new Blob();
+  const scoped = speciesRecognizer.recognize(photo);
+  const [worker] = WorkerDouble.instances;
+  expect(worker.postMessage).toHaveBeenLastCalledWith({
+    photo,
+    fit: undefined,
+    savannaOnly: true,
+  });
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await scoped;
+
+  vi.setSystemTime(new Date(2026, 11, 6));
+  const full = speciesRecognizer.recognize(photo);
+  expect(WorkerDouble.instances).toEqual([worker]);
+  expect(worker.postMessage).toHaveBeenLastCalledWith({
+    photo,
+    fit: undefined,
+    savannaOnly: false,
+  });
+  worker.respond({ status: "unknown", reason: "候補なし" });
+  await full;
 });
 
 test("モデル準備中に撮影しても、同じ準備とワーカーを引き継ぐ", async () => {

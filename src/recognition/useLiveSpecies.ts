@@ -18,6 +18,10 @@ import {
 } from "./speciesViews";
 import { liveBoxOverlap, type TrackedLiveBox } from "./liveBoxes";
 import type { Candidate } from "./labels";
+import {
+  isSavannaRecognitionGroup,
+  savannaRecognitionActive,
+} from "./savannaScope";
 
 type LiveSpecies = { groupId: string; name: string };
 type CameraView = { zoom: number; box?: TrackedLiveBox };
@@ -38,9 +42,12 @@ export function liveDetectorHint(box?: TrackedLiveBox) {
       : box.label === "ゾウ"
         ? "elephant"
         : undefined;
-  const animal = animalFromCandidate(
-    groupId ? { groupId, score: box.score } : undefined,
-  );
+  if (
+    !groupId ||
+    (savannaRecognitionActive() && !isSavannaRecognitionGroup(groupId))
+  )
+    return;
+  const animal = animalFromCandidate({ groupId, score: box.score });
   return animal && { ...animal, score: box.score };
 }
 

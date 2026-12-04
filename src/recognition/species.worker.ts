@@ -4,7 +4,7 @@ import runtime from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threa
 import { adoptedAnimalById } from "../content/adoptedAnimals";
 import type { SpeciesRecognition } from "./contracts";
 import { readPhotoModel } from "./photoModel";
-import { classifyRosterBioClip } from "./rosterClassifier";
+import { classifyRosterBioClip, nonAnimalRejections } from "./rosterClassifier";
 import { groupPhotoReferences } from "./rosterPhotoReferences";
 import { createPhotoReferenceMatcher } from "./photoReferenceMatcher";
 import photoReferences from "./bioclip-photo-references-30.json";
@@ -12,6 +12,7 @@ import type { SpeciesImageFit, SpeciesPhoto } from "./species";
 import { createRecentFrameResults } from "./recentFrameResults";
 import { createLabelScorer } from "./labelScorer";
 import promptBank from "./bioclip-labels-30.json";
+import { savannaRecognitionGroupIds } from "./savannaScope";
 
 env.wasm.numThreads = 1;
 env.wasm.proxy = false;
@@ -21,6 +22,10 @@ const size = 224;
 const planeSize = size ** 2;
 const mean = [0.48145466, 0.4578275, 0.40821073];
 const std = [0.26862954, 0.26130258, 0.27577711];
+const savannaLabels = new Set([
+  ...savannaRecognitionGroupIds,
+  ...nonAnimalRejections,
+]);
 let classifier: ReturnType<typeof createClassifier> | undefined;
 
 async function createClassifier() {
@@ -42,6 +47,10 @@ async function createClassifier() {
 
   const recent =
     createRecentFrameResults<ReturnType<typeof classifyRosterBioClip>>();
+  // Identical live pixels can have a different winner after the cutoff.
+  const savannaRecent =
+    createRecentFrameResults<ReturnType<typeof classifyRosterBioClip>>();
+  const savannaGroupIds = [...savannaRecognitionGroupIds];
   // Photo review reads the same saved photo once per fit, and each read used
   // to repeat the data-URL fetch and image decode. Keep the latest decoded
   // bitmap and reuse it as the draw source while the photo is unchanged.
@@ -67,6 +76,7 @@ async function createClassifier() {
   const recognize = async (
     photo: SpeciesPhoto,
     fit: SpeciesImageFit = "crop",
+    savannaOnly = false,
   ) => {
     if (typeof photo === "string" && !photo.startsWith("data:image/"))
       throw new Error("No local photo");
@@ -107,7 +117,8 @@ async function createClassifier() {
       typeof photo === "string"
         ? undefined
         : new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4);
-    const previous = pixels && recent.read(pixels);
+    const cache = savannaOnly ? savannaRecent : recent;
+    const previous = pixels && cache.read(pixels);
     if (previous) return previous;
     for (let channel = 0; channel < mean.length; channel++) {
       const offset = channel * planeSize;
@@ -122,7 +133,10 @@ async function createClassifier() {
       const { embedding } = await session.run({ pixels: input });
       try {
         const features = embedding.data as Float32Array;
-        const output = scoreLabels(features);
+        const output = scoreLabels(
+          features,
+          savannaOnly ? savannaLabels : undefined,
+        );
         const result = classifyRosterBioClip(
           output,
           matchPhoto
@@ -130,7 +144,10 @@ async function createClassifier() {
             : undefined,
           // Live video and tiles use blobs. Only saved photos need the manual
           // suggestion, and only when standard recognition has no candidates.
-          { allowReferenceSuggestion: typeof photo === "string" },
+          {
+            allowReferenceSuggestion: typeof photo === "string",
+            ...(savannaOnly && { groupIds: savannaRecognitionGroupIds }),
+          },
         );
         const recognition: SpeciesRecognition = result.recognition;
         if (pixels) {
@@ -140,7 +157,11 @@ async function createClassifier() {
             const [match, runner] =
               matchPhoto && top.cosine >= 0.28 && lead >= 0.02
                 ? [
-                    ...groupPhotoReferences(matchPhoto, features, groupIds),
+                    ...groupPhotoReferences(
+                      matchPhoto,
+                      features,
+                      savannaOnly ? savannaGroupIds : groupIds,
+                    ),
                   ].sort((a, b) => b[1] - a[1])
                 : [];
             recognition.cameraEvidence = {
@@ -155,7 +176,7 @@ async function createClassifier() {
                 match[1] - (runner?.[1] ?? 1) >= 0.035,
             };
           }
-          recent.write(pixels, result);
+          cache.write(pixels, result);
         }
         return result;
       } finally {
@@ -176,7 +197,11 @@ async function createClassifier() {
 }
 
 self.onmessage = async (
-  event: MessageEvent<{ photo?: SpeciesPhoto; fit?: SpeciesImageFit }>,
+  event: MessageEvent<{
+    photo?: SpeciesPhoto;
+    fit?: SpeciesImageFit;
+    savannaOnly?: boolean;
+  }>,
 ) => {
   try {
     const { recognize } = await (classifier ??= createClassifier());
@@ -188,6 +213,7 @@ self.onmessage = async (
     const { candidates, recognition, referenceSuggestion } = await recognize(
       event.data.photo,
       event.data.fit,
+      event.data.savannaOnly,
     );
     postMessage({
       type: "result",

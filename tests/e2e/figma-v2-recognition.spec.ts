@@ -13,7 +13,7 @@ declare global {
 }
 
 test.skip(process.env.VITE_LEGACY_EDITIONS === "1", "Figma v2の本体専用");
-test.use({ serviceWorkers: "block" });
+test.use({ serviceWorkers: "block", timezoneId: "Asia/Tokyo" });
 test.beforeEach(async ({ context, page }) => {
   await page.clock.setFixedTime(new Date("2026-12-06T12:00:00+09:00"));
   await context.addInitScript(() => {
@@ -271,12 +271,12 @@ test("ライブ認識を再試行し、白い枠から提示した動物を写�
 
 for (const studyWindow of [false, true]) {
 test(studyWindow
-  ? "草原の検証中は撮影前も候補にもレッサーパンダを表示しない"
+  ? "草原の候補に絞り、端末が日曜日になると写真の識別をやり直す"
   : "クマの白枠を維持しながら、種識別の準備後にレッサーパンダと表示する", async ({
   page,
 }) => {
   if (studyWindow)
-    await page.clock.setFixedTime(new Date("2026-12-04T12:00:00+09:00"));
+    await page.clock.setFixedTime(new Date("2026-12-05T23:59:59+09:00"));
   await useMockCamera(page);
   await page.route("**/models/yolox*.onnx", (route) =>
     route.fulfill({ body: Buffer.alloc(3_659_407) }),
@@ -348,7 +348,15 @@ test(studyWindow
           onmessage: undefined as
             ((event: { data: unknown }) => void) | undefined,
           terminate() {},
-          postMessage({ photo, fit }: { photo?: string; fit?: string }) {
+          postMessage({
+            photo,
+            fit,
+            savannaOnly,
+          }: {
+            photo?: string;
+            fit?: string;
+            savannaOnly?: boolean;
+          }) {
             if (!photo) {
               const root = document.documentElement;
               root.dataset.testModelWarm = String(
@@ -362,6 +370,18 @@ test(studyWindow
               return;
             }
             const isReview = !!document.querySelector(".design3-photo-review");
+            const scope = savannaOnly ? "savanna" : "all";
+            const root = document.documentElement;
+            if (isReview) root.dataset.testReviewScope = scope;
+            else root.dataset.testLiveScope = scope;
+            if (savannaOnly) {
+              queueMicrotask(() =>
+                this.onmessage?.({
+                  data: { type: "result", result: { status: "unknown" } },
+                }),
+              );
+              return;
+            }
             if (isReview) {
               document.documentElement.dataset.testReviewImages = String(
                 ++reviewImages,
@@ -440,18 +460,22 @@ test(studyWindow
     releaseDownload();
   }
   if (studyWindow) {
-    await expect.poll(() => page.locator("html").evaluate((root) =>
-      Number((root as HTMLElement).dataset.testLiveImages),
-    )).toBeGreaterThanOrEqual(6);
-    await expect(page.locator(".pitsune-bubble")).not.toContainText("レッサーパンダ");
-    await expect(page.locator(".replica-camera-tracking")).toHaveCount(0);
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-test-live-scope", "savanna");
+    await expect(page.locator(".pitsune-bubble")).not.toContainText(
+      "レッサーパンダ",
+    );
+    await expect(page.locator(".replica-camera-tracking")).toBeVisible();
     await button(page, "シャッター").click();
-    await expect(page.locator("html")).toHaveAttribute("data-test-review-images", "3");
+    await expect(root).toHaveAttribute("data-test-review-scope", "savanna");
+    await expect(page.getByRole("heading", { name: "？？？？？" })).toBeVisible();
     await button(page, "修正").click();
     const candidates = page.getByRole("list", { name: "写真から見つけた候補" });
     await expect(candidates).toHaveCount(0);
+    await expect(button(page, "レッサーパンダ")).toBeVisible();
     await page.clock.setFixedTime(new Date("2026-12-06T00:00:00+09:00"));
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await expect(root).toHaveAttribute("data-test-review-scope", "all");
     await expect(candidates).toContainText("レッサーパンダ");
     return;
   }

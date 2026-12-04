@@ -18,8 +18,7 @@ export const nonAnimalRejections = [
 ] as const;
 
 const rejectedLabels = new Set<string>(nonAnimalRejections);
-const referenceGroupIds = adoptedAnimals.map(({ id }) => id);
-const rosterIds = new Set(referenceGroupIds);
+const rosterIds = new Set(adoptedAnimals.map(({ id }) => id));
 type Score = { label: string; cosine: number };
 type MatchPhoto = (
   speciesIds: readonly string[],
@@ -31,6 +30,7 @@ type Policy = {
   referenceGap: number;
   candidateMargin: number;
   allowReferenceSuggestion: boolean;
+  groupIds: ReadonlySet<string>;
 };
 const defaults: Policy = {
   minimum: 0.26,
@@ -39,6 +39,7 @@ const defaults: Policy = {
   referenceGap: 0.04,
   candidateMargin: 0,
   allowReferenceSuggestion: false,
+  groupIds: rosterIds,
 };
 const candidateWindow = 0.065;
 const rejectionMargin = 0.008;
@@ -48,13 +49,14 @@ function photoReferenceSuggestion(
   known: Score[],
   rejection: number,
   match: MatchPhoto,
+  groupIds: ReadonlySet<string>,
 ): PhotoReferenceSuggestion | undefined {
   const [top] = known;
   const minimum = Math.max(0.2, rejection + 0.012);
   if (!top || top.cosine < minimum) return;
 
-  const referenceScores = [...match(referenceGroupIds)]
-    .filter(([id, score]) => rosterIds.has(id) && Number.isFinite(score))
+  const referenceScores = [...match([...groupIds])]
+    .filter(([id, score]) => groupIds.has(id) && Number.isFinite(score))
     .sort((a, b) => b[1] - a[1]);
   const [best, runner] = referenceScores;
   if (!best || !runner) return;
@@ -138,7 +140,7 @@ export function classifyRosterBioClip(
   let rejection = -Infinity;
   for (const score of output) {
     if (!Number.isFinite(score.cosine)) continue;
-    if (rosterIds.has(score.label)) known.push(score);
+    if (policy.groupIds.has(score.label)) known.push(score);
     else if (rejectedLabels.has(score.label))
       rejection = Math.max(rejection, score.cosine);
   }
@@ -180,7 +182,12 @@ export function classifyRosterBioClip(
     candidates,
     referenceSuggestion:
       !best && matchPhoto && policy.allowReferenceSuggestion
-        ? photoReferenceSuggestion(known, rejection, matchPhoto)
+        ? photoReferenceSuggestion(
+            known,
+            rejection,
+            matchPhoto,
+            policy.groupIds,
+          )
         : undefined,
     recognition: {
       speciesId: best?.speciesId ?? null,

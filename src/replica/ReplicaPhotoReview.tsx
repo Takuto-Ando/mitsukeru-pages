@@ -20,7 +20,8 @@ import { HighlightedFuri } from "../furigana/Furigana";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
-import { inSavanna, useSavannaStudy } from "./savannaStudy";
+import { isSavannaRecognitionGroup } from "../recognition/savannaScope";
+import { useSavannaRecognition } from "../recognition/useSavannaRecognition";
 import type { CameraCapture } from "./ReplicaCamera";
 import "../components/photo-review-shared.css";
 import "./photo-review.css";
@@ -67,13 +68,14 @@ export function ReplicaPhotoReview({
   const [query, setQuery] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [progressRevision, refreshProgress] = useState(0);
-  const study = useSavannaStudy(!!figmaFlow);
+  const savannaOnly = useSavannaRecognition(!!figmaFlow);
   const { candidates, message, referenceOnly } = usePhotoIdentification(
     figmaFlow && !sample && !confirmed
       ? (recognitionInput?.full ?? photo)
       : undefined,
     recognitionInput?.crop,
     recognitionInput?.tiles,
+    savannaOnly,
   );
   const edit = useRef<HTMLButtonElement>(null);
   const optionsId = useId();
@@ -86,8 +88,8 @@ export function ReplicaPhotoReview({
     : zooAnimalSummary(group?.id);
   const selectionPrompt = figmaFlow && photo && !group;
   const search = normalizeAnimalSearch(query);
-  const recognitionCandidates = study
-    ? candidates?.filter(({ groupId }) => inSavanna(groupId))
+  const recognitionCandidates = savannaOnly
+    ? candidates?.filter(({ groupId }) => isSavannaRecognitionGroup(groupId))
     : candidates;
   const automaticCandidate = referenceOnly
     ? undefined

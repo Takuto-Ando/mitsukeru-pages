@@ -8,6 +8,7 @@ import oldBank from "../../src/recognition/bioclip-labels.json";
 import promptBank from "../../src/recognition/bioclip-labels-30.json";
 import referenceBank from "../../src/recognition/bioclip-photo-references-30.json";
 import { createLabelScorer } from "../../src/recognition/labelScorer";
+import { savannaRecognitionGroupIds } from "../../src/recognition/savannaScope";
 import { groupPhotoReferences } from "../../src/recognition/rosterPhotoReferences";
 import {
   classifyRosterBioClip,
@@ -125,6 +126,9 @@ test("ヤギが首位から外れただけで他の動物を断定しない", ()
     },
   });
   expect(scorer(feature)).toEqual([]);
+  expect(scorer(feature, new Set(["gorilla"]))).toEqual([
+    { label: "gorilla", cosine: expect.closeTo(2 ** -0.5) },
+  ]);
   expect(
     scorer(Float32Array.from(competitor, (n) => n / Math.sqrt(20000)))[1].label,
   ).toBe("gorilla");
@@ -363,4 +367,57 @@ test("保存写真の予備候補は名前と写真の両方に根拠がある�
       settings,
     ).referenceSuggestion,
   ).toBeUndefined();
+});
+
+test("草原限定では順位付けと見本写真を8組に絞り、非動物の棄却を維持する", () => {
+  const scores = [
+    { label: "kyoto-a-fulgens", cosine: 0.4 },
+    { label: "giraffe", cosine: 0.32 },
+    { label: "hippo", cosine: 0.29 },
+  ];
+  const settings = {
+    groupIds: savannaRecognitionGroupIds,
+    allowReferenceSuggestion: true,
+  };
+  expect([...settings.groupIds]).toEqual([
+    "giraffe",
+    "hippo",
+    "meerkat",
+    "kyoto-p-chilensis",
+    "fennec",
+    "kyoto-h-cristata",
+    "kyoto-g-eremita",
+    "kyoto-n-meleagris",
+  ]);
+  expect(classifyRosterBioClip(scores).candidates[0].groupId).toBe(
+    "kyoto-a-fulgens",
+  );
+  expect(
+    classifyRosterBioClip(scores, undefined, settings).candidates.map(
+      ({ groupId }) => groupId,
+    ),
+  ).toEqual(["giraffe", "hippo"]);
+  expect(
+    classifyRosterBioClip(
+      [...scores, { label: "cage bars", cosine: 0.325 }],
+      undefined,
+      settings,
+    ).candidates,
+  ).toEqual([]);
+
+  const references = (groupIds: readonly string[]) => {
+    expect(groupIds).toEqual([...settings.groupIds]);
+    return new Map([
+      ["kyoto-a-fulgens", 0.99],
+      ["giraffe", 0.58],
+      ["hippo", 0.46],
+    ]);
+  };
+  expect(
+    classifyRosterBioClip(
+      [scores[0], { label: "giraffe", cosine: 0.23 }],
+      references,
+      settings,
+    ).referenceSuggestion,
+  ).toMatchObject({ groupId: "giraffe", clear: true });
 });

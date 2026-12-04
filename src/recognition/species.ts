@@ -1,5 +1,6 @@
 import type { PhotoReferenceSuggestion, SpeciesRecognition } from "./contracts";
 import type { Candidate } from "./labels";
+import { savannaRecognitionActive } from "./savannaScope";
 export type SpeciesImageFit = "crop" | "contain";
 export type SpeciesPhoto = string | Blob;
 export type SpeciesResult =
@@ -187,7 +188,11 @@ async function run(
       };
       requestWorker.onerror = workerFailed;
       requestWorker.onmessageerror = workerFailed;
-      requestWorker.postMessage({ photo, fit });
+      requestWorker.postMessage({
+        photo,
+        fit,
+        savannaOnly: !!photo && savannaRecognitionActive(),
+      });
     } catch {
       cancel();
     }

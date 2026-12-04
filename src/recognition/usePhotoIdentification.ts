@@ -40,11 +40,13 @@ export function usePhotoIdentification(
   photo?: string,
   crop?: string,
   tiles?: readonly PhotoSource[],
+  savannaOnly = false,
 ): Identification {
   // Keep the result bound to the exact captured image. A late inference cannot
   // select a species for a retaken photo.
   const [result, setResult] = useState<{
     photo: string;
+    savannaOnly: boolean;
     value: Identification;
   }>();
   useEffect(() => {
@@ -52,7 +54,7 @@ export function usePhotoIdentification(
     let active = true;
     let cancelInference = false;
     const update = (value: Identification) => {
-      if (active) setResult({ photo, value });
+      if (active) setResult({ photo, savannaOnly, value });
     };
 
     async function identify(image: string) {
@@ -117,7 +119,9 @@ export function usePhotoIdentification(
         speciesRecognizer.unload();
       }
     };
-  }, [crop, photo, tiles]);
+  }, [crop, photo, savannaOnly, tiles]);
 
-  return result && result.photo === photo ? result.value : empty;
+  return result && result.photo === photo && result.savannaOnly === savannaOnly
+    ? result.value
+    : empty;
 }

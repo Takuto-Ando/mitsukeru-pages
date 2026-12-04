@@ -44,7 +44,8 @@ import {
   type PhotoSource,
 } from "../recognition/speciesViews";
 import { CameraModelDownload } from "./TutorialModelDownload";
-import { inSavanna, useSavannaStudy } from "./savannaStudy";
+import { isSavannaRecognitionGroup } from "../recognition/savannaScope";
+import { useSavannaRecognition } from "../recognition/useSavannaRecognition";
 import "./camera-tracking.css";
 
 export const samplePhoto = () =>
@@ -161,7 +162,7 @@ export function ReplicaCamera({
     !liveDownloading &&
     !photoModelDownloading &&
     (liveDownloadFailed || speciesNeedsRetry);
-  const study = useSavannaStudy(!legacy);
+  const savannaOnly = useSavannaRecognition(!legacy);
   const liveCandidate = species.animal
     ? undefined
     : (species.candidate ??
@@ -169,13 +170,18 @@ export function ReplicaCamera({
         ? undefined
         : liveDetectorHint(bestMatch)));
   const animal =
-    !study || inSavanna(species.animal?.groupId) ? species.animal : undefined;
+    !savannaOnly || isSavannaRecognitionGroup(species.animal?.groupId)
+      ? species.animal
+      : undefined;
   const candidate =
-    !study || inSavanna(liveCandidate?.groupId) ? liveCandidate : undefined;
+    !savannaOnly || isSavannaRecognitionGroup(liveCandidate?.groupId)
+      ? liveCandidate
+      : undefined;
   const identified = species.animal ?? liveCandidate;
-  const visibleMatch = study && identified && !inSavanna(identified.groupId)
-    ? undefined
-    : bestMatch;
+  const visibleMatch =
+    savannaOnly && identified && !isSavannaRecognitionGroup(identified.groupId)
+      ? undefined
+      : bestMatch;
   const recognized = sample
     ? sampleVisible
     : legacy

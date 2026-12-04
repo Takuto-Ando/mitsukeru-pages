@@ -37,13 +37,19 @@ export function createLabelScorer({
     label,
     score: projection(packed.subarray(i * dimensions, (i + 1) * dimensions)),
   }));
-  return (features: Float32Array) => {
-    const scores = rows.map(({ label, score }) => ({
+  return (features: Float32Array, allowedLabels?: ReadonlySet<string>) => {
+    const selected = allowedLabels
+      ? rows.filter(({ label }) => allowedLabels.has(label))
+      : rows;
+    const scores = selected.map(({ label, score }) => ({
       label,
       cosine: score(features),
     }));
     if (goatIndex < 0 || !goatEvidence || !goatCalibration) return scores;
-    const goat = scores[goatIndex];
+    const goat = allowedLabels
+      ? scores.find(({ label }) => label === "goat")
+      : scores[goatIndex];
+    if (!goat) return scores;
     const raw = goat.cosine;
     goat.cosine += Math.min(
       goatCalibration.maxBoost,
@@ -51,8 +57,7 @@ export function createLabelScorer({
     );
     if (goat.cosine < raw) {
       const runnerUp = scores.reduce(
-        (best, entry, i) =>
-          i === goatIndex ? best : Math.max(best, entry.cosine),
+        (best, entry) => (entry === goat ? best : Math.max(best, entry.cosine)),
         -Infinity,
       );
       // Evidence against a goat is not positive evidence for the runner-up.
