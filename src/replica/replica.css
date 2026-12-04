@@ -39,6 +39,31 @@
   }
 }
 
+.camera-side-button[data-album-prompt]::before,
+.design3-photo-edit[data-recognition-prompt]::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camera-side-button[data-album-prompt]::before,
+  .design3-photo-edit[data-recognition-prompt]::after {
+    animation: album-invitation-pulse 1.35s ease-out infinite;
+  }
+}
+
+@keyframes album-invitation-pulse {
+  from {
+    scale: 0.85;
+    opacity: 1;
+  }
+  to {
+    scale: 1.34;
+    opacity: 0;
+  }
+}
+
 .replica-app[data-variant="product"] :is(button, a, summary) {
   -webkit-tap-highlight-color: transparent;
 }

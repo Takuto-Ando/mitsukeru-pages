@@ -29,8 +29,14 @@ export function usePhotoModelDownloading() {
 type Identification = {
   candidates?: Pick<Candidate, "groupId" | "speciesId">[];
   message: string;
+  failed?: true;
 };
 const empty: Identification = { message: "" };
+const unidentified: Identification = { message: "", failed: true };
+const unavailable: Identification = {
+  message: "画像認識を利用できませんでした。",
+  failed: true,
+};
 
 export function usePhotoIdentification(
   photo?: string,
@@ -64,7 +70,10 @@ export function usePhotoIdentification(
         if (!(await photoModelCached())) {
           if (!active) return;
           const pending = photoDownloadInProgress();
-          if (!pending && !canAutoDownloadPhotoModel()) return;
+          if (!pending && !canAutoDownloadPhotoModel()) {
+            update(unidentified);
+            return;
+          }
           update({ message: "画像認識モデルをダウンロード中…" });
           await (pending ?? downloadPhotoModel());
           update(empty);
@@ -91,17 +100,17 @@ export function usePhotoIdentification(
                 : candidates,
               message: "",
             });
-          } else update(empty);
+          } else update(unidentified);
           return;
         }
-        update({ message: "画像認識を利用できませんでした。" });
+        update(unavailable);
       } catch {
         if (active && cancelInference) {
           speciesRecognizer.release();
           speciesRecognizer.unload();
           cancelInference = false;
         }
-        update({ message: "画像認識を利用できませんでした。" });
+        update(unavailable);
       }
     }
 

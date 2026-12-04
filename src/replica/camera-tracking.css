@@ -141,7 +141,6 @@
 }
 
 .camera-side-button[data-album-prompt]::before {
-  position: absolute;
   z-index: -1;
   inset-block-start: 8px;
   inset-inline-start: 50%;
@@ -150,19 +149,6 @@
   translate: -50% 0;
   border-radius: 50%;
   background: rgb(249 168 70 / 40%);
-  pointer-events: none;
-  content: "";
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .camera-side-button[data-album-prompt]::before {
-    animation: album-invitation-pulse 1.35s ease-out infinite;
-  }
-}
-
-@keyframes album-invitation-pulse {
-  from { scale: 0.85; opacity: 1; }
-  to { scale: 1.34; opacity: 0; }
 }
 
 .design3-camera .camera-controls[data-album-controls] .camera-settings-icon {

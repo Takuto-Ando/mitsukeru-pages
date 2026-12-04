@@ -262,6 +262,39 @@ test("ライブ認識を再試行し、白い枠だけの候補は撮影後の�
     "画像認識を利用できませんでした。",
   );
   await expect(review.locator(".replica-photo-selection-prompt")).toBeVisible();
+  const edit = button(page, "修正");
+  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(
+    await edit.evaluate((element) => {
+      const pill = getComputedStyle(element, "::before");
+      const ripple = getComputedStyle(element, "::after");
+      return {
+        animation: ripple.animationName,
+        duration: ripple.animationDuration,
+        repeats: ripple.animationIterationCount,
+        fitsPill:
+          ripple.width === pill.width &&
+          ripple.height === pill.height &&
+          ripple.borderRadius === pill.borderRadius,
+      };
+    }),
+  ).toEqual({
+    animation: "album-invitation-pulse",
+    duration: "1.35s",
+    repeats: "infinite",
+    fitsPill: true,
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() =>
+      edit.evaluate(
+        (element) => getComputedStyle(element, "::after").animationName,
+      ),
+    )
+    .toBe("none");
+  await edit.click();
+  await expect(edit).not.toHaveAttribute("data-recognition-prompt");
   expect(photoModelRequests).toBeGreaterThan(0);
 });
 
@@ -471,6 +504,9 @@ test(studyWindow
   await expect(
     page.getByRole("heading", { name: "レッサーパンダ" }),
   ).toBeVisible();
+  await expect(button(page, "修正")).not.toHaveAttribute(
+    "data-recognition-prompt",
+  );
 });
 }
 
@@ -801,6 +837,9 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   await expect(page.locator("html")).toHaveAttribute(
     "data-test-species-pending",
     "true",
+  );
+  await expect(button(page, "修正")).not.toHaveAttribute(
+    "data-recognition-prompt",
   );
   await page.evaluate(() =>
     window.dispatchEvent(new Event("test:species-ready")),

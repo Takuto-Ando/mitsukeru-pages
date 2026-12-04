@@ -187,8 +187,18 @@
 
 .replica-app[data-variant="product"]
   .design3-photo-review
-  .design3-photo-edit::before {
+  .design3-photo-edit::before,
+.design3-photo-edit[data-recognition-prompt]::after {
   height: 26px;
+}
+
+.design3-photo-edit[data-recognition-prompt]::after {
+  z-index: -2;
+  inset: 50% 0 auto;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--d3-green) 40%, transparent);
+  opacity: 0;
+  translate: 0 -50%;
 }
 
 .replica-app[data-variant="product"]
