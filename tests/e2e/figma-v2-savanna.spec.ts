@@ -118,6 +118,7 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     if (id === "meerkat-tail") {
       const closeup = animation.locator(".savanna-watch-closeup");
       const camera = animation.locator(".savanna-watch-camera");
+      const subject = camera.locator(".savanna-watch-subject");
       const cameraScale = () => camera.evaluate((element) => {
         const transform = getComputedStyle(element).transform;
         return transform === "none" ? 1 : new DOMMatrixReadOnly(transform).a;
@@ -125,9 +126,13 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await seek(0);
       await expect(closeup.locator("image")).toHaveAttribute("href", /meerkat-tail-draw\.svg$/);
       await expect(closeup).toHaveCSS("opacity", "1");
+      await expect(closeup.locator(":scope > rect")).toHaveCount(0);
+      await expect(camera.locator('image[href$="meerkat-tail-sky.svg"]')).toBeVisible();
+      await expect(subject).toHaveCSS("opacity", "0");
       expect(await cameraScale()).toBeGreaterThan(1.6);
       await seek(680);
       await expect(closeup).toHaveCSS("opacity", "0");
+      await expect(subject).toHaveCSS("opacity", "1");
       await seek(1600);
       expect(await cameraScale()).toBeCloseTo(1);
     }

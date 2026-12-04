@@ -172,22 +172,23 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
       } as CSSProperties}>
         <Pivot {...attachment} className="savanna-watch-camera">
           <Layer asset={asset} name="sky" bleed />
-          <Pivot x={161} y={501} className="savanna-watch">
-            <Pivot x={161} y={501} className="savanna-breathe">
-              <Pivot {...attachment} className="savanna-tail-grounded">
-                <g transform={`translate(${attachment.x} ${attachment.y}) scale(${scale} ${scale * stretch}) translate(${-root.x} ${-root.y})`}>
-                  {ink}
-                </g>
+          <g className="savanna-watch-subject">
+            <Pivot x={161} y={501} className="savanna-watch">
+              <Pivot x={161} y={501} className="savanna-breathe">
+                <Pivot {...attachment} className="savanna-tail-grounded">
+                  <g transform={`translate(${attachment.x} ${attachment.y}) scale(${scale} ${scale * stretch}) translate(${-root.x} ${-root.y})`}>
+                    {ink}
+                  </g>
+                </Pivot>
+                <Layer asset={asset} name="body" />
               </Pivot>
-              <Layer asset={asset} name="body" />
             </Pivot>
-          </Pivot>
+          </g>
         </Pivot>
       </g>
       <svg {...resultFrame} className="savanna-watch-closeup"
         viewBox={`${figmaDrawingCard.x} ${figmaDrawingCard.y} ${figmaDrawingCard.width} ${figmaDrawingCard.height}`}
         preserveAspectRatio="none" overflow="hidden" aria-hidden="true">
-        <rect {...figmaDrawingCard} fill="#fcf8ee" />
         {ink}
         <image {...figmaDrawingCard} preserveAspectRatio="none"
           href={assetPath(`${savannaSketchAssets}${asset}-draw.svg`)} />
