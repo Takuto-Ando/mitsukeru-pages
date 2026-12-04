@@ -58,17 +58,18 @@ test("新規観察は指定の30組のみ選択でき、全組の課題と識別
   });
 });
 
-test("京都の78課題のうち仮課題75件は固有のSVGで比較し、鳥の3件はFigmaの原画を使う", () => {
+test("京都の78課題のうち仮課題74件は固有のSVGで比較し、公開済み4件はFigmaの原画を使う", () => {
   expect(kyotoDrafts).toHaveLength(78);
   const added = tasks.filter((task) => task.provisional);
-  expect(added).toHaveLength(75);
+  expect(added).toHaveLength(74);
   expect(new Set(added.map((task) => artwork[task.id].reference)).size).toBe(
-    75,
+    74,
   );
   const figmaArtwork = new Map([
     ["kyoto-g-eremita", "ibis"],
     ["kyoto-n-meleagris", "guineafowl"],
     ["kyoto-p-chilensis", "flamingo"],
+    ["kyoto-h-cristata", "savanna/porcupine-quills"],
   ]);
   for (const species of kyotoDrafts) {
     const [task] = challengeProvider.forSpecies(species.id);

@@ -87,3 +87,41 @@ export const featureCues: Partial<Record<string, FeatureCue>> = {
   },
   deer: { kind: "marks", count: 3, axis: "x", separation: 21, size: 0 },
 };
+
+export interface FeatureRule {
+  kind:
+    | "paired-bands"
+    | "paired-reach"
+    | "paired-patches"
+    | "trunk"
+    | "curl"
+    | "hoof"
+    | "tongue"
+    | "nostrils"
+    | "paw"
+    | "crest"
+    | "cross";
+  minWidth: number;
+  minHeight: number;
+  minTurn?: number;
+}
+export const featureRules: Record<string, FeatureRule> = {
+  mandrill: { kind: "paired-bands", minWidth: 0, minHeight: 45 },
+  gibbon: { kind: "paired-reach", minWidth: 12, minHeight: 55 },
+  lemur: { kind: "paired-patches", minWidth: 22, minHeight: 20 },
+  elephant: { kind: "trunk", minWidth: 10, minHeight: 75 },
+  capuchin: { kind: "curl", minWidth: 45, minHeight: 45, minTurn: 1.4 },
+  macaque: { kind: "paired-patches", minWidth: 30, minHeight: 35 },
+  badger: { kind: "paired-bands", minWidth: 0, minHeight: 65 },
+  zebra: { kind: "hoof", minTurn: 0.6, minWidth: 65, minHeight: 40 },
+  giraffe: { kind: "tongue", minWidth: 28, minHeight: 35, minTurn: 0.8 },
+  hippo: { kind: "nostrils", minWidth: 12, minHeight: 8 },
+  fennec: { kind: "paw", minTurn: 0.6, minWidth: 65, minHeight: 45 },
+  gorilla: { kind: "crest", minTurn: 0.5, minWidth: 100, minHeight: 35 },
+  donkey: { kind: "cross", minWidth: 110, minHeight: 65 },
+  meerkat: { kind: "paired-patches", minWidth: 25, minHeight: 12 },
+};
+
+export function hasFeatureRule(id: string): boolean {
+  return Object.hasOwn(featureCues, id) || Object.hasOwn(featureRules, id);
+}

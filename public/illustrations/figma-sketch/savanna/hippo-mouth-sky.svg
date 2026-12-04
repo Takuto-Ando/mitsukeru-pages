@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 402 874" width="402" height="874" fill="none" preserveAspectRatio="none">
+  <!-- Figma source: 912:6433 -->
+  <svg width="304" height="345" viewBox="0 0 304 345" fill="none" x="47.000" y="191.000">
+    <g id="l0-Group 332">
+      <path id="l0-Rectangle 275" d="M-1.00024 0H304V346H-1.00024V0Z" fill="url(#l0-paint0_linear_912_6433)" />
+    </g>
+    <defs>
+      <linearGradient id="l0-paint0_linear_912_6433" x1="151.5" y1="0" x2="151.5" y2="346" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#A2D2C1" />
+        <stop offset="1" stop-color="#D9EADA" />
+      </linearGradient>
+    </defs>
+  </svg>
+</svg>

@@ -16,6 +16,26 @@ export function SceneRegions({ scene }: { scene: Scene }) {
     </>
   );
 }
+
+export function SceneInkClip({ scene }: { scene: Scene }) {
+  return scene.inkClip
+    ? scene.inkClip.map(({ path, transform }, index) => (
+        <path key={index} d={path} transform={`matrix(${transform.join(" ")})`} />
+      ))
+    : <SceneRegions scene={scene} />;
+}
+
+export function SceneForeground({ scene }: { scene: Scene }) {
+  const foreground = scene.artworkOverride?.foreground;
+  return foreground ? (
+    <image
+      href={assetPath(foreground)}
+      width="600"
+      height={scene.frameHeight || 400}
+      preserveAspectRatio="none"
+    />
+  ) : null;
+}
 export function SceneBase({
   scene,
   completed = false,

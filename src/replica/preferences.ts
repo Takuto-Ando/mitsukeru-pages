@@ -5,6 +5,7 @@ import {
   type ObservationTask,
 } from "../content/tasks";
 import { difficultyForTask, type Difficulty } from "../content/taskDifficulty";
+import { savannaSketches, savannaTaskFor } from "../content/savannaSketches";
 
 export type { Difficulty } from "../content/taskDifficulty";
 
@@ -73,7 +74,10 @@ export function preferencesForAge(
 }
 
 function availableTasks(groupId: string) {
-  return tasksForGroup(groupId).filter((task) => task.id !== "sheep");
+  const savanna = !!savannaTaskFor(groupId);
+  return tasksForGroup(groupId).filter((task) =>
+    savanna ? !!savannaSketches[task.id] : task.id !== "sheep",
+  );
 }
 
 export function observationTaskFor(
@@ -81,6 +85,8 @@ export function observationTaskFor(
   difficulty?: Difficulty,
   identifiedTaskId?: string,
 ) {
+  const savanna = savannaTaskFor(groupId, difficulty);
+  if (savanna) return taskById[savanna];
   const choices = availableTasks(groupId);
   const identified = choices.find((task) => task.id === identifiedTaskId);
   if (identified) return identified;

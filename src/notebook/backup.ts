@@ -79,6 +79,23 @@ function scene(value: unknown, id: string): Scene {
   };
   if (s.frameHeight !== undefined) result.frameHeight = Number(s.frameHeight);
   if (s.maskHoles !== undefined) result.maskHoles = regions(s.maskHoles, true);
+  if (s.inkClip !== undefined) {
+    if (!Array.isArray(s.inkClip) || !s.inkClip.length || s.inkClip.length > 16)
+      throw invalid();
+    result.inkClip = s.inkClip.map((item) => {
+      const part = object(item);
+      const path = text(part.path, 5_000);
+      const matrix = part.transform;
+      if (
+        !/^[Mm][0-9eE .,+aAcChHlLmMqQsStTvVzZ-]+$/.test(path) ||
+        !Array.isArray(matrix) ||
+        matrix.length !== 6 ||
+        !matrix.every((n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 6_000)
+      )
+        throw invalid();
+      return { path, transform: [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]] };
+    });
+  }
   if (s.answerAsset !== undefined) result.answerAsset = asset(s.answerAsset);
   if (s.photo !== undefined) result.photo = asset(s.photo);
   for (const key of ["background", "answerPath"] as const)
@@ -94,6 +111,7 @@ function scene(value: unknown, id: string): Scene {
     for (const key of [
       "reference",
       "incomplete",
+      "foreground",
       "completedBase",
       "answer",
       "explanation",

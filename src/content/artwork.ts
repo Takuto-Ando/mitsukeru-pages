@@ -6,6 +6,7 @@ export interface Artwork {
   reference?: string;
   status: "awaiting" | "draft" | "reviewed";
   incomplete?: string; // scene frame, feature removed; never the unmasked answer
+  foreground?: string; // details above the user's ink (for example, the eyes)
   completedBase?: string; // same frame, no target feature: user lines complete it
   answer?: string; // legacy answer image; reference holds the complete animal
   explanation?: string;

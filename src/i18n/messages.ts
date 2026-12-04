@@ -370,13 +370,87 @@ export const messages: Record<string, Translation> = {
   ホオアカトキの嘴: ["Ibis beak", "隐鹮的喙"],
   ホロホロチョウの模様: ["Guineafowl spots", "珍珠鸡的斑纹"],
   ホロホロチョウの体の模様: ["Guineafowl spots", "珍珠鸡的斑纹"],
+  ヤマアラシの針: ["Porcupine quills", "豪猪的尖刺"],
   舌: ["Tongue", "舌头"],
   ツノ: ["Horns", "角"],
   足先: ["Hooves", "蹄子"],
   嘴: ["Beak", "喙"],
   体の模様: ["Body markings", "身体的斑纹"],
   目のまわりの暗い模様: ["dark patches around the eyes", "眼睛周围的深色斑纹"],
+  目周り: ["Eye markings", "眼周斑纹"],
+  尻尾: ["Tail", "尾巴"],
+  針: ["Quills", "尖刺"],
+  歯: ["Teeth", "牙齿"],
   前足の爪: ["front claws", "前爪"],
+  "顔をよく観察してみて！": ["Look closely at the face!", "仔细观察脸部！"],
+  "爪をよく観察してみて！": ["Look closely at the claws!", "仔细观察爪子！"],
+  "尻尾をよく観察してみて！": ["Look closely at the tail!", "仔细观察尾巴！"],
+  "耳をよく観察してみて！": ["Look closely at the ears!", "仔细观察耳朵！"],
+  "針をよく観察してみて！": ["Look closely at the quills!", "仔细观察尖刺！"],
+  "目の周りの黒い毛は、サングラスと同じように": [
+    "The dark fur around the eyes works like sunglasses.",
+    "眼睛周围的深色毛就像太阳镜一样。",
+  ],
+  "日差しを吸収し、目に入る光を和らげています。": [
+    "It absorbs sunlight and reduces glare.",
+    "它能吸收阳光，减轻刺眼的光线。",
+  ],
+  "前足の爪は、後ろ足の爪より長くなっています。": [
+    "The front claws are longer than the rear claws.",
+    "前爪比后爪长。",
+  ],
+  "巣を作ったり、掘ったりするのに役立ちます。": [
+    "Long claws help dig burrows.",
+    "长爪有助于挖洞筑巢。",
+  ],
+  "敵が近づいていないか周りを見渡すときに、": [
+    "When a meerkat stands up to look for danger,",
+    "狐獴站起来观察周围有没有天敌时，",
+  ],
+  "後ろに立てて体を支えるバランス棒になります。": [
+    "its tail touches the ground and helps it balance.",
+    "会用尾巴撑住地面，保持平衡。",
+  ],
+  "大きな耳で、わずかな音を聞き取って敵の気配を": [
+    "Big ears pick up quiet sounds and warn of danger.",
+    "大耳朵能听到轻微的声音，察觉天敌。",
+  ],
+  "察知したり、熱を逃がして体温を調節しています。": [
+    "They also release heat to help keep the fox cool.",
+    "大耳朵还能散热，帮助调节体温。",
+  ],
+  "尻尾の先が黒いのは、砂漠でも目立つからです。": [
+    "The black tail tip stands out in the desert.",
+    "黑色的尾尖在沙漠里很醒目。",
+  ],
+  "これは仲間の居場所を知るのに役立ちます。": [
+    "It helps other fennecs spot one another.",
+    "这能帮助耳廓狐找到同伴。",
+  ],
+  "尻尾が平たい三角なのは、糞を周りに撒き散らす": [
+    "A hippo swings its flat, triangular tail",
+    "河马摆动扁平的三角形尾巴，",
+  ],
+  "「まきふん」をより広範囲にするためです。": [
+    "to scatter dung farther around itself.",
+    "可以把粪便撒到更远的地方。",
+  ],
+  "大きな歯で天敵と戦い、縄張りを守っています。": [
+    "Large teeth help a hippo defend its territory.",
+    "大牙齿帮助河马抵御天敌、守护领地。",
+  ],
+  "口を大きく開けて、強さをアピールすることもあります。": [
+    "It may open its mouth wide to show its strength.",
+    "它有时会张大嘴巴，展示自己的力量。",
+  ],
+  "白黒のしま模様は、針を目立たせる警告色で、": [
+    "Black and white stripes make the quills stand out.",
+    "黑白条纹使尖刺更加醒目。",
+  ],
+  "夜間でも敵を威嚇し遠ざけることができます。": [
+    "They warn predators to stay away, even at night.",
+    "即使在夜间，也能警告天敌不要靠近。",
+  ],
   食べるときの舌: ["tongue while eating", "进食时的舌头"],
   まつ毛: ["eyelashes", "睫毛"],
   背中の針: ["quills on the back", "背上的尖刺"],

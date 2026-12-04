@@ -7,8 +7,9 @@ import { difficultyForTask } from "../../src/content/taskDifficulty";
 import { sketchPresentationFor } from "../../src/content/sketchPresentation";
 import { createResearchRecorder } from "../../src/research/recorder";
 import { observationTaskFor } from "../../src/replica/preferences";
+import { savannaSketches } from "../../src/content/savannaSketches";
 const legacyTasks = tasks.filter(
-  (task) => !task.provisional && !task.id.startsWith("kyoto-"),
+  (task) => !task.provisional && !task.id.startsWith("kyoto-") && artwork[task.id],
 );
 
 test("ホオアカトキは設定に関わらずFigmaのふつう課題を使う", () => {
@@ -55,7 +56,11 @@ test("20グループ34課題、別部位を別IDと固有素材・マスクで�
       expect(
         r.x >= 0 && r.y >= 0 && r.x + r.width <= 1 && r.y + r.height <= 1,
       ).toBe(true);
-    if (t.id === "giraffe-hoof") {
+    if (savannaSketches[t.id]) {
+      expect(t.scene.answerAsset).toBe(
+        `illustrations/figma-sketch/savanna/${savannaSketches[t.id].asset}-example.svg`,
+      );
+    } else if (t.id === "giraffe-hoof") {
       expect(t.scene.answerAsset).toBe(
         "illustrations/figma-sketch/giraffe-hoof-example.svg",
       );
@@ -71,7 +76,7 @@ test("20グループ34課題、別部位を別IDと固有素材・マスクで�
     "縦と横、どちらに長いかな？",
   ]);
 });
-test("全課題に特徴に合う自動判定がある", () => {
+test("既存課題の自動判定を保ち、草原の新フローは原画に合わせたヒントを使う", () => {
   for (const t of legacyTasks) {
     expect([
       "orientation",
@@ -81,7 +86,7 @@ test("全課題に特徴に合う自動判定がある", () => {
       "pattern",
       "selfCheck",
     ]).toContain(t.method);
-    expect(t.automatic).toBe(true);
+    expect(t.automatic).toBe(!savannaSketches[t.id]);
   }
 });
 test("研究記録はデフォルト無効で同意前後を混在させない", () => {
@@ -133,7 +138,7 @@ test("資料の全30カードを重複なく追跡し、追加課題と区別す
   ).toEqual(["gibbon", "hippo-body"]);
   for (const m of materialTasks) {
     const t = tasks.find((t) => t.id === m.id)!;
-    expect(t.automatic).toBe(true);
+    expect(t.automatic).toBe(!savannaSketches[t.id]);
     const complete = readFileSync("public/" + artwork[m.id].reference, "utf8");
     expect(complete).toContain(m.answerPath);
     expect(complete).not.toMatch(/href="https?:/);

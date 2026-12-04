@@ -3,6 +3,7 @@ import { kyotoCatalog, kyotoSpeciesById, zooSource } from "./kyotoCatalog";
 import { adoptedAnimalById, adoptedAnimals } from "./adoptedAnimals";
 import { materialTasks } from "./materialTasks";
 import { taskById } from "./tasks";
+import { savannaSketches } from "./savannaSketches";
 
 const linesBySpecies: Record<string, readonly string[]> = summaries;
 const zebraSource =
@@ -19,6 +20,8 @@ function summarySpeciesId(id?: string, taskId?: string) {
 }
 
 export function zooAnimalSummary(id?: string, taskId?: string) {
+  const sketch = taskId && savannaSketches[taskId];
+  if (sketch && sketch.group === id) return sketch.explanation.join("\n");
   if (id === "giraffe" && taskId === "giraffe") return giraffeTongue.text;
   if (id === "giraffe" && taskId === giraffeHorns.id) {
     const { form, ecology } = giraffeHorns.explanation;

@@ -5,6 +5,10 @@ import { expect, expectViewportEdges, test, type Page } from "./fixtures";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-06T12:00:00+09:00"));
+});
+
 test("空き枠に読み込み中の色と動きを出し、読み込み後にシルエットを表示する", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");

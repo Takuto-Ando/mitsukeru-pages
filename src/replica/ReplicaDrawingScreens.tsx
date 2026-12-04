@@ -18,6 +18,7 @@ import { SketchCanvas } from "../SketchCanvas";
 import type { ObservationGroup } from "../content/groups";
 import type { ObservationTask } from "../content/tasks";
 import type { Evaluation, Stroke } from "../types";
+import { drawingEvaluator } from "../domain";
 
 type DrawingProps = Pick<
   ComponentProps<typeof SketchCanvas>,
@@ -37,7 +38,7 @@ export function ReplicaDraw({
   task: ObservationTask;
   showHint: boolean;
   onHint: () => void;
-  onDone: (drawingMs: number) => void;
+  onDone: (drawingMs: number, evaluation: Evaluation) => void;
   canComplete: boolean;
   observationTools?: boolean;
   unrestrictedDrawing?: boolean;
@@ -96,7 +97,10 @@ export function ReplicaDraw({
               onClick={() => {
                 if (activeStroke.current) return;
                 const now = performance.now();
-                onDone(now - (firstStrokeAt.current ?? now));
+                onDone(
+                  now - (firstStrokeAt.current ?? now),
+                  drawingEvaluator.evaluate(task, drawing.strokes),
+                );
               }}
               disabled={!canComplete}
             >

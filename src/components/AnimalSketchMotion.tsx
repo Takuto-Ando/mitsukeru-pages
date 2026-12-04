@@ -7,6 +7,7 @@ import {
   type AnimalResultMotion,
 } from "../content/sketchPresentation";
 import type { Point, Stroke } from "../types";
+import { SavannaSketchMotion } from "./SavannaSketchMotion";
 import "./animal-sketch-motion.css";
 
 const hoofArtwork = { x: 36, y: 115, width: 330, height: 373.5 };
@@ -257,14 +258,14 @@ const ibisBeakScale = 0.83872;
 // Keep the lower end of the original body contour against the stationary mask.
 const ibisPivot = { x: ibisFrame.x, y: 431.477 };
 const ibisWorm = { x: -28, y: -28, width: 56, height: 56 };
-const ibisWormScale = "scale(0.36)";
 
 function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
   const guide = ibisBeakGuide;
   const paper = figmaDrawingCard;
   let tip = { x: 154, y: 504 };
   let farthest = 0;
-  let beakStroke: Point[] | undefined;
+  let beakStroke: Point[] = [];
+  let tipIndex = 0;
   const align = (point: Point) => transformed(
     point, ibisBeakDrawRoot, ibisBeakResultRoot, ibisBeakAngle, ibisBeakScale,
   );
@@ -273,7 +274,7 @@ function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
       x: paper.x + (point.x * paper.width) / 600,
       y: paper.y + (point.y * paper.height) / drawingHeight,
     }));
-    for (const { x, y } of points) {
+    for (const [index, { x, y }] of points.entries()) {
       if (
         x < guide[0] ||
         x > guide[0] + guide[2] ||
@@ -283,40 +284,50 @@ function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
         continue;
       const aligned = align({ x, y });
       if (
-        aligned.y < 450 ||
-        aligned.y > 522 ||
-        aligned.x < 88 ||
-        aligned.x > 300
+        aligned.y < ibisBeakResultRoot.y - 12 ||
+        aligned.y > 542 ||
+        aligned.x < 77 ||
+        aligned.x > 322
       )
         continue;
-      const distance = Math.hypot(
-        x - ibisBeakDrawRoot.x,
-        y - ibisBeakDrawRoot.y,
-      );
+      const distance = aligned.y - ibisBeakResultRoot.y;
       if (distance > farthest) {
         farthest = distance;
         tip = aligned;
-        beakStroke = points;
+        beakStroke = points.map(align);
+        tipIndex = index;
       }
     }
   }
-  if (!beakStroke) return { tip, slant: -0.83 };
-  // Find a second point on the same stroke just behind its tip. This follows
-  // the direction of a curved beak and works for either stroke order.
-  let tangent = ibisBeakResultRoot;
-  let bestOffset = Infinity;
-  for (const point of beakStroke) {
-    const near = align(point);
-    const rise = tip.y - near.y;
-    const length = Math.hypot(tip.x - near.x, rise);
-    const offset = Math.abs(length - 23);
-    if (rise < 5 || length < 12 || length > 40 || offset >= bestOffset)
-      continue;
-    tangent = near;
-    bestOffset = offset;
+  const distanceToMouth = (point: Point) => Math.hypot(
+    point.x - ibisBeakResultRoot.x, point.y - ibisBeakResultRoot.y,
+  );
+  const rootIndex = beakStroke.reduce((nearest, point, index) =>
+    distanceToMouth(point) < distanceToMouth(beakStroke[nearest]) ? index : nearest,
+    0,
+  );
+  const path = beakStroke.slice(
+    Math.min(rootIndex, tipIndex),
+    Math.max(rootIndex, tipIndex) + 1,
+  );
+  if (tipIndex > rootIndex) path.reverse();
+  if (path.length < 2) path.push(tip, ibisBeakResultRoot);
+  // Sample by distance so the worm moves at the same pace through wobbly
+  // strokes and through strokes drawn in the opposite direction.
+  const lengths = [0];
+  for (let i = 1; i < path.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(
+      path[i].x - path[i - 1].x, path[i].y - path[i - 1].y,
+    ));
   }
-  const slope = (tip.x - tangent.x) / (tip.y - tangent.y);
-  return { tip, slant: Math.max(-1.35, Math.min(1.35, slope)) };
+  const total = lengths.at(-1)!;
+  function along(fraction: number) {
+    const index = lengths.findIndex((length) => length >= total * fraction);
+    return path[index < 0 ? path.length - 1 : index];
+  }
+  const tangent = along(0.18);
+  const slant = (tip.x - tangent.x) / Math.max(5, tip.y - tangent.y);
+  return { tip, slant: Math.max(-1.35, Math.min(1.35, slant)), along };
 }
 
 function IbisDig({
@@ -328,16 +339,23 @@ function IbisDig({
   strokes: Stroke[];
   drawingHeight: number;
 }) {
-  const { tip, slant } = ibisBeakPlacement(strokes, drawingHeight);
+  const { tip, slant, along } = ibisBeakPlacement(strokes, drawingHeight);
   const soilTop = 440;
+  const contactDepth = Math.min(502, Math.max(461, tip.y + 6));
+  // A shorter beak reaches the soil by leaning forward and moving down
+  // inside the stationary mask. Limit the tilt so its left seam stays hidden.
+  const digAngle = Math.max(-4, Math.min(8, (contactDepth - tip.y) * 0.105));
+  const tiltedTip = transformed(tip, ibisPivot, ibisPivot, digAngle);
+  const digY = contactDepth - tiltedTip.y;
+  const contact = { x: tiltedTip.x, y: contactDepth };
   const limitHoleX = (x: number) => Math.max(
     ibisFrame.x + 29,
     Math.min(ibisFrame.x + ibisFrame.width - 29, x),
   );
-  const holeBottom = Math.min(tip.y + 26, ibisFrame.y + ibisFrame.height - 2);
+  const holeBottom = Math.min(contact.y + 28, ibisFrame.y + ibisFrame.height - 2);
   const holeDepth = holeBottom - soilTop;
-  const holeOpening = limitHoleX(tip.x - (tip.y - soilTop) * slant);
-  const holeEnd = limitHoleX(tip.x + (holeBottom - tip.y) * slant);
+  const holeOpening = limitHoleX(contact.x - (contact.y - soilTop) * slant);
+  const holeEnd = limitHoleX(contact.x + (holeBottom - contact.y) * slant);
   const angleOffset = (holeEnd - holeOpening) / Math.hypot(holeEnd - holeOpening, holeDepth) * 10;
   const soilHole = [
     `M${holeOpening - 27} ${soilTop}`,
@@ -346,13 +364,20 @@ function IbisDig({
     `Q${holeEnd + 25} ${holeBottom} ${holeEnd + 19} ${holeBottom - 12 - angleOffset}`,
     `L${holeOpening + 27} ${soilTop}Z`,
   ].join(" ");
-  const wormY = Math.min(holeBottom - 8, tip.y + 15);
+  const wormY = Math.min(holeBottom - 8, contact.y + 15);
+  const firstSwallow = along(0.31), secondSwallow = along(0.66);
   const style = {
+    "--ibis-dig-y": `${digY}px`,
+    "--ibis-dig-angle": `${digAngle}deg`,
     "--ibis-cut-depth": `${holeDepth}px`,
-    "--ibis-emerge-x": `${limitHoleX(tip.x + (wormY - tip.y) * slant)}px`,
+    "--ibis-emerge-x": `${limitHoleX(contact.x + (wormY - contact.y) * slant)}px`,
     "--ibis-emerge-y": `${wormY}px`,
-    "--ibis-catch-x": `${tip.x}px`,
-    "--ibis-catch-y": `${tip.y}px`,
+    "--ibis-catch-x": `${contact.x}px`,
+    "--ibis-catch-y": `${contact.y + 5}px`,
+    "--ibis-swallow-one-x": `${firstSwallow.x - tip.x}px`,
+    "--ibis-swallow-one-y": `${firstSwallow.y - tip.y}px`,
+    "--ibis-swallow-two-x": `${secondSwallow.x - tip.x}px`,
+    "--ibis-swallow-two-y": `${secondSwallow.y - tip.y}px`,
     "--ibis-swallow-x": `${ibisBeakResultRoot.x - tip.x}px`,
     "--ibis-swallow-y": `${ibisBeakResultRoot.y - tip.y}px`,
   } as CSSProperties;
@@ -373,18 +398,14 @@ function IbisDig({
         fill="#AD8253"
       />
       <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
-        <g transform={ibisWormScale}>
-          <OriginalLayer name="ibis-worm" frame={ibisWorm} />
-        </g>
+        <OriginalLayer name="ibis-worm" frame={ibisWorm} />
       </g>
       <g transform={`translate(${ibisPivot.x} ${ibisPivot.y})`}>
         <g className="ibis-dig-pose">
           <g transform={`translate(${-ibisPivot.x} ${-ibisPivot.y})`}>
-            <g transform={`translate(${tip.x} ${tip.y})`}>
+            <g transform={`translate(${tip.x} ${tip.y + 5})`}>
               <g className="ibis-worm-caught" data-testid="ibis-worm-caught">
-                <g transform={ibisWormScale}>
-                  <OriginalLayer name="ibis-worm" frame={ibisWorm} />
-                </g>
+                <OriginalLayer name="ibis-worm" frame={ibisWorm} />
               </g>
             </g>
             <g
@@ -401,11 +422,13 @@ function IbisDig({
 }
 
 export function AnimalSketchMotion({
+  taskId,
   kind,
   strokes,
   drawingHeight,
   children,
 }: {
+  taskId: string;
   kind: AnimalResultMotion;
   strokes: Stroke[];
   drawingHeight: number;
@@ -418,7 +441,9 @@ export function AnimalSketchMotion({
   );
   return (
     <g data-testid="figma-animal-motion" data-motion={kind}>
-      {kind === "hoof-run" ? (
+      {kind === "savanna" ? (
+        <SavannaSketchMotion taskId={taskId} ink={ink} strokes={strokes} drawingHeight={drawingHeight} />
+      ) : kind === "hoof-run" ? (
         <HoofRun ink={ink} />
       ) : kind === "flamingo-feed" ? (
         <FlamingoFeed

@@ -143,7 +143,9 @@ export function ChallengeIntro({
 }) {
   const { language, translate } = useUiLanguage();
   const title = challengeTitle(taskId, animal, part);
-  const characters = Array.from(translate(title)).length;
+  const twoLines = taskId === "meerkat-claws" && language === "ja";
+  const topLine = twoLines ? `${animal}の` : title;
+  const characters = Array.from(translate(topLine)).length;
   const widthInEm =
     language === "en" ? Math.max(1, characters * 0.62) : characters;
 
@@ -182,7 +184,8 @@ export function ChallengeIntro({
           />
         ) : (
           <strong style={titleSize}>
-            <Furi text={title} />
+            <Furi text={topLine} />
+            {twoLines && <><br /><Furi text={part} /></>}
           </strong>
         )}
         <CardLettering

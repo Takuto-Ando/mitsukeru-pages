@@ -390,7 +390,7 @@ for (const scenario of scenarios) {
       });
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(topsoil).toHaveCSS("opacity", "1");
-      await seek(1450);
+      await seek(2200);
       expect(
         await pose.evaluate((element) => getComputedStyle(element).transform),
       ).not.toEqual(olderPose);
@@ -401,7 +401,7 @@ for (const scenario of scenarios) {
       expect(digging.skew).toBeCloseTo(0, 4);
       expect(digging.cut.every((x) => x < 0)).toBe(true);
       await expect(emerging).toHaveCSS("opacity", "0");
-      await seek(2646);
+      await seek(4020);
       expect(await beakY()).toBeGreaterThan(raised + 20);
       expect((await bodyGeometry()).cut.every((x) => x < 0)).toBe(true);
       const groundBeyondBeak = await motion.evaluate((element) => {
@@ -416,13 +416,13 @@ for (const scenario of scenarios) {
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-deep-dig.png"),
       });
-      await seek(2790);
+      await seek(4240);
       await expect(topsoil).toHaveCSS("opacity", "0");
       await expect(emerging).toHaveCSS("opacity", "1");
       const emergence = await emerging.evaluate(
         (element) => getComputedStyle(element).transform,
       );
-      await seek(2890);
+      await seek(4380);
       expect(
         await emerging.evaluate(
           (element) => getComputedStyle(element).transform,
@@ -435,7 +435,7 @@ for (const scenario of scenarios) {
         return Math.hypot(transform.a, transform.b);
       });
       const emergedScale = await wormScale(emerging);
-      await seek(3250);
+      await seek(4930);
       await expect(emerging).toHaveCSS("opacity", "0");
       await expect(caught).toHaveCSS("opacity", "1");
       expect(await wormScale(caught)).toBeCloseTo(emergedScale, 4);
@@ -462,9 +462,9 @@ for (const scenario of scenarios) {
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath("ibis-worm-catch.png"),
       });
-      await seek(4280);
+      await seek(6520);
       expect(await wormScale(caught)).toBeCloseTo(emergedScale, 4);
-      await seek(4950);
+      await seek(7560);
       await expect(caught).toHaveCSS("opacity", "0");
     } else {
       const light = motion.locator(".guineafowl-dapple");

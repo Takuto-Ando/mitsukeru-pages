@@ -4,11 +4,13 @@ import type { Artwork } from "./artwork";
 import type { CelebrationKind } from "./celebrations";
 import type { SceneViewport } from "../drawing/viewport";
 import type { Scene } from "./scenes";
+import { savannaSketches } from "./savannaSketches";
+import { porcupineInkClip } from "./porcupineInk";
 
 export type PenColors = readonly [primary: string, secondary: string];
 
 export type AnimalResultMotion =
-  "hoof-run" | "flamingo-feed" | "guineafowl-hide" | "ibis-dig";
+  "hoof-run" | "flamingo-feed" | "guineafowl-hide" | "ibis-dig" | "savanna";
 
 type SketchPresentation = {
   viewport?: SceneViewport;
@@ -28,7 +30,7 @@ type SketchDesign = SketchPresentation & {
   geometry?: Partial<
     Pick<
       Scene,
-      "frameHeight" | "regions" | "maskHoles" | "answerAsset" | "answerPath"
+      "frameHeight" | "regions" | "maskHoles" | "answerAsset" | "answerPath" | "inkClip"
     >
   >;
 };
@@ -209,6 +211,42 @@ const designs: Record<string, SketchDesign> = {
   },
 };
 
+export const savannaSketchAssets = `${figmaSketchAssets}savanna/`;
+
+for (const [id, sketch] of Object.entries(savannaSketches)) {
+  const base = figmaPart(
+    sketch.asset,
+    `${sketch.animal}の${sketch.part}`,
+    sketch.prompt,
+    sketch.inkLayer,
+    "savanna",
+    sketch.region,
+  );
+  const asset = savannaSketchAssets + sketch.asset;
+  const drawing = asset + "-draw.svg";
+  const reference = asset + "-example.svg";
+  designs[id] = {
+    ...base,
+    hintArtwork: asset + "-guide.svg",
+    penWood: "#ffdab9",
+    penShadow: sketch.shadow,
+    artwork: {
+      ...base.artwork,
+      incomplete: drawing,
+      completedBase: drawing,
+      foreground: id === "meerkat" ? asset + "-foreground.svg" : undefined,
+      reference,
+      explanation: reference,
+      answer: reference,
+    },
+    geometry: {
+      ...base.geometry,
+      answerAsset: reference,
+      inkClip: id === "kyoto-h-cristata" ? porcupineInkClip : undefined,
+    },
+  };
+}
+
 const neutral: PenColors = ["#494144", "#8d7766"];
 const colors: Record<string, PenColors> = {
   giraffe: ["#6b5c7a", "#977baf"],
@@ -249,6 +287,8 @@ const draftColors = new Map(
 );
 
 export function penColorsFor(groupId: string, taskId?: string): PenColors {
+  const savanna = taskId && savannaSketches[taskId];
+  if (savanna) return savanna.pens;
   if (taskId && taskColors[taskId]) return taskColors[taskId];
   const draft = draftColors.get(groupId);
   return colors[groupId] ?? (draft ? [draft, neutral[0]] : neutral);

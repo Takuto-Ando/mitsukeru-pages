@@ -1,6 +1,5 @@
 import { applySketchDesign } from "./sketchPresentation";
-import { hasFeatureRule } from "../profileEvaluator";
-import { featureCues } from "./featureCues";
+import { featureCues, hasFeatureRule } from "./featureCues";
 import { materialTasks } from "./materialTasks";
 import { observationHints } from "./hints";
 import { fullBodyLayouts } from "./fullBodyLayouts";
@@ -9,6 +8,7 @@ import { groups } from "./groups";
 import { kyotoDraftTasks } from "./kyotoDrafts";
 import { scenes, type Scene } from "./scenes";
 import { profiles, type Profile } from "./profiles";
+import { savannaSketches } from "./savannaSketches";
 export type JudgingMethod =
   | "orientation"
   | "curvature"
@@ -343,6 +343,35 @@ for (const task of tasks) {
 }
 
 tasks.push(...kyotoDraftTasks);
+for (const [id, sketch] of Object.entries(savannaSketches)) {
+  const [form, ecology] = sketch.explanation;
+  const fields = {
+    part: sketch.part,
+    question: sketch.prompt,
+    hint: "もうすこし観察してみて！",
+    next: sketch.prompt,
+    automatic: false,
+    provisional: false,
+    allowAbsent: false,
+    comparisonNote: undefined,
+    explanation: { name: sketch.part, form, ecology },
+    sourceNote: "提供されたFigmaの観察課題。",
+  } satisfies Partial<ObservationTask>;
+  const existing = tasks.find((task) => task.id === id);
+  if (existing) {
+    Object.assign(existing, fields);
+    existing.scene.label = sketch.part;
+  } else {
+    tasks.push({
+      ...fields,
+      id,
+      groupId: sketch.group,
+      method: "selfCheck",
+      scene: { id, label: sketch.part, regions: [] },
+      source: groups.find((group) => group.id === sketch.group)?.source,
+    });
+  }
+}
 const authoredBirdTasks = {
   "kyoto-g-eremita": {
     part: "嘴",

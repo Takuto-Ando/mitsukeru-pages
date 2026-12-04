@@ -4,9 +4,9 @@ import { artwork } from "../../src/content/artwork";
 import { tasks } from "../../src/content/tasks";
 import { scenes } from "../../src/content/scenes";
 test("全課題の素材スロットがあり、未提供を完成扱いしない", () => {
-  expect(Object.keys(artwork)).toHaveLength(tasks.length);
+  expect(tasks.every((task) => task.scene.artworkOverride || artwork[task.id])).toBe(true);
   expect(Object.keys(scenes).every((id) => artwork[id])).toBe(true);
-  for (const a of Object.values(artwork)) {
+  for (const a of tasks.map((task) => task.scene.artworkOverride ?? artwork[task.id])) {
     expect(a.alt.length).toBeGreaterThan(0);
     if (a.status === "reviewed") {
       expect(
@@ -15,6 +15,7 @@ test("全課題の素材スロットがあり、未提供を完成扱いしな�
     }
     for (const path of [
       a.incomplete,
+      a.foreground,
       a.completedBase,
       a.answer,
       a.explanation,

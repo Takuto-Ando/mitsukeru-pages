@@ -44,6 +44,7 @@ import {
   type PhotoSource,
 } from "../recognition/speciesViews";
 import { CameraModelDownload } from "./TutorialModelDownload";
+import { inSavanna, useSavannaStudy } from "./savannaStudy";
 import "./camera-tracking.css";
 
 export const samplePhoto = () =>
@@ -160,13 +161,21 @@ export function ReplicaCamera({
     !liveDownloading &&
     !photoModelDownloading &&
     (liveDownloadFailed || speciesNeedsRetry);
-  const animal = species.animal;
-  const candidate = animal
+  const study = useSavannaStudy(!legacy);
+  const liveCandidate = species.animal
     ? undefined
     : (species.candidate ??
       (species.modelStatus === "ready" && (bestMatch?.score ?? 0) < 0.8
         ? undefined
         : liveDetectorHint(bestMatch)));
+  const animal =
+    !study || inSavanna(species.animal?.groupId) ? species.animal : undefined;
+  const candidate =
+    !study || inSavanna(liveCandidate?.groupId) ? liveCandidate : undefined;
+  const identified = species.animal ?? liveCandidate;
+  const visibleMatch = study && identified && !inSavanna(identified.groupId)
+    ? undefined
+    : bestMatch;
   const recognized = sample
     ? sampleVisible
     : legacy
@@ -577,7 +586,7 @@ export function ReplicaCamera({
               text={`${candidate.name}かも！`}
               highlights={[candidate.name]}
             />
-          ) : bestMatch && species.modelStatus === "ready" ? (
+          ) : visibleMatch && species.modelStatus === "ready" ? (
             <BubbleLine
               text={
                 species.checked
@@ -658,17 +667,17 @@ export function ReplicaCamera({
             src={assetPath("figma/entry/camera-guides.svg")}
           />
         )}
-        {bestMatch && (
+        {visibleMatch && (
           <div
-            key={bestMatch.id}
+            key={visibleMatch.id}
             className="replica-camera-tracking"
             aria-hidden="true"
             style={
               {
-                "--tracking-left": `${bestMatch.left * 100}%`,
-                "--tracking-top": `${bestMatch.top * 100}%`,
-                "--tracking-width": `${(bestMatch.right - bestMatch.left) * 100}%`,
-                "--tracking-height": `${(bestMatch.bottom - bestMatch.top) * 100}%`,
+                "--tracking-left": `${visibleMatch.left * 100}%`,
+                "--tracking-top": `${visibleMatch.top * 100}%`,
+                "--tracking-width": `${(visibleMatch.right - visibleMatch.left) * 100}%`,
+                "--tracking-height": `${(visibleMatch.bottom - visibleMatch.top) * 100}%`,
               } as CSSProperties
             }
           >

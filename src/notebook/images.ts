@@ -7,6 +7,7 @@ import { getStrokeStyle } from "../drawing/styles";
 import { drawStamp } from "../drawing/stamps";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import type { SceneViewport } from "../drawing/viewport";
+import { drawingInkClip } from "../drawing/inkClip";
 
 function ownArtwork(scene: Scene, unrestrictedDrawing: boolean) {
   const art = scene.artworkOverride || artwork[scene.id];
@@ -79,7 +80,9 @@ async function drawOwnCanvas(
     }
   }
   ownCtx.save();
-  if (!unrestrictedDrawing) {
+  const clip = drawingInkClip(scene);
+  if (clip) ownCtx.clip(clip);
+  else if (!unrestrictedDrawing) {
     ownCtx.beginPath();
     for (const r of regions) {
       ownCtx.rect(r.x * 600, r.y * height, r.width * 600, r.height * height);
@@ -117,6 +120,10 @@ async function drawOwnCanvas(
   }
   ownCtx.restore();
   if (artworkInFront) ownCtx.drawImage(baseImage, 0, 0, 600, height);
+  if (art.foreground) {
+    const foreground = await loadImage(await embedded(art.foreground, height));
+    ownCtx.drawImage(foreground, 0, 0, 600, height);
+  }
   ownCtx.restore();
   return ownCanvas;
 }

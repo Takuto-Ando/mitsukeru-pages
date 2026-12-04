@@ -20,6 +20,7 @@ import { HighlightedFuri } from "../furigana/Furigana";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import { usePhotoIdentification } from "../recognition/usePhotoIdentification";
 import { matchPhotoCandidates } from "./photoReviewCandidates";
+import { inSavanna, useSavannaStudy } from "./savannaStudy";
 import type { CameraCapture } from "./ReplicaCamera";
 import "../components/photo-review-shared.css";
 import "./photo-review.css";
@@ -66,6 +67,7 @@ export function ReplicaPhotoReview({
   const [query, setQuery] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [progressRevision, refreshProgress] = useState(0);
+  const study = useSavannaStudy(!!figmaFlow);
   const { candidates, message } = usePhotoIdentification(
     figmaFlow && !sample && !confirmed
       ? (recognitionInput?.full ?? photo)
@@ -85,7 +87,7 @@ export function ReplicaPhotoReview({
   const selectionPrompt = figmaFlow && photo && !group;
   const search = normalizeAnimalSearch(query);
   const matchingCandidates = matchPhotoCandidates(
-    candidates,
+    study ? candidates?.filter(({ groupId }) => inSavanna(groupId)) : candidates,
     choices,
     !!figmaFlow,
     search,

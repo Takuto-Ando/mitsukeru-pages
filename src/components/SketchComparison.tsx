@@ -15,7 +15,7 @@ import type { SceneViewport } from "../drawing/viewport";
 import { motion, useReducedMotion } from "motion/react";
 import { artwork, assetPath } from "../content/artwork";
 import { scenes, clipStrokes, type Scene } from "../content/scenes";
-import { SceneBase, SceneRegions } from "./ObservationScene";
+import { SceneBase, SceneForeground, SceneInkClip } from "./ObservationScene";
 import { SketchLines } from "../Illustrations";
 import type { ObservationGroup } from "../content/groups";
 import type { Stroke } from "../types";
@@ -147,7 +147,7 @@ export function SketchComparison({
       replayKey={compactCard || replayOnStage ? 0 : replayKey}
     />
   );
-  const userClip = unrestrictedDrawing ? undefined : `url(#${clip})`;
+  const userClip = unrestrictedDrawing && !scene.inkClip ? undefined : `url(#${clip})`;
   const authoredMotion = presentation?.motion;
   const drawingMotion = animateDrawingFor
     ? (authoredMotion?.kind ??
@@ -192,7 +192,13 @@ export function SketchComparison({
         data-figma-card={cardDesign?.asset}
         style={figmaSketchCardStyle(cardDesign)}
       >
-        <div className="comparison-stage" key={replayOnStage ? replayKey : 0}>
+        <div
+          className="comparison-stage"
+          key={replayOnStage ? replayKey : 0}
+          style={completed && animateDrawingFor && !images
+            ? { background: cardDesign?.background }
+            : undefined}
+        >
           <motion.svg
             className="comparison-overlay"
             data-wait-for-art={waitingForArt || undefined}
@@ -218,7 +224,7 @@ export function SketchComparison({
           >
             <defs>
               <clipPath id={clip}>
-                <SceneRegions scene={scene} />
+                <SceneInkClip scene={scene} />
               </clipPath>
               <clipPath id={left}>
                 <rect
@@ -297,6 +303,7 @@ export function SketchComparison({
               </motion.g>
               {animalMotion ? (
                 <AnimalSketchMotion
+                  taskId={scene.id}
                   kind={animalMotion}
                   strokes={visible}
                   drawingHeight={height}
@@ -345,6 +352,9 @@ export function SketchComparison({
               )}
               {artworkInFront && !giraffeBite && !animalMotion && (
                 <SceneBase scene={scene} completed foreground />
+              )}
+              {!images && !animalMotion && mode !== "answer" && (
+                <SceneForeground scene={scene} />
               )}
             </g>
           </motion.svg>

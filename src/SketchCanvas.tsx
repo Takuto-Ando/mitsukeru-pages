@@ -1,6 +1,6 @@
 import { BubbleLine } from "./components/BubbleLine";
 import { CardLettering } from "./components/CardLettering";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import "./styles/design3-drawing.css";
 import {
@@ -21,7 +21,8 @@ import {
 import { createPortal } from "react-dom";
 import { sketchPresentationFor, type PenColors } from "./content/sketchPresentation";
 import { prepareFigmaSketchCard } from "./content/figmaSketchCards";
-import { SceneBase, SceneRegions } from "./components/ObservationScene";
+import { SceneBase, SceneForeground, SceneRegions } from "./components/ObservationScene";
+import { drawingInkClip } from "./drawing/inkClip";
 import { TargetRegions } from "./components/TargetRegions";
 import type { DrawingAction } from "./drawing/history";
 import { eraseStrokes } from "./drawing/erase";
@@ -135,6 +136,7 @@ export function SketchCanvas({
     inkLayer === "behind" ||
     (!inkLayer && scene.id === "giraffe" && !unrestrictedDrawing);
   const drawForeground =
+    !!scene.artworkOverride?.foreground ||
     useFullForeground ||
     (!inkLayer && inkBehindArtwork && !unrestrictedDrawing);
   const foregroundMask = useId();
@@ -146,6 +148,20 @@ export function SketchCanvas({
   const fillImages = useRef(new Map<string, HTMLImageElement>());
   const ownCanvas = useRef<HTMLCanvasElement>(null);
   const ref = canvasRef ?? ownCanvas;
+  const inkClip = useMemo(() => drawingInkClip(scene), [scene]);
+
+  function insideInkClip(position: Point) {
+    if (!inkClip) return true;
+    const context = ref.current?.getContext("2d");
+    if (!context) return false;
+    // Pointer positions are in logical scene units, whereas the canvas
+    // also applies a device-pixel transform when painting.
+    context.save();
+    context.resetTransform();
+    const inside = context.isPointInPath(inkClip, position.x, position.y);
+    context.restore();
+    return inside;
+  }
   const active = useRef<number | null>(null),
     current = useRef<Stroke>([]);
   const [drawing, setDrawing] = useState(false),
@@ -313,7 +329,8 @@ export function SketchCanvas({
       context.setTransform(width / 600, 0, 0, height / frameHeight, 0, 0);
       context.clearRect(0, 0, 600, frameHeight);
       context.save();
-      if (!unrestrictedDrawing) {
+      if (inkClip) context.clip(inkClip);
+      else if (!unrestrictedDrawing) {
         context.beginPath();
         for (const r of drawingRegions(scene))
           context.rect(
@@ -911,6 +928,8 @@ export function SketchCanvas({
                     event.button !== 0
                   )
                     return;
+                  const position = point(event);
+                  if (!erase && !insideInkClip(position)) return;
                   event.preventDefault();
                   active.current = event.pointerId;
                   activeTool.current = erase ? "eraser" : "pen";
@@ -920,7 +939,6 @@ export function SketchCanvas({
                   } catch {
                     /* The pointer may already have ended. */
                   }
-                  const position = point(event);
                   if (stampMode) {
                     active.current = null;
                     const anchor: Stroke = [
@@ -980,6 +998,10 @@ export function SketchCanvas({
                       return;
                     }
                     const position = point(sample, rect);
+                    if (activeTool.current === "pen" && !insideInkClip(position)) {
+                      finish();
+                      return;
+                    }
                     if (activeTool.current === "eraser") eraseAt(position);
                     else append(position);
                   }
@@ -990,8 +1012,10 @@ export function SketchCanvas({
                   const paper = event.currentTarget
                     .closest(".drawing-paper")!
                     .getBoundingClientRect();
-                  if (activeTool.current === "pen" && insidePaper(event, paper))
-                    append(point(event));
+                  if (activeTool.current === "pen" && insidePaper(event, paper)) {
+                    const position = point(event);
+                    if (insideInkClip(position)) append(position);
+                  }
                   finish();
                 }}
                 onPointerCancel={(event) => {
@@ -1013,7 +1037,9 @@ export function SketchCanvas({
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
-                  {useFullForeground ? (
+                  {scene.artworkOverride?.foreground ? (
+                    <SceneForeground scene={scene} />
+                  ) : useFullForeground ? (
                     <SceneBase scene={scene} foreground />
                   ) : (
                     <>

@@ -14,7 +14,8 @@ declare global {
 
 test.skip(process.env.VITE_LEGACY_EDITIONS === "1", "Figma v2の本体専用");
 test.use({ serviceWorkers: "block" });
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-06T12:00:00+09:00"));
   await context.addInitScript(() => {
     // Dispatch fake replies to both temporary listeners and onmessage.
     window.mockWorkerWithEvents = (worker) => {
@@ -264,9 +265,14 @@ test("ライブ認識を再試行し、白い枠だけの候補は撮影後の�
   expect(photoModelRequests).toBeGreaterThan(0);
 });
 
-test("クマの白枠を維持しながら、種識別の準備後にレッサーパンダと表示する", async ({
+for (const studyWindow of [false, true]) {
+test(studyWindow
+  ? "草原の検証中は撮影前も候補にもレッサーパンダを表示しない"
+  : "クマの白枠を維持しながら、種識別の準備後にレッサーパンダと表示する", async ({
   page,
 }) => {
+  if (studyWindow)
+    await page.clock.setFixedTime(new Date("2026-12-04T12:00:00+09:00"));
   await useMockCamera(page);
   await page.route("**/models/yolox*.onnx", (route) =>
     route.fulfill({ body: Buffer.alloc(3_659_407) }),
@@ -429,6 +435,22 @@ test("クマの白枠を維持しながら、種識別の準備後にレッサ�
   } finally {
     releaseDownload();
   }
+  if (studyWindow) {
+    await expect.poll(() => page.locator("html").evaluate((root) =>
+      Number((root as HTMLElement).dataset.testLiveImages),
+    )).toBeGreaterThanOrEqual(6);
+    await expect(page.locator(".pitsune-bubble")).not.toContainText("レッサーパンダ");
+    await expect(page.locator(".replica-camera-tracking")).toHaveCount(0);
+    await button(page, "シャッター").click();
+    await expect(page.locator("html")).toHaveAttribute("data-test-review-images", "3");
+    await button(page, "修正").click();
+    const candidates = page.getByRole("list", { name: "写真から見つけた候補" });
+    await expect(candidates).toHaveCount(0);
+    await page.clock.setFixedTime(new Date("2026-12-06T00:00:00+09:00"));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await expect(candidates).toContainText("レッサーパンダ");
+    return;
+  }
   await expect(page.locator(".pitsune-bubble")).toHaveText(
     "レッサーパンダがいるよ！",
   );
@@ -450,6 +472,7 @@ test("クマの白枠を維持しながら、種識別の準備後にレッサ�
     page.getByRole("heading", { name: "レッサーパンダ" }),
   ).toBeVisible();
 });
+}
 
 test("白枠がなくても撮影中の有力候補を見せ、撮影時は名前を確定しない", async ({
   page,
@@ -1187,7 +1210,7 @@ test("低負荷端末では検出間隔を広げ、ズームでWorkerを作り�
     .toBeGreaterThan(framesWhenHidden);
   // A short background interval reuses the warmed session. Longer inactivity releases it.
   expect((await report()).starts).toBe(1);
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-12-06T12:00:00+09:00") });
   await emit("test:hidden");
   await page.clock.fastForward(31_000);
   await expect.poll(async () => (await report()).stops).toBe(1);
@@ -1431,7 +1454,7 @@ test("白枠があって候補が割れたときは、判定中と撮影で確�
 test("種識別の応答が途切れたら、白枠とシャッターを使ったまま推論をやり直す", async ({
   page,
 }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-12-06T12:00:00+09:00") });
   const { root, bubble, guide, settleReading } =
     await startControlledRecognition(page);
   await expect(root).toHaveAttribute("data-test-jitter-readings", "1");

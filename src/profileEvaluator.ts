@@ -1,39 +1,7 @@
 import type { Stroke, Point, Evaluation } from "./types";
 import type { Scene } from "./content/scenes";
-import { featureCues } from "./content/featureCues";
-export interface FeatureRule {
-  kind:
-    | "paired-bands"
-    | "paired-reach"
-    | "paired-patches"
-    | "trunk"
-    | "curl"
-    | "hoof"
-    | "tongue"
-    | "nostrils"
-    | "paw"
-    | "crest"
-    | "cross";
-  minWidth: number;
-  minHeight: number;
-  minTurn?: number;
-}
-export const featureRules: Record<string, FeatureRule> = {
-  mandrill: { kind: "paired-bands", minWidth: 0, minHeight: 45 },
-  gibbon: { kind: "paired-reach", minWidth: 12, minHeight: 55 },
-  lemur: { kind: "paired-patches", minWidth: 22, minHeight: 20 },
-  elephant: { kind: "trunk", minWidth: 10, minHeight: 75 },
-  capuchin: { kind: "curl", minWidth: 45, minHeight: 45, minTurn: 1.4 },
-  macaque: { kind: "paired-patches", minWidth: 30, minHeight: 35 },
-  badger: { kind: "paired-bands", minWidth: 0, minHeight: 65 },
-  zebra: { kind: "hoof", minTurn: 0.6, minWidth: 65, minHeight: 40 },
-  giraffe: { kind: "tongue", minWidth: 28, minHeight: 35, minTurn: 0.8 },
-  hippo: { kind: "nostrils", minWidth: 12, minHeight: 8 },
-  fennec: { kind: "paw", minTurn: 0.6, minWidth: 65, minHeight: 45 },
-  gorilla: { kind: "crest", minTurn: 0.5, minWidth: 100, minHeight: 35 },
-  donkey: { kind: "cross", minWidth: 110, minHeight: 65 },
-  meerkat: { kind: "paired-patches", minWidth: 25, minHeight: 12 },
-};
+import { featureCues, featureRules } from "./content/featureCues";
+export { featureRules, hasFeatureRule, type FeatureRule } from "./content/featureCues";
 function samples(strokes: Stroke[]) {
   const map = new Map<string, Point>();
   for (const s of strokes)
@@ -62,9 +30,7 @@ function spans(points: Point[]) {
   };
   return { width: extent("x"), height: extent("y") };
 }
-export function hasFeatureRule(id: string): boolean {
-  return Object.hasOwn(featureCues, id) || Object.hasOwn(featureRules, id);
-}
+
 
 function directions(strokes: Stroke[]) {
   let turn = 0,

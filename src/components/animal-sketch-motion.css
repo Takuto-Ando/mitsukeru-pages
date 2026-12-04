@@ -46,16 +46,16 @@
     animation: guineafowl-breath 1.45s ease-in-out 3;
   }
   .ibis-dig-pose {
-    animation: ibis-dig-pose 5.4s ease-in-out both;
+    animation: ibis-dig-pose 8.2s ease-in-out both;
   }
   .ibis-closed-soil {
-    animation: ibis-open-soil 5.4s ease-in-out both;
+    animation: ibis-open-soil 8.2s ease-in-out both;
   }
   .ibis-worm-emerging {
-    animation: ibis-worm-emerging 5.4s ease-in-out both;
+    animation: ibis-worm-emerging 8.2s ease-in-out both;
   }
   .ibis-worm-caught {
-    animation: ibis-worm-caught 5.4s linear both;
+    animation: ibis-worm-caught 8.2s linear both;
   }
 
   @keyframes hoof-stride {
@@ -202,25 +202,23 @@
       transform: translateY(-31px) rotate(9deg);
     }
     18% {
-      transform: translateY(-13px) rotate(2deg);
+      transform: translateY(calc(var(--ibis-dig-y) * .35 - 13px)) rotate(2deg);
     }
     25% {
       transform: translateY(-22px) rotate(6deg);
     }
     35% {
-      transform: translateY(3px) rotate(0deg);
+      transform: translateY(calc(var(--ibis-dig-y) * .66)) rotate(var(--ibis-dig-angle));
     }
     41% {
-      transform: translateY(-13px) rotate(3deg);
+      transform: translateY(calc(var(--ibis-dig-y) * .4 - 9px)) rotate(3deg);
     }
-    49% {
-      transform: translateY(11px) rotate(-2deg);
-    }
+    46%,
     57% {
-      transform: none;
+      transform: translateY(var(--ibis-dig-y)) rotate(var(--ibis-dig-angle));
     }
     73% {
-      transform: translateY(16px) rotate(-5deg);
+      transform: translateY(-8px) rotate(-5deg);
     }
     82% {
       transform: translateY(5px) rotate(-2deg);
@@ -290,15 +288,23 @@
       transform: none;
     }
     57.01%,
-    73% {
+    67% {
       opacity: 1;
       transform: none;
     }
-    79% {
+    73% {
       opacity: 1;
+      transform: translate(var(--ibis-swallow-one-x), var(--ibis-swallow-one-y));
+    }
+    80% {
+      opacity: 1;
+      transform: translate(var(--ibis-swallow-two-x), var(--ibis-swallow-two-y));
+    }
+    87% {
+      opacity: .84;
       transform: translate(var(--ibis-swallow-x), var(--ibis-swallow-y));
     }
-    84%,
+    91%,
     100% {
       opacity: 0;
       transform: translate(var(--ibis-swallow-x), var(--ibis-swallow-y));

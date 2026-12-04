@@ -35,7 +35,6 @@ import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { drawingHistory, emptyDrawing } from "../drawing/history";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { stylesFor } from "../drawing/styles";
-import { drawingEvaluator } from "../domain";
 import { tutorialSurveyUrl } from "../research/tutorialSurvey";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
@@ -1231,12 +1230,8 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       }}
                       showHint={showHint}
                       onHint={() => setShowHint(true)}
-                      onDone={(drawingMs) => {
+                      onDone={(drawingMs, evaluation) => {
                         if (!canFinishDrawing) return;
-                        const evaluation = drawingEvaluator.evaluate(
-                          task,
-                          drawing.present,
-                        );
                         if (!legacy && task.automatic && !evaluation.passed) {
                           setShowHint(true);
                           return;

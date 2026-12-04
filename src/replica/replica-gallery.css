@@ -481,6 +481,22 @@
   color: #86a843;
 }
 
+.replica-gallery [data-study-locked="true"] {
+  position: relative;
+  opacity: 0.5;
+  cursor: default;
+}
+
+.replica-gallery [data-study-locked="true"] > .album-study-lock {
+  position: absolute;
+  z-index: 2;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  color: #835c3b;
+  filter: drop-shadow(0 1px 2px #fffaf0);
+  pointer-events: none;
+}
+
 .album-overview-meter {
   display: block;
   width: min(100%, 239px);

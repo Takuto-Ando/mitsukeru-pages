@@ -9,6 +9,7 @@ export interface Scene {
   label: string;
   regions: Region[];
   maskHoles?: Region[];
+  inkClip?: readonly { path: string; transform: readonly [number, number, number, number, number, number] }[];
   background?: string;
   photo?: string;
   answerPath?: string;

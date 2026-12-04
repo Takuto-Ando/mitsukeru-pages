@@ -20,7 +20,8 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { ChevronLeft, ChevronRight, Settings, Share } from "lucide-react";
+import { ChevronLeft, ChevronRight, LockKeyhole, Settings, Share } from "lucide-react";
+import { inSavanna, useSavannaStudy } from "./savannaStudy";
 import { assetPath } from "../content/artwork";
 import { adoptedAnimalById } from "../content/adoptedAnimals";
 import { taskById } from "../content/tasks";
@@ -124,11 +125,13 @@ function loadSeenAlbumCards(): Set<string> {
 function AlbumOverview({
   observed,
   recordsLoading,
+  study,
   openArea,
   listRef,
 }: {
   observed: ReadonlySet<string>;
   recordsLoading: boolean;
+  study: boolean;
   openArea: (id: string) => void;
   listRef: Ref<HTMLUListElement>;
 }) {
@@ -144,6 +147,7 @@ function AlbumOverview({
           observed.has(animalId),
         ).length;
         const remaining = animalIds.length - count;
+        const locked = study && id !== "all" && id !== "savanna";
         return (
           <li
             key={id}
@@ -153,6 +157,8 @@ function AlbumOverview({
               type="button"
               className="album-area-button"
               data-album-area={id}
+              data-study-locked={locked || undefined}
+              disabled={locked}
               aria-label={name}
               aria-describedby={recordsLoading ? undefined : `${descriptionId}-${id}`}
               onClick={() => openArea(id)}
@@ -189,6 +195,7 @@ function AlbumOverview({
                 </span>
               )}
               <ChevronRight aria-hidden="true" size={26} strokeWidth={2.8} />
+              {locked && <AlbumLock />}
             </button>
           </li>
         );
@@ -197,22 +204,29 @@ function AlbumOverview({
   );
 }
 
+function AlbumLock() {
+  return <LockKeyhole className="album-study-lock" aria-label="ロック中" size={36} strokeWidth={2.4} />;
+}
+
 function AlbumSilhouette({
   animalId,
   recordsLoading,
+  locked,
 }: {
   animalId: string;
   recordsLoading: boolean;
+  locked: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const name = adoptedAnimalById.get(animalId)?.name;
   const silhouette = albumSilhouetteForAnimal(animalId);
-  if (!silhouette || (failed && !recordsLoading)) return null;
+  if (!silhouette || (failed && !recordsLoading && !locked)) return null;
   return (
     <div
       className="gallery-slot album-silhouette"
       data-animal-id={animalId}
+      data-study-locked={locked || undefined}
       data-thumbnail-loading={(recordsLoading || !loaded) || undefined}
     >
       <span className="sr-only">
@@ -226,6 +240,7 @@ function AlbumSilhouette({
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
       />
+      {locked && <AlbumLock />}
     </div>
   );
 }
@@ -727,6 +742,7 @@ export function ReplicaGallery({
   onSettings?: (trigger: HTMLButtonElement) => void;
 }) {
   const id = useId();
+  const study = useSavannaStudy(!legacy);
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const sketchTab = useRef<HTMLButtonElement>(null);
@@ -826,13 +842,13 @@ export function ReplicaGallery({
       },
       { root: list, threshold: 0.2 },
     );
-    list.querySelectorAll(".collection-card").forEach((card) => {
+    list.querySelectorAll(".collection-card:not([data-study-locked])").forEach((card) => {
       const recordId = (card as HTMLElement).dataset.recordId;
       if (recordId && !seenCards.has(`${tab}:${recordId}`))
         observer.observe(card);
     });
     return () => observer.disconnect();
-  }, [areaId, legacy, records, seenCards, tab]);
+  }, [areaId, legacy, records, seenCards, study, tab]);
 
   useLayoutEffect(() => {
     if (!changingArea.current) return;
@@ -1025,6 +1041,7 @@ export function ReplicaGallery({
   }
 
   function recordTile(entry: ReplicaRecord, animalId?: string) {
+    const locked = study && areaId === "all" && !inSavanna(animalId ?? albumAnimalId(entry));
     return (
       <article
         className="collection-card"
@@ -1036,10 +1053,12 @@ export function ReplicaGallery({
         key={entry.id}
         data-record-id={entry.id}
         data-animal-id={animalId}
+        data-study-locked={locked || undefined}
       >
         <button
           className="collection-open"
           type="button"
+          disabled={locked}
           onClick={(event) => {
             selectedButton.current = event.currentTarget;
             openingBounds.current = event.currentTarget.getBoundingClientRect();
@@ -1064,6 +1083,7 @@ export function ReplicaGallery({
             />
           )}
         </button>
+        {locked && <AlbumLock />}
       </article>
     );
   }
@@ -1161,6 +1181,7 @@ export function ReplicaGallery({
         <AlbumOverview
           observed={observed}
           recordsLoading={recordsLoading}
+          study={study}
           openArea={openArea}
           listRef={overviewList}
         />
@@ -1250,6 +1271,7 @@ export function ReplicaGallery({
                             key={animalId}
                             animalId={animalId}
                             recordsLoading={recordsLoading}
+                            locked={study && areaId === "all" && !inSavanna(animalId)}
                           />
                         ),
                   )}
