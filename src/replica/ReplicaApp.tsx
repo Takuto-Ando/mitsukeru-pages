@@ -23,11 +23,6 @@ import {
 } from "react";
 import { HomeScreen } from "../components/HomeScreen";
 import { sceneExitMs } from "../components/useExitMotion";
-import {
-  IntroLoadingScreen,
-  SplashScreen,
-  TutorialEndScreen,
-} from "../components/IntroFlow";
 import { adoptedGroups, groups } from "../content/groups";
 import { kyotoSpeciesById } from "../content/kyotoCatalog";
 import { taskById } from "../content/tasks";
@@ -77,11 +72,21 @@ const loadReplicaIntro = () => import("./ReplicaScreens");
 const ReplicaIntro = lazy(() =>
   loadReplicaIntro().then(({ ReplicaIntro }) => ({ default: ReplicaIntro })),
 );
+const loadIntroFlow = () => import("../components/IntroFlow");
+const IntroLoadingScreen = lazy(() =>
+  loadIntroFlow().then(({ IntroLoadingScreen }) => ({ default: IntroLoadingScreen })),
+);
+const SplashScreen = lazy(() =>
+  loadIntroFlow().then(({ SplashScreen }) => ({ default: SplashScreen })),
+);
+const TutorialEndScreen = lazy(() =>
+  loadIntroFlow().then(({ TutorialEndScreen }) => ({ default: TutorialEndScreen })),
+);
 const SurveyRequestDialog = lazy(() => import("./SurveyRequestDialog"));
 const ReplicaCamera = lazy(() =>
-  import("./ReplicaCamera").then(({ ReplicaCamera }) => ({
-    default: ReplicaCamera,
-  })),
+  Promise.all([import("./ReplicaCamera"), loadIntroFlow()]).then(
+    ([{ ReplicaCamera }]) => ({ default: ReplicaCamera }),
+  ),
 );
 const ReplicaPhotoReview = lazy(() =>
   import("./ReplicaCamera").then(({ ReplicaPhotoReview }) => ({
@@ -418,6 +423,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     const warm = () => {
       if (disposed || document.hidden) return;
       void import("./ReplicaCamera").catch(() => {});
+      void loadIntroFlow().catch(() => {});
       void import("../components/ObservationPreferences").catch(() => {});
     };
     const cancelWarmup = afterUiFontReady(() => {
