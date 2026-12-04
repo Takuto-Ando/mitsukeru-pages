@@ -10,7 +10,7 @@ const palette = [
   ["#aa96ca", "#846fb6"],
 ] as const;
 
-function makeParticles() {
+function makeParticles(pieceScale: number) {
   let seed = 0x12a4f87d;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -26,8 +26,8 @@ function makeParticles() {
     gravity: range(0.8, 1.23),
     delay: index < 124 ? range(0, 0.17) : range(0.22, 0.46),
     lifetime: range(1.45, 2.1),
-    width: range(2.2, 5.5),
-    length: range(3, 8),
+    width: range(2.2, 5.5) * pieceScale,
+    length: range(3, 8) * pieceScale,
     angle: range(0, Math.PI * 2),
     spin: range(-8, 8),
     flip: range(5, 14),
@@ -36,7 +36,7 @@ function makeParticles() {
   }));
 }
 
-export function AlbumConfetti() {
+export function AlbumConfetti({ pieceScale = 1 }: { pieceScale?: number }) {
   const layer = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function AlbumConfetti() {
     canvas.height = Math.ceil(height * ratio);
     context.scale(ratio, ratio);
 
-    const particles = makeParticles();
+    const particles = makeParticles(pieceScale);
     const startedAt = performance.now();
     let frame: number;
 
@@ -117,7 +117,7 @@ export function AlbumConfetti() {
       stop();
       reducedMotion.removeEventListener("change", onMotionChange);
     };
-  }, []);
+  }, [pieceScale]);
 
   return <canvas className="album-confetti" ref={layer} aria-hidden="true" />;
 }

@@ -105,7 +105,7 @@
 }
 
 .replica-app[data-variant="product"]
-  :is(.design3-challenge, .design3-photo-celebration[data-purpose="sketch"])[data-leaving] {
+  :is(.design3-challenge, .design3-photo-celebration[data-purpose])[data-leaving] {
   opacity: 0;
   pointer-events: none;
 }
@@ -156,14 +156,14 @@
 }
 
 .replica-app[data-variant="product"]
-  :not([data-leaving]).design3-photo-celebration[data-purpose="sketch"] {
+  .design3-photo-celebration[data-purpose]:not([data-leaving]) {
   --scene-enter: var(--praise-fade-in);
 }
 
 .replica-app[data-variant="product"]:has(
     [data-sketch-stage="observation"] > .design3-challenge,
     [data-sketch-stage="tutorial"] .design3-challenge[data-leaving],
-    .design3-photo-celebration[data-purpose="sketch"]
+    .design3-photo-celebration[data-purpose]
   )
   > .replica-viewport-edge {
   visibility: hidden;
@@ -197,12 +197,13 @@
     animation: none;
   }
 
-  .replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot {
+  .replica-app[data-variant="product"]
+    .design3-photo-celebration[data-purpose] .design3-celebration-mascot {
     animation: none;
   }
 
   .replica-app[data-variant="product"]
-    :is(.design3-challenge, .design3-photo-celebration[data-purpose="sketch"]) {
+    :is(.design3-challenge, .design3-photo-celebration[data-purpose]) {
     transition: opacity var(--scene-enter, var(--scene-exit)) ease-out;
   }
 
@@ -213,7 +214,7 @@
 
   @starting-style {
     .replica-app[data-variant="product"]
-      :is(.design3-challenge, .design3-photo-celebration[data-purpose="sketch"]):not([data-leaving]) {
+      :is(.design3-challenge, .design3-photo-celebration[data-purpose]):not([data-leaving]) {
       opacity: 0;
     }
 

@@ -44,6 +44,7 @@ import {
 import type { Difficulty } from "../content/taskDifficulty";
 import { DifficultyPill } from "../components/DifficultyPill";
 import { SketchComparison } from "../components/SketchComparison";
+import { PitsunePraise } from "../components/ChallengeIntro";
 import { SketchLines } from "../Illustrations";
 import {
   ObservationCardTitle,
@@ -755,6 +756,9 @@ export function ReplicaGallery({
   const [seenCards] = useState(loadSeenAlbumCards);
   const [detailTab, setDetailTab] = useState<GalleryTab>("sketch");
   const [areaId, setAreaId] = useState<string>();
+  const [completionPhase, setCompletionPhase] = useState<
+    "ready" | "leaving" | "dismissed"
+  >("ready");
   const [turn, setTurn] = useState<"grid" | "detail">();
   const [selected, setSelected] = useState<string>();
   const [sharing, setSharing] = useState(false);
@@ -786,7 +790,12 @@ export function ReplicaGallery({
   const areaCount = area
     ? animalIds.filter((animalId) => observed.has(animalId)).length
     : observed.size;
-  const areaComplete = !legacy && areaId !== undefined && areaCount === animalIds.length;
+  const showCompletion =
+    !legacy &&
+    !recordsLoading &&
+    areaId !== undefined &&
+    areaCount === animalIds.length &&
+    completionPhase !== "dismissed";
   const tiles = useMemo(
     () =>
       areaId === undefined
@@ -865,6 +874,11 @@ export function ReplicaGallery({
         ?.focus({ preventScroll: true });
     } else albumHeader.current?.focus({ preventScroll: true });
   }, [areaId]);
+
+  useLayoutEffect(() => {
+    if (completionPhase === "dismissed")
+      albumHeader.current?.focus({ preventScroll: true });
+  }, [completionPhase]);
 
   useLayoutEffect(() => {
     const modal = dialog.current;
@@ -987,6 +1001,7 @@ export function ReplicaGallery({
     changingArea.current = true;
     setTab("sketch");
     setTurn(undefined);
+    setCompletionPhase("ready");
     setAreaId(next);
   }
 
@@ -1134,11 +1149,8 @@ export function ReplicaGallery({
       }
       aria-labelledby={id}
     >
-      {areaComplete && (
-        <AlbumConfetti key={`confetti-${areaId}`} />
-      )}
       {paperFilterId && <SketchPaperFilter id={paperFilterId} />}
-      <header className="gallery-header">
+      <header className="gallery-header" inert={showCompletion}>
         <button
           className="replica-gallery-back"
           type="button"
@@ -1188,12 +1200,7 @@ export function ReplicaGallery({
           listRef={overviewList}
         />
       ) : (
-        <div className="gallery-sheet" key={areaId}>
-          {areaComplete && (
-            <p className="album-completion-message" role="status">
-              <Furi text="コンプリートおめでとう！" />
-            </p>
-          )}
+        <div className="gallery-sheet" key={areaId} inert={showCompletion}>
           <div
             className="gallery-tabs"
             role="tablist"
@@ -1299,6 +1306,7 @@ export function ReplicaGallery({
       <button
         type="button"
         className="gallery-camera"
+        inert={showCompletion}
         onClick={(event) => {
           if (legacy) onCamera();
           else void openCameraFromAlbum(event.currentTarget);
@@ -1308,6 +1316,18 @@ export function ReplicaGallery({
         <Mark name="camera" />
         <span className="replica-gallery-camera-label">写真を撮る</span>
       </button>
+      {showCompletion && (
+        <PitsunePraise
+          key={areaId}
+          albumName={area?.name ?? allLabel}
+          message="コンプリートおめでとう！"
+          leaving={completionPhase === "leaving"}
+          onContinue={() => setCompletionPhase("leaving")}
+          onExit={() => setCompletionPhase("dismissed")}
+        >
+          <AlbumConfetti pieceScale={1.5} />
+        </PitsunePraise>
+      )}
       {activeEntry && (
         <dialog
           ref={dialog}

@@ -169,12 +169,16 @@ async function savedGallery(page: Page, oldPaper = false, completed = false) {
   ).toBeVisible();
   await button(page, "アフリカの草原").click();
   await expect(
-    page.getByRole("button", { name: /キリンのスケッチを見る/ }),
+    page.getByRole("button", {
+      name: /キリンのスケッチを見る/,
+      includeHidden: completed,
+    }),
   ).toHaveCount(14);
 }
 
 test("アルバムのタブを固定し、写真とスケッチの枠を揃える", async ({ page }) => {
   await savedGallery(page);
+  await expect(page.locator('[data-figma-node="951-9662"]')).toHaveCount(0);
   const header = page.locator(".replica-gallery .gallery-header");
   await expect(header).toHaveCSS("height", "76px");
   const headerBounds = (await header.boundingBox())!;
@@ -396,7 +400,7 @@ test("未表示の写真とスケッチは初回に光り、再び表示して�
   )).toEqual(expect.arrayContaining(["sketch:gallery-round3-13", "photo:gallery-round3-0"]));
 });
 
-test("完了したエリアと全30種のボックスで紙吹雪が左右から出る", async ({ page }) => {
+test("完了したエリアと全30種をピツネと紙吹雪でお祝いする", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await savedGallery(page, false, true);
   const confetti = page.locator("canvas.album-confetti");
@@ -424,18 +428,40 @@ test("完了したエリアと全30種のボックスで紙吹雪が左右から
     })).toBe(true);
 
   await expect(page.locator(".album-count")).toHaveText("8/8");
-  const congratulations = page.getByRole("status").filter({ hasText: "コンプリートおめでとう！" });
+  const congratulations = page
+    .getByRole("status")
+    .filter({ hasText: "コンプリートおめでとう！" });
   await expect(congratulations).toBeVisible();
+  await expect(congratulations).toHaveAttribute("data-figma-node", "951-9662");
+  await expect(congratulations).toContainText("アフリカの草原");
+  await expect(
+    congratulations.locator(".design3-celebration-mascot img"),
+  ).toHaveCount(3);
+  await expect(
+    congratulations.locator(".photo-celebration-stars").first(),
+  ).toHaveCSS("animation-name", "sketch-stars-twinkle");
   await expectBothSides();
+  await expect(button(page, "つぎへ")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("heading", { name: "アフリカの草原" }),
+  ).toBeFocused();
   await button(page, "マイアルバムに戻る").click();
   await expect(confetti).toHaveCount(0);
   await expect(congratulations).toHaveCount(0);
   await button(page, "すべての動物").click();
   await expect(page.locator(".album-count")).toHaveText("30/30");
+  await expect(congratulations).toContainText("すべての動物");
   await expectBothSides();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(confetti).toBeHidden();
   await expect(congratulations).toBeVisible();
+  await button(page, "つぎへ").click();
+  await button(page, "マイアルバムに戻る").click();
+  await button(page, "ネコのこみち").click();
+  await expect(page.locator(".album-count")).toHaveText("3/3");
+  await expect(congratulations).toContainText("ネコのこみち");
+  await expect(confetti).toBeHidden();
 });
 
 test("同じ記録の写真とスケッチを1回の操作で共有し、非対応環境では保存できる", async ({

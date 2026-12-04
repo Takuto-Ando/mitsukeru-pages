@@ -515,7 +515,8 @@ body:has(.design3-shell) {
   --stars-delay: 400ms;
 }
 
-.design3-photo-celebration[data-purpose="sketch"] .photo-celebration-stars {
+.design3-photo-celebration:is([data-purpose="sketch"], [data-purpose="album"])
+  .photo-celebration-stars {
   --stars-delay: 100ms;
 }
 
@@ -537,7 +538,8 @@ body:has(.design3-shell) {
     animation: photo-stars-spread 300ms var(--stars-delay) ease-out both;
   }
 
-  .design3-photo-celebration[data-purpose="sketch"] .photo-celebration-stars {
+  .design3-photo-celebration:is([data-purpose="sketch"], [data-purpose="album"])
+    .photo-celebration-stars {
     animation: sketch-stars-twinkle 870ms var(--stars-delay) ease-out both;
   }
 }

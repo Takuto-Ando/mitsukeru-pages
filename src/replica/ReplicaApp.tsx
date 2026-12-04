@@ -138,8 +138,8 @@ const PhotoCelebration = lazy(() =>
   })),
 );
 const SketchCelebration = lazy(() =>
-  import("../components/ChallengeIntro").then(({ SketchCelebration }) => ({
-    default: SketchCelebration,
+  import("../components/ChallengeIntro").then(({ PitsunePraise }) => ({
+    default: PitsunePraise,
   })),
 );
 

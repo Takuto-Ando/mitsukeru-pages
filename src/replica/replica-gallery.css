@@ -435,29 +435,38 @@
   white-space: nowrap;
 }
 
-.album-completion-message {
-  flex: none;
-  align-self: center;
-  margin: 4px 0 8px;
-  padding: 5px 20px;
-  border-radius: 99px;
-  background: #fffaf0;
-  color: #835c3b;
-  font-size: 1rem;
-  font-weight: 700;
+/* Completion overlay from Figma 951:9662. */
+.replica-app[data-variant="product"]
+  .design3-photo-celebration[data-purpose="album"] {
+  --album-praise-width: min(87.81vw, 353px, 58dvh);
+  position: fixed;
+  align-content: start;
+  padding-block-start: max(calc(env(safe-area-inset-top) + 12px), 50dvh - 220px);
+  padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  gap: min(6vw, 24px);
+  background: rgb(var(--praise-rgb) / var(--praise-opacity));
+  backdrop-filter: blur(2px);
+}
+
+.design3-photo-celebration[data-purpose="album"] > p {
+  max-width: min(100%, 370px);
+  margin: 0;
+  font-size: min(6.854vw, 27.553px);
+  line-height: min(11.69vw, 47px);
   text-align: center;
+  text-wrap: balance;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .album-completion-message {
-    animation: album-completion-arrival 420ms ease-out both;
-  }
+.design3-photo-celebration[data-purpose="album"] .design3-celebration-mascot {
+  width: var(--album-praise-width);
 }
 
-@keyframes album-completion-arrival {
-  0% { opacity: 0; transform: scale(.85); }
-  70% { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 1; transform: none; }
+.design3-photo-celebration[data-purpose="album"] .photo-celebration-stars {
+  filter: brightness(0) invert(1);
+}
+
+.design3-photo-celebration[data-purpose="album"] .album-confetti {
+  position: absolute;
 }
 
 .album-overview {

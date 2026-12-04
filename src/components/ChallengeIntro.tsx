@@ -1,5 +1,5 @@
 import { ChevronRight, Sparkles } from "lucide-react";
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { CardLettering } from "./CardLettering";
 import { DifficultyPill } from "./DifficultyPill";
 import { Furi } from "../furigana/Furigana";
@@ -19,13 +19,17 @@ export function PhotoCelebration({
   return <Celebration message="ステキな写真だね！" onContinue={onContinue} />;
 }
 
-export function SketchCelebration({
+export function PitsunePraise({
   message,
+  albumName,
+  children,
   onContinue,
   leaving,
   onExit,
 }: {
   message: string;
+  albumName?: string;
+  children?: ReactNode;
   onContinue: () => void;
   leaving: boolean;
   onExit: () => void;
@@ -34,27 +38,34 @@ export function SketchCelebration({
   useSceneExit(leaving, onExit);
   useEffect(() => {
     if (leaving) return;
-    const timer = window.setTimeout(leave, 1600);
+    const timer = window.setTimeout(leave, albumName ? 2800 : 1600);
     return () => window.clearTimeout(timer);
-  }, [leave, leaving]);
+  }, [albumName, leave, leaving]);
   return (
     <Celebration
       message={message}
-      purpose="sketch"
+      purpose={albumName ? "album" : "sketch"}
+      title={albumName}
       leaving={leaving}
       onContinue={leave}
-    />
+    >
+      {children}
+    </Celebration>
   );
 }
 
 function Celebration({
   message,
+  title,
   purpose,
+  children,
   onContinue,
   leaving,
 }: {
   message: string;
-  purpose?: "sketch";
+  title?: string;
+  purpose?: "sketch" | "album";
+  children?: ReactNode;
   onContinue?: () => void;
   leaving?: boolean;
 }) {
@@ -62,11 +73,20 @@ function Celebration({
     <section
       className="design3-photo-celebration"
       data-purpose={purpose}
+      data-figma-node={purpose === "album" ? "951-9662" : undefined}
       data-leaving={leaving || undefined}
       inert={leaving}
       role="status"
     >
-      <p>{purpose === "sketch" ? <Furi text={message} /> : message}</p>
+      <p>
+        {title && (
+          <>
+            <Furi text={title} />
+            <br />
+          </>
+        )}
+        {purpose ? <Furi text={message} /> : message}
+      </p>
       <div className="design3-celebration-mascot">
         <img
           alt=""
@@ -79,17 +99,26 @@ function Celebration({
             className="photo-celebration-stars"
             data-side={side}
             src={assetPath(
-              `illustrations/pdf-design/pitsune-${purpose === "sketch" ? "sketch" : "cheer"}-stars-${side}.svg`,
+              `illustrations/pdf-design/pitsune-${purpose ? "sketch" : "cheer"}-stars-${side}.svg`,
             )}
           />
         ))}
       </div>
+      {children}
       {onContinue && (
         <button
           type="button"
           className="photo-celebration-tap"
           aria-label={purpose === "sketch" ? "スケッチの結果を見る" : "つぎへ"}
+          autoFocus={purpose === "album"}
           onClick={onContinue}
+          onKeyDown={
+            purpose === "album"
+              ? (event) => {
+                  if (event.key === "Escape") onContinue();
+                }
+              : undefined
+          }
         />
       )}
     </section>
