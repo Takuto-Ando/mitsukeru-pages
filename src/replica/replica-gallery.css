@@ -438,7 +438,6 @@
 /* Completion overlay from Figma 951:9662. */
 .replica-app[data-variant="product"]
   .design3-photo-celebration[data-purpose="album"] {
-  --album-praise-width: min(87.81vw, 353px, 58dvh);
   position: fixed;
   align-content: start;
   padding-block-start: max(calc(env(safe-area-inset-top) + 12px), 50dvh - 220px);
@@ -455,10 +454,6 @@
   line-height: min(11.69vw, 47px);
   text-align: center;
   text-wrap: balance;
-}
-
-.design3-photo-celebration[data-purpose="album"] .design3-celebration-mascot {
-  width: var(--album-praise-width);
 }
 
 .design3-photo-celebration[data-purpose="album"] .photo-celebration-stars {

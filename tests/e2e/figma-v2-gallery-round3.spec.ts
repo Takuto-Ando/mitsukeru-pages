@@ -434,12 +434,18 @@ test("完了したエリアと全30種をピツネと紙吹雪でお祝いする
   await expect(congratulations).toBeVisible();
   await expect(congratulations).toHaveAttribute("data-figma-node", "951-9662");
   await expect(congratulations).toContainText("アフリカの草原");
-  await expect(
-    congratulations.locator(".design3-celebration-mascot img"),
-  ).toHaveCount(3);
-  await expect(
-    congratulations.locator(".photo-celebration-stars").first(),
-  ).toHaveCSS("animation-name", "sketch-stars-twinkle");
+  const mascot = congratulations.locator(".design3-celebration-mascot");
+  await expect(mascot.locator("img")).toHaveCount(3);
+  for (const stars of await mascot.locator(".photo-celebration-stars").all()) {
+    await expect(stars).toHaveCSS("animation-name", "sketch-stars-twinkle");
+    await expect(stars).toHaveCSS("animation-duration", "0.87s");
+    await expect(stars).toHaveCSS("animation-delay", "0.1s");
+  }
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 440 });
+  const bounds = await mascot.boundingBox();
+  expect(bounds!.width).toBeCloseTo(viewport.width * 0.8782, 0);
+  await page.setViewportSize(viewport);
   await expectBothSides();
   await expect(button(page, "つぎへ")).toBeFocused();
   await page.keyboard.press("Escape");

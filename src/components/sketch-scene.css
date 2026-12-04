@@ -94,12 +94,12 @@
   text-align: center;
 }
 
-.replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot {
+.replica-app[data-variant="product"] .design3-photo-celebration[data-purpose] .design3-celebration-mascot {
   width: min(87.82vw, 353px, 96dvh);
   max-inline-size: 100%;
 }
 
-.replica-app[data-variant="product"] [data-purpose="sketch"] .design3-celebration-mascot > img:first-child {
+.replica-app[data-variant="product"] .design3-photo-celebration[data-purpose] .design3-celebration-mascot > img:first-child {
   /* Compensate for the fox's off-center SVG artwork within the centered stars. */
   translate: 0.9915% 0;
 }
