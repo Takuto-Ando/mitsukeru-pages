@@ -1,5 +1,5 @@
 // Minimal in-memory IndexedDB for unit tests. It implements only what
-// src/replica/storage.ts uses (open/upgrade, get/getKey/getAll/put, one
+// src/replica/storage.ts uses (open/upgrade, get/getKey/getAll/put, cursors, one
 // compound index), with the browser guarantee that matters for concurrency
 // tests: transactions run one at a time in creation order and a request
 // issued from a success handler joins the same transaction. Two callers
@@ -7,6 +7,7 @@
 // sharing one database.
 
 type Handler = (() => void) | null;
+type FakeCursor = { value: Record<string, unknown>; continue: () => void };
 
 export class FakeRequest<T = unknown> {
   result!: T;
@@ -65,8 +66,7 @@ class FakeTransaction {
     return store;
   }
 
-  enqueue<T>(run: () => T): FakeRequest<T> {
-    const request = new FakeRequest<T>();
+  enqueue<T>(run: () => T, request = new FakeRequest<T>()): FakeRequest<T> {
     this.jobs.push(() => {
       try {
         request.result = run();
@@ -167,6 +167,20 @@ class FakeObjectStore {
 
   getAll() {
     return this.tx!.enqueue(() => [...this.data().values()].map(clone));
+  }
+
+  openCursor() {
+    const request = new FakeRequest<FakeCursor | null>();
+    let entries: Iterator<Record<string, unknown>>;
+    const advance = (): FakeRequest<FakeCursor | null> =>
+      this.tx!.enqueue(() => {
+        entries ??= this.data().values();
+        const entry = entries.next();
+        return entry.done
+          ? null
+          : { value: clone(entry.value), continue: advance };
+      }, request);
+    return advance();
   }
 
   put(value: Record<string, unknown>) {

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { difficultyForTask } from "../../src/content/taskDifficulty";
 import {
-  nextObservationTask,
-  observationProgression,
+  observationChallengeForRegistration,
   observationTaskFor,
   preferencesForAge,
   type ObservationPreferences,
@@ -39,27 +38,33 @@ describe("観察設定", () => {
     );
   });
 
-  it("最も高いクリア済み課題の次を選び、最上位に達したら維持する", () => {
-    const choices = observationProgression("giraffe");
-    const next = (...ids: string[]) =>
-      nextObservationTask("giraffe", choices, new Set(ids))?.id;
-    expect(next("goat")).toBeUndefined();
-    expect(next("giraffe-hoof")).toBe("giraffe");
-    expect(next("giraffe-hoof", "giraffe", "giraffe-lashes")).toBe(
-      "giraffe-horns",
-    );
-    expect(next("giraffe-horns")).toBe("giraffe-horns");
-    expect(
-      nextObservationTask(
-        "kyoto-p-chilensis",
-        observationProgression("kyoto-p-chilensis"),
-        new Set(["kyoto-p-chilensis"]),
-      ),
-    ).toBeUndefined();
+  it("前回の登録から難易度と課題を循環させる", () => {
+    const first = { taskId: "giraffe-hoof" };
+    const next = (previous?: typeof first & { difficulty?: 1 | 2 | 3 }) =>
+      observationChallengeForRegistration("giraffe", first, previous);
+    expect(next()).toEqual({ taskId: "giraffe-hoof", difficulty: 1 });
+    expect(next(first)).toEqual({ taskId: "giraffe", difficulty: 2 });
+    expect(next({ taskId: "giraffe", difficulty: 2 })).toEqual({
+      taskId: "giraffe-horns",
+      difficulty: 3,
+    });
+    expect(next({ taskId: "giraffe-horns", difficulty: 3 })).toEqual(next());
+  });
+
+  it("課題が足りない動物でも保存する難易度は循環する", () => {
+    const first = { taskId: "fennec-ears" };
+    const hard = observationChallengeForRegistration("fennec", first, {
+      taskId: "fennec-tail",
+      difficulty: 2,
+    });
+    expect(hard).toEqual({ taskId: "fennec-tail", difficulty: 3 });
+    expect(observationChallengeForRegistration("fennec", first, hard)).toEqual({
+      taskId: "fennec-ears",
+      difficulty: 1,
+    });
   });
 
   it("指定済みの種を維持し、同じ難易度がなければ最も近い課題を選ぶ", () => {
-    expect(observationProgression("goat").some(([, task]) => task.id === "sheep")).toBe(false);
     for (const difficulty of [1, 2, 3] as const) {
       expect(observationTaskFor("goat", difficulty, "sheep")?.id).toBe("goat");
     }

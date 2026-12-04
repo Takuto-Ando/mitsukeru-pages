@@ -8,6 +8,7 @@ import {
   loadReplicaRecord,
   loadReplicaRecords,
   migrateReplicaShareQueue,
+  registerReplicaPhoto,
   saveReplicaRecord,
 } from "../../src/replica/storage";
 import type { ReplicaRecord } from "../../src/replica/ReplicaGallery";
@@ -48,6 +49,41 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("同時に登録した同じ動物は順に難易度が進み、同じ写真を再処理しても進まない", async () => {
+  await saveReplicaRecord(
+    record("old", { groupId: undefined, taskId: "giraffe-hoof" }),
+  );
+  const captures = ["first", "second", "third"];
+  for (const id of captures) {
+    await saveReplicaRecord(
+      record(id, {
+        sketch: undefined,
+        createdAt: "2026-11-30T00:00:00.000Z",
+        taskId: "giraffe-horns",
+      }),
+    );
+  }
+  const details = {
+    groupId: "giraffe",
+    taskId: "giraffe-hoof",
+    difficulty: 1,
+  } as const;
+  const [first, second] = await Promise.all([
+    registerReplicaPhoto("first", details),
+    registerReplicaPhoto("second", details),
+  ]);
+  expect(first).toMatchObject({ taskId: "giraffe", difficulty: 2 });
+  expect(second).toMatchObject({ taskId: "giraffe-horns", difficulty: 3 });
+  expect(await registerReplicaPhoto("first", details)).toEqual(first);
+
+  const third = await registerReplicaPhoto("third", details);
+  expect(third).toMatchObject({ taskId: "giraffe-hoof", difficulty: 1 });
+  expect(await loadReplicaRecord("third")).toMatchObject({
+    ...third,
+    photo: "data:image/jpeg;base64,AAAA",
+  });
 });
 
 describe("保存と送信マーカーの二重処理", () => {

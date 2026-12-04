@@ -41,10 +41,10 @@ import {
   hasTwoCompletedObservations,
   identifyReplicaPhoto,
   imageDataURL,
-  loadClearedTaskIds,
   loadPhotographedGroupIds,
   loadReplicaRecord,
   loadReplicaRecords,
+  registerReplicaPhoto,
   saveReplicaRecord,
 } from "./storage";
 import "../styles/tokens.css";
@@ -56,8 +56,6 @@ import "./replica.css";
 import { ScreenErrorBoundary } from "../recovery/ScreenErrorBoundary";
 import {
   loadObservationPreferences,
-  nextObservationTask,
-  observationProgression,
   observationTaskFor,
   saveObservationPreferences,
   type ObservationPreferences,
@@ -477,9 +475,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const storedPhoto = useRef<string | undefined>(undefined);
   const confirmedPhoto = useRef<string | undefined>(undefined);
   const shareableCapture = useRef<string | undefined>(undefined);
-  const nextChallenge =
-    useRef<ReturnType<typeof prepareNextChallenge>>(undefined);
-  const confirmingChallenge = useRef<typeof nextChallenge.current>(undefined);
   const selectedGroup = groups.find((choice) => choice.id === groupId);
   const chosen =
     selectedGroup && record?.groupId === selectedGroup.id && record.animalName
@@ -615,8 +610,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
     shareableCapture.current = undefined;
-    nextChallenge.current = undefined;
-    confirmingChallenge.current = undefined;
     savedDrawing.current = undefined;
     recognitionInput.current = undefined;
     setFramedExample(false);
@@ -772,7 +765,6 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       replicaShareDestination()
         ? next.id
         : undefined;
-    nextChallenge.current = prepareNextChallenge(captured?.groupId);
     setPhotoSaved(false);
     setPhotoWriteFailed(false);
     setRecord(next);
@@ -787,16 +779,16 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     const selected = (legacy ? groups : adoptedGroups).find(
       (item) => item.id === id,
     );
-    if (!selected) return;
+    if (!selected || (record && confirmedPhoto.current === record.id)) return;
     setGroupId(id);
     if (!record) return;
-    nextChallenge.current = prepareNextChallenge(id);
     const details = {
       groupId: id,
       taskId:
         legacy && speciesId === "sheep"
           ? speciesId
-          : observationTaskFor(id, legacy ? undefined : preferences.difficulty)?.id,
+          : observationTaskFor(id, legacy ? undefined : preferences.difficulty)
+              ?.id,
       animalName: legacy
         ? (kyotoSpeciesById.get(speciesId ?? "")?.name ?? selected.name)
         : selected.name,
@@ -805,26 +797,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     updateCapturedAnimal(record, details);
   }
 
-  function prepareNextChallenge(id: string | undefined) {
-    if (!id || legacy || tutorial) return;
-    const progression = observationProgression(id);
-    if (progression.length < 2) return;
-    return loadClearedTaskIds(id).then(
-      (ids) => nextObservationTask(id, progression, ids),
-      () => undefined,
-    );
-  }
-
   function updateCapturedAnimal(
     currentRecord: ReplicaRecord,
     details: Parameters<typeof identifyReplicaPhoto>[1],
-    difficulty?: ReplicaRecord["difficulty"],
   ) {
     const captureId = currentRecord.id;
     setRecord((current) =>
-      current?.id === captureId
-        ? { ...current, ...details, difficulty }
-        : current,
+      current?.id === captureId ? { ...current, ...details } : current,
     );
     if (!currentRecord.photo) return;
     // Queue rapid corrections behind the capture and any previous selection.
@@ -842,35 +821,20 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   async function confirmPhotoReview() {
     if (!record || retaking.current || confirmedPhoto.current === record.id)
       return;
-    const pending = nextChallenge.current;
-    if (pending) {
-      if (confirmingChallenge.current === pending) return;
-      confirmingChallenge.current = pending;
-      const next = await pending;
-      if (
-        !mounted.current ||
-        retaking.current ||
-        activeCapture.current !== record.id ||
-        nextChallenge.current !== pending
-      ) {
-        if (confirmingChallenge.current === pending)
-          confirmingChallenge.current = undefined;
-        return;
-      }
-      if (next) {
-        updateCapturedAnimal(
-          record,
-          {
-            groupId: record.groupId,
-            taskId: next.id,
-            animalName: record.animalName,
-            photoDescription: record.photoDescription,
-          },
-          next.id === "giraffe" ? 2 : undefined,
-        );
-      }
-    }
     confirmedPhoto.current = record.id;
+    if (!legacy && !tutorial && record.photo && record.groupId) {
+      await writingPhoto.current;
+      if (!mounted.current || activeCapture.current !== record.id) return;
+      const registered = await registerReplicaPhoto(record.id, {
+        groupId: record.groupId,
+        taskId: task.id,
+        animalName: record.animalName,
+        photoDescription: record.photoDescription,
+        difficulty: sketchDifficulty,
+      }).catch(() => undefined);
+      if (!mounted.current || activeCapture.current !== record.id) return;
+      if (registered) setRecord({ ...record, ...registered });
+    }
     if (!legacy && record.photo) {
       const captureId = record.id;
       if (storedPhoto.current === captureId) setToastCaptureId(captureId);

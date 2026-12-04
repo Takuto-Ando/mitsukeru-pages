@@ -9,6 +9,7 @@ import { FuriganaProvider } from "../furigana/Furigana";
 import { useUiLanguage } from "../i18n/UiLanguage";
 import {
   maximumAge,
+  nextDifficulty,
   preferencesForAge,
   type Difficulty,
   type ObservationPreferences,
@@ -20,7 +21,6 @@ const difficultyLabels: Record<Difficulty, string> = {
   2: "ふつう",
   3: "むずかしい",
 };
-const nextDifficulty: Record<Difficulty, Difficulty> = { 1: 2, 2: 3, 3: 1 };
 const ages = Array.from({ length: maximumAge + 1 }, (_, age) => age);
 
 export function ObservationPreferenceControls({

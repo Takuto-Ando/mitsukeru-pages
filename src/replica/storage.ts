@@ -1,4 +1,5 @@
 import type { ReplicaRecord } from "./ReplicaGallery";
+import { observationChallengeForRegistration } from "./preferences";
 
 const DATABASE_NAME = "zooketch-figma-replica";
 const STORE_NAME = "gallery";
@@ -142,15 +143,6 @@ export async function hasTwoCompletedObservations(): Promise<boolean> {
   return completed.size === 2;
 }
 
-/** Read gallery metadata one record at a time without retaining photos. */
-export function loadClearedTaskIds(groupId: string): Promise<Set<string>> {
-  return collectGalleryIds((record) =>
-    record.sketch && (!record.groupId || record.groupId === groupId)
-      ? record.taskId
-      : undefined,
-  );
-}
-
 export async function loadPhotographedGroupIds(
   excludeId: string,
 ): Promise<Set<string>> {
@@ -193,14 +185,13 @@ export async function discardReplicaPhoto(id: string): Promise<void> {
   }
 }
 
+type AnimalDetails = Pick<
+  ReplicaRecord,
+  "groupId" | "taskId" | "animalName" | "photoDescription"
+>;
+
 /** Update metadata without recreating a failed capture or overwriting its photo. */
-export async function identifyReplicaPhoto(
-  id: string,
-  details: Pick<
-    ReplicaRecord,
-    "groupId" | "taskId" | "animalName" | "photoDescription"
-  >,
-): Promise<ReplicaRecord | undefined> {
+export async function identifyReplicaPhoto(id: string, details: AnimalDetails) {
   const database = await openGallery();
   try {
     return await new Promise<ReplicaRecord | undefined>((resolve, reject) => {
@@ -216,6 +207,81 @@ export async function identifyReplicaPhoto(
       };
       transaction.oncomplete = () =>
         resolve(updated && restoreReplicaRecord(updated));
+      transaction.onabort = () => reject(transaction.error);
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+/** Assign the difficulty and confirm the photo in the same gallery transaction. */
+export async function registerReplicaPhoto(
+  id: string,
+  details: AnimalDetails & {
+    groupId: string;
+    taskId: string;
+    difficulty?: ReplicaRecord["difficulty"];
+  },
+) {
+  const { albumAnimalId } = await import("./albumRecords");
+  const database = await openGallery();
+  try {
+    return await new Promise<
+      Pick<ReplicaRecord, "taskId" | "difficulty" | "registeredAt"> | undefined
+    >((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      const gallery = transaction.objectStore(STORE_NAME);
+      const request = gallery.get(id);
+      let registered: StoredReplicaRecord | undefined;
+      request.onsuccess = () => {
+        const current = request.result as StoredReplicaRecord | undefined;
+        if (!current || (!current.photo && !current.photoBlob)) return;
+        if (current.registeredAt !== undefined) {
+          registered = current;
+          return;
+        }
+
+        let latestAt = -Infinity;
+        let previous: Pick<ReplicaRecord, "difficulty" | "taskId"> | undefined;
+        const history = gallery.openCursor();
+        history.onsuccess = () => {
+          const cursor = history.result;
+          if (cursor) {
+            const entry = cursor.value as StoredReplicaRecord;
+            const time = entry.registeredAt ?? Date.parse(entry.createdAt);
+            if (
+              entry.id !== id &&
+              (entry.registeredAt !== undefined || entry.sketch) &&
+              (entry.difficulty || entry.taskId) &&
+              time >= latestAt &&
+              albumAnimalId(entry) === details.groupId
+            ) {
+              latestAt = time;
+              previous = { difficulty: entry.difficulty, taskId: entry.taskId };
+            }
+            cursor.continue();
+            return;
+          }
+          const challenge = observationChallengeForRegistration(
+            details.groupId,
+            details,
+            previous,
+          );
+          registered = {
+            ...current,
+            ...details,
+            ...challenge,
+            registeredAt: Math.max(Date.now(), latestAt + 1),
+          };
+          gallery.put(registered);
+        };
+      };
+      transaction.oncomplete = () => {
+        if (!registered) return resolve(undefined);
+        const { taskId, difficulty, registeredAt } = registered;
+        resolve({ taskId, difficulty, registeredAt });
+      };
       transaction.onabort = () => reject(transaction.error);
       transaction.onerror = () => reject(transaction.error);
     });

@@ -72,6 +72,7 @@ import "./replica-gallery.css";
 export interface ReplicaRecord {
   id: string;
   createdAt: string;
+  registeredAt?: number;
   photo?: string;
   photoBlob?: Blob;
   sketch?: string;

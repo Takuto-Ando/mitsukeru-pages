@@ -1,11 +1,8 @@
 import { loadFurigana, saveFurigana } from "../furigana/Furigana";
-import {
-  taskById,
-  tasksForGroup,
-  type ObservationTask,
-} from "../content/tasks";
+import { taskById, tasksForGroup } from "../content/tasks";
 import { difficultyForTask, type Difficulty } from "../content/taskDifficulty";
 import { savannaSketches, savannaTaskFor } from "../content/savannaSketches";
+import type { ReplicaRecord } from "./ReplicaGallery";
 
 export type { Difficulty } from "../content/taskDifficulty";
 
@@ -113,35 +110,36 @@ export function observationTaskFor(
   );
 }
 
-function progressionLevel(task: ObservationTask) {
-  // The product's normal giraffe challenge is the tongue. Legacy and
-  // tutorial cards can still use their original difficulty badge.
-  return task.id === "giraffe"
-    ? 2
-    : difficultyForTask(task.id, task.scene.regions.length);
+function observationLevel(taskId: string | undefined): Difficulty | undefined {
+  const task = taskId ? taskById[taskId] : undefined;
+  if (!task) return;
+  const level = difficultyForTask(task.id, task.scene.regions.length);
+  return level === 2 || level === 3 ? level : 1;
 }
 
-export function observationProgression(groupId: string) {
-  const choices = new Map<number, ObservationTask>();
-  for (const task of availableTasks(groupId)) {
-    const level = progressionLevel(task);
-    if (!choices.has(level)) choices.set(level, task);
-  }
-  return [...choices.entries()].sort(([a], [b]) => a - b);
-}
+type ObservationDifficulty = Pick<ReplicaRecord, "difficulty" | "taskId">;
 
-export function nextObservationTask(
+export const nextDifficulty: Record<Difficulty, Difficulty> = {
+  1: 2,
+  2: 3,
+  3: 1,
+};
+
+export function observationChallengeForRegistration(
   groupId: string,
-  progression: ReturnType<typeof observationProgression>,
-  clearedIds: ReadonlySet<string>,
+  first: ObservationDifficulty & { taskId: string },
+  previous?: ObservationDifficulty,
 ) {
-  let clearedLevel = 0;
-  for (const id of clearedIds) {
-    const task = taskById[id];
-    if (task?.groupId === groupId)
-      clearedLevel = Math.max(clearedLevel, progressionLevel(task));
+  const last = previous?.difficulty ?? observationLevel(previous?.taskId);
+  if (last === undefined) {
+    return {
+      taskId: first.taskId,
+      difficulty: first.difficulty ?? observationLevel(first.taskId),
+    };
   }
-  if (!clearedLevel || progression.length < 2) return;
-  return (progression.find(([level]) => level > clearedLevel) ??
-    progression.at(-1))?.[1];
+  const difficulty = nextDifficulty[last];
+  return {
+    taskId: observationTaskFor(groupId, difficulty)?.id ?? first.taskId,
+    difficulty,
+  };
 }

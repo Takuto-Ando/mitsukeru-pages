@@ -27,6 +27,8 @@ async function savedObservations(page: Page) {
           photo?: string;
           groupId?: string;
           taskId?: string;
+          difficulty?: number;
+          registeredAt?: number;
           photoLocation?: string;
           sketch?: string;
         }[]
@@ -44,7 +46,7 @@ async function savedObservations(page: Page) {
   }, galleryDatabase);
 }
 
-test("撮り直した動物にはクリアの次の難易度を出し、写真だけの履歴は数えない", async ({
+test("同じ動物の登録で難易度を循環させ、未確定の写真は数えない", async ({
   page,
 }) => {
   await useTestCamera(page, true);
@@ -122,6 +124,32 @@ test("撮り直した動物にはクリアの次の難易度を出し、写真�
     page.getByRole("heading", { name: "キリンのツノを描いてみよう！" }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "難易度 3 / 3" })).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await savedObservations(page)).some(
+        (record) =>
+          record.taskId === "giraffe-horns" &&
+          record.difficulty === 3 &&
+          record.registeredAt !== undefined &&
+          !record.sketch,
+      ),
+    )
+    .toBe(true);
+
+  await page.reload();
+  await button(page, "つづきから").click();
+  await button(page, "シャッター").click();
+  await chooseGiraffe();
+  await expect(
+    page.getByRole("heading", { name: "キリンの足先を描いてみよう！" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "難易度 1 / 3" })).toBeVisible();
+
+  await page.reload();
+  await button(page, "つづきから").click();
+  await button(page, "シャッター").click();
+  await chooseGiraffe();
+  await expect(page.getByRole("img", { name: "難易度 2 / 3" })).toBeVisible();
 });
 
 async function descriptionOffset(card: Locator) {
