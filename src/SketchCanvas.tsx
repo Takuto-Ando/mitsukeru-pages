@@ -669,10 +669,6 @@ export function SketchCanvas({
   const penShadows = observationTools
     ? (showTarget ? presentation?.hintPenShadow : undefined) ?? presentation?.penShadow
     : undefined;
-  function togglePalette(trigger: HTMLButtonElement, open = !paletteOpen) {
-    paletteTrigger.current = trigger;
-    setPaletteOpen(open);
-  }
   const drawingAssists = (
     <div className="drawing-assists" role="group" aria-label="おたすけ">
       <span>おたすけ</span>
@@ -1098,7 +1094,10 @@ export function SketchCanvas({
                 aria-label="カラー"
                 aria-expanded={paletteOpen}
                 aria-controls={paletteId}
-                onClick={(event) => togglePalette(event.currentTarget)}
+                onClick={(event) => {
+                  paletteTrigger.current = event.currentTarget;
+                  setPaletteOpen((open) => !open);
+                }}
               />
             )}
             {penSlots.map((pen) => {
@@ -1109,16 +1108,10 @@ export function SketchCanvas({
                   type="button"
                   aria-label={pen === 0 ? "ペン" : "2本目のペン"}
                   aria-pressed={penActive && selectedPen === pen}
-                  aria-expanded={selectedPen === pen && paletteOpen}
-                  aria-controls={paletteId}
-                  title={pen === 0 ? "ペンと色" : "2本目のペンと色"}
-                  onClick={(event) => {
+                  title={pen === 0 ? "ペン" : "2本目のペン"}
+                  onClick={() => {
                     setErase(false);
                     setFillMode(false);
-                    if (penActive && selectedPen === pen) {
-                      togglePalette(event.currentTarget);
-                      return;
-                    }
                     setSelectedPen(pen);
                     activeBrush.current = {
                       ...activeBrush.current,

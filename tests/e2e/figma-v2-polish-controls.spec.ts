@@ -72,6 +72,14 @@ test("描画3回で完了が有効になり、形が離れていれば同じ画�
   page,
 }) => {
   await openDrawing(page, "キリン");
+  const palette = page.locator(".drawing-palette");
+  for (const label of ["ペン", "2本目のペン", "ペン"]) {
+    const pen = button(page, label);
+    await pen.click();
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await pen.click();
+    await expect(palette).toBeHidden();
+  }
   const canvas = page.getByTestId("canvas");
   const done = button(page, "できた！");
   await expect(done).toBeDisabled();
