@@ -195,14 +195,47 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     }
     if (id === "meerkat-claws") {
       const hole = animation.getByTestId("meerkat-dig-hole");
+      const hands = animation.locator(".savanna-dig-hand");
+      const dust = animation.locator(".savanna-dig-dust");
+      const pawScale = (index: number) =>
+        hands.nth(index).evaluate((paw) => {
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(paw).transform);
+          return Math.hypot(matrix.a, matrix.b);
+        });
+      const contactInsideHole = (index: number) =>
+        dust.nth(index).evaluate((cloud) => {
+          const origin = cloud.parentNode as SVGGElement;
+          const opening = cloud
+            .closest("[data-savanna-motion]")!
+            .querySelector<SVGPathElement>(
+              '[data-testid="meerkat-dig-hole"] path:nth-child(2)',
+            )!;
+          const tip = new DOMPoint().matrixTransform(origin.getScreenCTM()!);
+          return opening.isPointInFill(
+            tip.matrixTransform(opening.getScreenCTM()!.inverse()),
+          );
+        });
       await expect(hole).toHaveCount(1);
       await expect(animation.locator(".savanna-dig-particle")).toHaveCount(18);
       await seek(0);
       await expect(hole).toHaveCSS("opacity", "0");
-      await seek(910);
-      expect(Number(await animation.locator(".savanna-dig-dust")
-        .evaluate((dust) => getComputedStyle(dust).opacity))).toBeGreaterThan(.2);
-      await seek(6200);
+      await seek(805);
+      expect(await pawScale(0)).toBeLessThan(0.9);
+      expect(await contactInsideHole(0)).toBe(true);
+      await seek(970);
+      expect(
+        Number(
+          await dust
+            .first()
+            .evaluate((cloud) => getComputedStyle(cloud).opacity),
+        ),
+      ).toBeGreaterThan(0.2);
+      await expect(dust.last()).toHaveCSS("opacity", "0");
+      await seek(1526);
+      expect(await pawScale(0)).toBeGreaterThan(1.05);
+      expect(await pawScale(1)).toBeLessThan(0.9);
+      expect(await contactInsideHole(1)).toBe(true);
+      await seek(7150);
       await expect(hole).toHaveCSS("opacity", "1");
     }
     if (id === "fennec-tail") {

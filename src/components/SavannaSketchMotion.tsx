@@ -16,30 +16,65 @@ const soilPieces = [
 const resultFrame = { x: 47, y: 190.88, width: 304.634, height: 344.76 };
 
 function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
-  const claws = strokes.flatMap((stroke) =>
-    stroke.map((point) => inFigma(point, drawingHeight)),
-  );
-  const tip = claws.reduce<Point | undefined>((best, point) => {
-    const onClaw = point.y >= 366 && point.x > 70 && point.x < 331;
-    return onClaw && (!best || point.y > best.y) ? point : best;
-  }, undefined) ?? { x: 201, y: 458 };
+  const wristY = 530;
+  const claws = strokes
+    .flatMap((stroke) => stroke.map((point) => inFigma(point, drawingHeight)))
+    .filter(({ x, y }) => x >= 89 && x <= 316 && y >= 371 && y <= 583);
   const hands = [
-    { side: "left", wrist: 96, angle: 8, matrix: [-0.5231, -0.1631, 0.1631, -0.5231, 156.58, 613.16] },
-    { side: "right", wrist: 303, angle: -8, matrix: [0.5231, -0.1631, -0.1631, -0.5231, 237.64, 616.16] },
+    {
+      side: "left",
+      wrist: 96,
+      inward: 1,
+      delay: "0s",
+      matrix: [-0.5231, -0.1631, 0.1631, -0.5231, 156.58, 613.16],
+    },
+    {
+      side: "right",
+      wrist: 303,
+      inward: -1,
+      delay: "0.7s",
+      matrix: [0.5231, -0.1631, -0.1631, -0.5231, 237.64, 616.16],
+    },
   ].map((paw) => {
     const [a, b, c, d, e, f] = paw.matrix;
-    const x = a * tip.x + c * tip.y + e;
-    const y = b * tip.x + d * tip.y + f;
-    const angle = paw.angle * Math.PI / 180;
-    const dx = x - paw.wrist;
-    const dy = y - 530;
+    const reachX = 16 * paw.inward;
+    const reachY = -12;
+    const turn = 6 * paw.inward;
+    const scaleX = 0.86;
+    const scaleY = 0.93;
+    const angle = (turn * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const contactPoint = ({ x, y }: Point) => {
+      const dx = (a * x + c * y + e - paw.wrist) * scaleX;
+      const dy = (b * x + d * y + f - wristY) * scaleY;
+      return {
+        x: paw.wrist + reachX + dx * cos - dy * sin,
+        y: wristY + reachY + dx * sin + dy * cos,
+      };
+    };
+    // The Figma ink matrices turn the drawn claws toward the top of the result.
+    const tip =
+      claws
+        .map(contactPoint)
+        .reduce<Point | undefined>(
+          (best, point) => (!best || point.y < best.y ? point : best),
+          undefined,
+        ) ?? contactPoint({ x: 201, y: 458 });
     return {
       ...paw,
-      tipX: paw.wrist + dx * Math.cos(angle) - dy * Math.sin(angle),
-      tipY: 530 + dx * Math.sin(angle) + dy * Math.cos(angle),
+      tip,
+      contact: `translate(${reachX}px, ${reachY}px) rotate(${turn}deg) scale(${scaleX}, ${scaleY})`,
     };
   });
-  const center = { x: 200, y: Math.min(365, Math.max(282, (hands[0].tipY + hands[1].tipY) / 2)) };
+  const [left, right] = hands;
+  const center = {
+    x: (left.tip.x + right.tip.x) / 2,
+    y: (left.tip.y + right.tip.y) / 2 + 4,
+  };
+  const contactSpan = Math.abs(left.tip.x - right.tip.x);
+  const holeWidth = Math.min(1.48, Math.max(1, contactSpan / 104));
+  const openingWidth = Math.max(0.8, Math.min(1, contactSpan / (144 * holeWidth)));
   const holeFill = useId();
   const dustBlur = useId();
   return (
@@ -50,68 +85,104 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
           <stop offset=".63" stopColor="#a06b3c" />
           <stop offset="1" stopColor="#bc8450" />
         </linearGradient>
-        <filter id={dustBlur} filterUnits="userSpaceOnUse" x="-53" y="-28" width="107" height="54">
+        <filter
+          id={dustBlur}
+          filterUnits="userSpaceOnUse"
+          x="-53"
+          y="-28"
+          width="107"
+          height="54"
+        >
           <feGaussianBlur stdDeviation="2.2" />
         </filter>
       </defs>
       <Layer asset={asset} name="soil" bleed />
-      <g transform={`translate(${center.x} ${center.y})`}>
-        <g className="savanna-hole" data-testid="meerkat-dig-hole">
-          <path d="M-86 4Q-86-23-61-29Q-42-39-26-35Q-9-46 8-40Q32-43 44-34Q71-34 83-17Q97 4 84 20Q48 44 1 38Q-62 40-86 4Z" fill="#c18c54" />
-          <path d="M-77 0Q-77-30-13-34Q35-41 66-23Q88-11 74 12Q52 32 5 31Q-52 34-77 0Z" fill={`url(#${holeFill})`} />
-          <path d="M-83 10Q-65 23-51 16Q-32 30-16 23Q3 36 20 25Q41 33 55 20Q70 20 84 8Q80 27 58 30Q27 47-13 42Q-59 40-83 10Z" fill="#d1a46b" />
-          <path d="M-70 23q18 13 35 10m83 1q17-6 23-14M-4 39q15 3 28-3" fill="none" stroke="#e6bb81" strokeWidth="2.5" strokeLinecap="round" opacity=".72" />
-          <path className="savanna-soil-pile" d="M-95 28q7-9 20-7q8-7 18 2q17-8 32 7q-34 19-70-2ZM31 31q7-11 22-10q13-12 26-6q15 0 23 12q-24 16-71 4Z" fill="#bd8752" />
+      <g transform={`translate(${center.x} ${center.y}) scale(${holeWidth} 1)`}>
+        <g
+          className="savanna-hole"
+          data-testid="meerkat-dig-hole"
+          style={{ "--hole-opening-width": openingWidth } as CSSProperties}
+        >
+          <path
+            d="M-86 4Q-86-23-61-29Q-42-39-26-35Q-9-46 8-40Q32-43 44-34Q71-34 83-17Q97 4 84 20Q48 44 1 38Q-62 40-86 4Z"
+            fill="#c18c54"
+          />
+          <path
+            d="M-77 0Q-77-30-13-34Q35-41 66-23Q88-11 74 12Q52 32 5 31Q-52 34-77 0Z"
+            fill={`url(#${holeFill})`}
+          />
+          <path
+            d="M-83 10Q-65 23-51 16Q-32 30-16 23Q3 36 20 25Q41 33 55 20Q70 20 84 8Q80 27 58 30Q27 47-13 42Q-59 40-83 10Z"
+            fill="#d1a46b"
+          />
+          <path
+            d="M-70 23q18 13 35 10m83 1q17-6 23-14M-4 39q15 3 28-3"
+            fill="none"
+            stroke="#e6bb81"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            opacity=".72"
+          />
+          <path
+            className="savanna-soil-pile"
+            d="M-95 28q7-9 20-7q8-7 18 2q17-8 32 7q-34 19-70-2ZM31 31q7-11 22-10q13-12 26-6q15 0 23 12q-24 16-71 4Z"
+            fill="#bd8752"
+          />
         </g>
       </g>
-      {hands.map(({ side, wrist, angle, matrix, tipX, tipY }) => {
-        const targetX = center.x + (side === "left" ? -29 : 29);
-        const reachX = Math.max(-75, Math.min(75, targetX - tipX));
-        const reach = (530 - center.y - 7) / Math.max(45, 530 - tipY);
-        return (
-          <g key={side} style={{
-            "--dig-x": `${reachX}px`,
-            "--dig-length": Math.max(.82, Math.min(1.22, reach)),
-            "--dig-turn": `${angle}deg`,
-            "--hand-delay": side === "left" ? "0s" : ".23s",
-          } as CSSProperties}>
-            <Pivot x={wrist} y={530} className="savanna-dig-hand">
-              <Layer asset={asset} name={side} />
-              <g transform={`matrix(${matrix.join(" ")})`}>{ink}</g>
-            </Pivot>
-          </g>
-        );
-      })}
-      <g transform={`translate(${center.x} ${center.y + 5})`}>
-        <g className="savanna-dig-dust" aria-hidden="true">
-          <g filter={`url(#${dustBlur})`}>
-            <ellipse cx="-20" cy="0" rx="19" ry="10" fill="#e9c08b" />
-            <ellipse cx="3" cy="-4" rx="24" ry="13" fill="#ebc494" />
-            <ellipse cx="23" cy="2" rx="17" ry="9" fill="#dfb27c" />
-          </g>
-        </g>
-        {Array.from({ length: 18 }, (_, index) => {
-          const direction = index % 2 ? 1 : -1;
-          const fly = direction * (40 + index % 9 * 12);
-          const rise = 26 + index % 7 * 10;
-          const size = 0.4 + ((index * 7) % 9) * 0.16;
-          return (
-            <g key={index} className="savanna-dig-particle" style={{
-              "--particle-delay": `${(index % 6) * 28}ms`,
-              "--scatter-x": `${fly}px`,
-              "--scatter-up": `${-rise}px`,
-              "--scatter-down": `${31 + index % 5 * 9}px`,
-              "--scatter-spin": `${direction * (100 + (index % 4) * 65)}deg`,
-            } as CSSProperties}>
-              <path
-                d={soilPieces[index % soilPieces.length]}
-                fill={["#a56b3b", "#c28d53", "#d9ad70", "#916441"][index % 4]}
-                transform={`scale(${size})`}
-              />
+      {hands.map(({ side, wrist, inward, delay, matrix, tip, contact }) => (
+        <g
+          key={side}
+          style={
+            {
+              "--dig-contact": contact,
+              "--dig-direction": inward,
+              "--dig-delay": delay,
+            } as CSSProperties
+          }
+        >
+          <Pivot x={wrist} y={wristY} className="savanna-dig-hand">
+            <Layer asset={asset} name={side} />
+            <g transform={`matrix(${matrix.join(" ")})`}>{ink}</g>
+          </Pivot>
+          <g transform={`translate(${tip.x} ${tip.y})`} aria-hidden="true">
+            <g className="savanna-dig-dust" filter={`url(#${dustBlur})`}>
+              <ellipse cx="-20" cy="0" rx="19" ry="10" fill="#e9c08b" />
+              <ellipse cx="3" cy="-4" rx="24" ry="13" fill="#ebc494" />
+              <ellipse cx="23" cy="2" rx="17" ry="9" fill="#dfb27c" />
             </g>
-          );
-        })}
-      </g>
+            {Array.from({ length: 9 }, (_, index) => {
+              const direction = index % 3 === 0 ? inward : -inward;
+              const fly = direction * (34 + index * 12);
+              const rise = 31 + (index % 7) * 11;
+              const size = 0.65 + ((index * 7) % 9) * 0.19;
+              return (
+                <g
+                  key={index}
+                  className="savanna-dig-particle"
+                  style={
+                    {
+                      "--particle-delay": `${(index % 6) * 28}ms`,
+                      "--scatter-x": `${fly}px`,
+                      "--scatter-up": `${-rise}px`,
+                      "--scatter-down": `${31 + (index % 5) * 9}px`,
+                      "--scatter-spin": `${direction * (100 + (index % 4) * 65)}deg`,
+                    } as CSSProperties
+                  }
+                >
+                  <path
+                    d={soilPieces[index % soilPieces.length]}
+                    fill={
+                      ["#a56b3b", "#c28d53", "#d9ad70", "#916441"][index % 4]
+                    }
+                    transform={`scale(${size})`}
+                  />
+                </g>
+              );
+            })}
+          </g>
+        </g>
+      ))}
     </>
   );
 }
