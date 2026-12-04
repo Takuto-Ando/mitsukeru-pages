@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { assetPath } from "../content/artwork";
 import {
   figmaDrawingCard,
@@ -19,6 +19,7 @@ const guineafowlFrame = { x: 46, y: 190, width: 306, height: 346 };
 const ibisFrame = { x: 47.1593, y: 188.069, width: 307.118, height: 347.571 };
 const ibisArtwork = { x: 0, y: 0, width: 402, height: 874 };
 const ibisGround = { x: 47, y: 440, width: 308, height: 96, color: "#765536" };
+const ibisGroundOutline = "M47 440H355V536H47Z";
 // Fit drawing endpoints (271.03,286.04) and (235.08,354.05) to the
 // matching beak openings in the result frame.
 const beakAngle = 61.52;
@@ -372,6 +373,7 @@ function IbisDig({
   strokes: Stroke[];
   drawingHeight: number;
 }) {
+  const opening = useId();
   const { tip, slant, along } = ibisBeakPlacement(strokes, drawingHeight);
   const soilTop = 440;
   const contactDepth = Math.min(502, Math.max(461, tip.y + 6));
@@ -423,13 +425,25 @@ function IbisDig({
       height="100%"
       style={style}
     >
-      <path d="M47 440H355V536H47Z" fill="#AD8253" />
+      <defs>
+        {/* The moving soil edge reveals the hole over the fixed ground. */}
+        <mask id={opening} maskUnits="userSpaceOnUse" {...ibisFrame}>
+          <path d={ibisGroundOutline} fill="white" />
+          <path
+            className="ibis-closed-soil"
+            d={ibisGroundOutline}
+            fill="black"
+          />
+        </mask>
+      </defs>
+      <path d={ibisGroundOutline} fill="#AD8253" />
       <GroundTexture {...ibisGround} opacity={0.72} />
-      <path d={soilHole} fill="#835C3B" data-testid="ibis-soil-hole" />
-      <g className="ibis-closed-soil">
-        <path d="M47 440H355V536H47Z" fill="#AD8253" />
-        <GroundTexture {...ibisGround} opacity={0.72} />
-      </g>
+      <path
+        d={soilHole}
+        fill="#835C3B"
+        mask={`url(#${opening})`}
+        data-testid="ibis-soil-hole"
+      />
       <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
         <OriginalLayer name="ibis-worm" frame={ibisWorm} />
       </g>

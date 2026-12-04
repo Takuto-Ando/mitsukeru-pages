@@ -357,6 +357,16 @@ for (const scenario of scenarios) {
       const caught = motion.getByTestId("ibis-worm-caught");
       const pose = motion.locator(".ibis-dig-pose");
       const topsoil = motion.locator(".ibis-closed-soil");
+      const texture = motion.locator('svg[aria-hidden="true"]');
+      await expect(texture).toHaveCount(1);
+      const textureTransform = () =>
+        texture.evaluate((element: SVGSVGElement) =>
+          element.getCTM()!.toString(),
+        );
+      const initialTexture = await textureTransform();
+      const initialTopsoil = await topsoil.evaluate(
+        (element) => getComputedStyle(element).transform,
+      );
       const olderPose = await pose.evaluate(
         (element) => getComputedStyle(element).transform,
       );
@@ -400,6 +410,8 @@ for (const scenario of scenarios) {
       expect(digging.scaleY).toBeCloseTo(1, 4);
       expect(digging.skew).toBeCloseTo(0, 4);
       expect(digging.cut.every((x) => x < 0)).toBe(true);
+      await expect(topsoil).not.toHaveCSS("transform", initialTopsoil);
+      expect(await textureTransform()).toBe(initialTexture);
       await expect(emerging).toHaveCSS("opacity", "0");
       await seek(4020);
       expect(await beakY()).toBeGreaterThan(raised + 20);
@@ -418,6 +430,7 @@ for (const scenario of scenarios) {
       });
       await seek(4240);
       await expect(topsoil).toHaveCSS("opacity", "0");
+      expect(await textureTransform()).toBe(initialTexture);
       await expect(emerging).toHaveCSS("opacity", "1");
       const emergence = await emerging.evaluate(
         (element) => getComputedStyle(element).transform,
