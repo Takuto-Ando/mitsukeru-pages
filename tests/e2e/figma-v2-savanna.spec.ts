@@ -115,6 +115,22 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
         await Promise.all(items.map((item) => item.ready));
         for (const item of items) item.currentTime = ms;
       }, time);
+    if (id === "meerkat-tail") {
+      const closeup = animation.locator(".savanna-watch-closeup");
+      const camera = animation.locator(".savanna-watch-camera");
+      const cameraScale = () => camera.evaluate((element) => {
+        const transform = getComputedStyle(element).transform;
+        return transform === "none" ? 1 : new DOMMatrixReadOnly(transform).a;
+      });
+      await seek(0);
+      await expect(closeup.locator("image")).toHaveAttribute("href", /meerkat-tail-draw\.svg$/);
+      await expect(closeup).toHaveCSS("opacity", "1");
+      expect(await cameraScale()).toBeGreaterThan(1.6);
+      await seek(680);
+      await expect(closeup).toHaveCSS("opacity", "0");
+      await seek(1600);
+      expect(await cameraScale()).toBeCloseTo(1);
+    }
     if (id === "meerkat-tail" || id === "hippo-tail") {
       const tail = animation.locator(id === "meerkat-tail"
         ? ".savanna-tail-grounded" : ".savanna-hippo-tail");
@@ -130,7 +146,7 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       }, id === "meerkat-tail");
       await seek(0);
       const initial = await center();
-      await seek(id === "meerkat-tail" ? 720 : 3300);
+      await seek(id === "meerkat-tail" ? 2500 : 3300);
       const moved = await center();
       expect(moved[0]).toBeCloseTo(initial[0], 3);
       expect(moved[1]).toBeCloseTo(initial[1], 3);
@@ -161,6 +177,19 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await seek(320);
       await expect(left).not.toHaveCSS("transform", "none");
       await expect(right).not.toHaveCSS("transform", "none");
+    }
+    if (id === "fennec-ears") {
+      const air = animation.locator(".savanna-listen-waves");
+      const notes = animation.locator(".savanna-listen-notes");
+      const steam = animation.locator(".savanna-heat");
+      await seek(640);
+      await expect(air).not.toHaveCSS("filter", "none");
+      await expect(animation.locator(".savanna-listen-particles circle")).toHaveCount(6);
+      expect(Number(await notes.evaluate((element) => getComputedStyle(element).opacity))).toBeGreaterThan(.4);
+      await expect(steam).toHaveCSS("opacity", "0");
+      await seek(5000);
+      await expect(notes).toHaveCSS("opacity", "0");
+      expect(Number(await steam.evaluate((element) => getComputedStyle(element).opacity))).toBeGreaterThan(.5);
     }
     for (const time of [0, 2400, 5250]) {
       await seek(time);

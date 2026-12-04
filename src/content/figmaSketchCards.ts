@@ -80,7 +80,8 @@ const motionArt: Partial<Record<string, readonly string[]>> = {
 
 for (const [id, sketch] of Object.entries(savannaSketches)) {
   designs[id] = { asset: sketch.asset, stage: [47, 190.88, 304.63, 344.76, 13.8164] };
-  motionArt[id] = sketch.layers.map(
+  const layers = id === "meerkat-tail" ? [...sketch.layers, "draw"] : sketch.layers;
+  motionArt[id] = layers.map(
     (layer) => `${savannaSketchAssets}${sketch.asset}-${layer}.svg`,
   );
 }
