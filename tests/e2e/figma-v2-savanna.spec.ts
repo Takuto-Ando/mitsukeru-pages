@@ -284,17 +284,41 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await expect(right).not.toHaveCSS("transform", "none");
     }
     if (id === "fennec-ears") {
-      const air = animation.locator(".savanna-listen-waves");
+      const air = animation.locator(".savanna-breathe .savanna-listen-waves");
       const notes = animation.locator(".savanna-listen-notes");
-      const steam = animation.locator(".savanna-heat");
+      const steam = animation.locator(".savanna-breathe .savanna-heat");
+      const expectOutward = async (emitters: typeof air) => {
+        await expect(emitters).toHaveCount(2);
+        const offsets = await emitters.evaluateAll((elements) =>
+          elements.map((element) => {
+            const signal = element as SVGGElement;
+            const ear = signal.parentNode as SVGGElement;
+            const signalPoint = new DOMPoint().matrixTransform(signal.getScreenCTM()!);
+            const earPoint = new DOMPoint().matrixTransform(ear.getScreenCTM()!);
+            return signalPoint.x - earPoint.x;
+          }),
+        );
+        expect(offsets[0]).toBeLessThan(-1);
+        expect(offsets[1]).toBeGreaterThan(1);
+      };
       await seek(640);
-      await expect(air).not.toHaveCSS("filter", "none");
+      await expectOutward(air);
+      for (const wave of await air.all()) {
+        await expect(wave).not.toHaveCSS("filter", "none");
+      }
       await expect(animation.locator(".savanna-listen-particles circle")).toHaveCount(6);
       expect(Number(await notes.evaluate((element) => getComputedStyle(element).opacity))).toBeGreaterThan(.4);
-      await expect(steam).toHaveCSS("opacity", "0");
+      for (const plume of await steam.all()) {
+        await expect(plume).toHaveCSS("opacity", "0");
+      }
       await seek(5000);
       await expect(notes).toHaveCSS("opacity", "0");
-      expect(Number(await steam.evaluate((element) => getComputedStyle(element).opacity))).toBeGreaterThan(.5);
+      await expectOutward(steam);
+      for (const opacity of await steam.evaluateAll((elements) =>
+        elements.map((element) => Number(getComputedStyle(element).opacity)),
+      )) {
+        expect(opacity).toBeGreaterThan(0.5);
+      }
     }
     for (const time of [0, 2400, 5250]) {
       await seek(time);

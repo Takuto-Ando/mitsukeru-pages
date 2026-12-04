@@ -106,8 +106,6 @@
   }
 
   .savanna-listen-waves {
-    transform-box: fill-box;
-    transform-origin: center;
     animation: savanna-listen-wave 0.95s ease-out 0.15s 2;
   }
 
@@ -124,8 +122,6 @@
   }
 
   .savanna-heat {
-    transform-box: fill-box;
-    transform-origin: center bottom;
     animation: savanna-heat 1.43s ease-in-out 4.4s 3;
   }
 
@@ -245,9 +241,9 @@
 }
 
 @keyframes savanna-listen-wave {
-  0% { opacity: 0; transform: scaleX(.91) scaleY(.84); }
+  0% { opacity: 0; transform: none; }
   35% { opacity: .82; }
-  100% { opacity: 0; transform: scaleX(1.09) scaleY(1.07); }
+  100% { opacity: 0; transform: translateX(-18px); }
 }
 
 @keyframes savanna-listen-float {
@@ -263,9 +259,9 @@
 }
 
 @keyframes savanna-heat {
-  0% { opacity: 0; transform: translateY(10px) scale(.84); }
-  40% { opacity: .84; }
-  100% { opacity: 0; transform: translateY(-33px) scale(1.17); }
+  0% { opacity: 0; transform: none; }
+  32% { opacity: .84; }
+  100% { opacity: 0; transform: translate(-16px, -9px); }
 }
 
 @keyframes savanna-ground-flow {

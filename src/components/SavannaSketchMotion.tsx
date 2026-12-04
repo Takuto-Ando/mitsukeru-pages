@@ -283,11 +283,11 @@ function FennecListen({ asset, ink }: MotionProps) {
   return (
     <>
       <defs>
-        <filter id={ripples} filterUnits="userSpaceOnUse" x="53" y="243" width="295" height="105">
+        <filter id={ripples} x="-35%" y="-25%" width="170%" height="150%">
           <feTurbulence baseFrequency=".027 .07" numOctaves="1" seed="2" result="air" />
           <feDisplacementMap in="SourceGraphic" in2="air" scale="6" xChannelSelector="R" yChannelSelector="G" />
         </filter>
-        <linearGradient id={steam} gradientUnits="userSpaceOnUse" x1="0" y1="313" x2="0" y2="219">
+        <linearGradient id={steam} gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="-36" y2="-31">
           <stop stopColor="#b6bbc2" stopOpacity=".72" />
           <stop offset=".55" stopColor="#f4f5f4" />
           <stop offset="1" stopColor="white" stopOpacity=".85" />
@@ -297,13 +297,6 @@ function FennecListen({ asset, ink }: MotionProps) {
       <Layer asset={asset} name="sun" className="savanna-sun savanna-sun--after-listen" />
       <Layer asset={asset} name="ground" bleed />
       <Layer asset={asset} name="sand" className="savanna-sand-relief" />
-      <g className="savanna-listen-waves" filter={`url(#${ripples})`} aria-hidden="true"
-        fill="none" strokeLinecap="round">
-        <path d="M108 265C88 280 86 305 105 325m-10-73C69 271 65 312 90 337M285 266c20 16 22 42 3 59m9-73c25 18 30 60 5 85"
-          stroke="#b18153" strokeWidth="3.5" />
-        <path d="M103 264C85 278 80 308 102 329m-12-77C65 273 62 314 87 339M289 264c20 18 25 43 2 65m11-77c25 21 31 62 5 87"
-          stroke="#fff8e8" strokeWidth="1.7" />
-      </g>
       <g className="savanna-listen-notes" fill="#956736" stroke="#956736"
         strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
         <ellipse cx="78" cy="252" rx="4.9" ry="3.1" transform="rotate(-20 78 252)" />
@@ -326,15 +319,34 @@ function FennecListen({ asset, ink }: MotionProps) {
             {ink}
           </PositionedInk>
           <Layer asset={asset} name="body" />
+          {[118, 283].map((earX, index) => (
+            <g
+              key={earX}
+              transform={`translate(${earX} 239) scale(${index === 0 ? 1 : -1} 1)`}
+              fill="none"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <g className="savanna-listen-waves" filter={`url(#${ripples})`}>
+                <path
+                  d="M-7-12Q-21 1-10 16m-7-34Q-36 0-20 25"
+                  stroke="#b18153"
+                  strokeWidth="3.5"
+                />
+                <path
+                  d="M-9-12Q-23 1-12 16m-7-34Q-38 0-22 25"
+                  stroke="#fff8e8"
+                  strokeWidth="1.7"
+                />
+              </g>
+              <g className="savanna-heat" stroke={`url(#${steam})`}>
+                <path d="M0 0C-9-1-11-9-16-14S-29-17-34-27" strokeWidth="5.5" />
+                <path d="M3-13C-6-14-8-21-12-25S-22-31-23-35" strokeWidth="3.75" />
+              </g>
+            </g>
+          ))}
         </Pivot>
       </Pivot>
-      <g className="savanna-heat" fill="none" stroke={`url(#${steam})`}
-        strokeLinecap="round" aria-hidden="true">
-        <path d="M93 280c-11-9-11-19 1-31 9-9 8-17 2-25m19 39c-7-7-6-15 2-22 6-6 6-12 0-18"
-          strokeWidth="6" />
-        <path d="M294 277c10-10 10-17-1-27-8-8-8-18-2-27m22 37c8-7 8-15 0-23-5-5-5-12 1-18"
-          strokeWidth="5" />
-      </g>
     </>
   );
 }
