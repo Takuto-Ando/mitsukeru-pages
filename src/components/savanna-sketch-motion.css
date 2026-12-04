@@ -94,11 +94,11 @@
   }
 
   .savanna-watch {
-    animation: savanna-watch 6.5s 1.3s ease-in-out both;
+    animation: savanna-watch 6.5s 1.45s ease-in-out both;
   }
 
-  .savanna-tail-grounded {
-    animation: savanna-tail 3.25s 1.45s ease-in-out 2;
+  .savanna-tail-tip {
+    animation: savanna-tail 6.5s 1.45s ease-in-out both;
   }
 
   .savanna-listen-turn {
@@ -229,15 +229,19 @@
 }
 
 @keyframes savanna-watch {
-  0%, 50%, 100% { transform: none; }
-  24% { transform: rotate(-1.2deg); }
-  75% { transform: rotate(1.4deg); }
+  0%, 10%, 43%, 59%, 89%, 100% { transform: none; }
+  16%, 24% { transform: skewX(3.5deg); }
+  28% { transform: skewX(2.8deg); }
+  65%, 73% { transform: skewX(-4.2deg); }
+  77% { transform: skewX(-2.7deg); }
 }
 
 @keyframes savanna-tail {
-  0%, 100% { transform: none; }
-  28% { transform: rotate(-5deg); }
-  72% { transform: rotate(4deg); }
+  0%, 13%, 41%, 62%, 90%, 100% { transform: none; }
+  18%, 24% { transform: skewX(-4.5deg); }
+  28% { transform: skewX(-2.7deg); }
+  68%, 73% { transform: skewX(5.7deg); }
+  77% { transform: skewX(3.5deg); }
 }
 
 @keyframes savanna-listen-wave {

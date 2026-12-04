@@ -103,7 +103,7 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     const sourceBackground = backgroundLayers[id];
     if (sourceBackground)
       await expect(animation.locator(`image[href$="${sourceBackground}.svg"]`)).toBeVisible();
-    if (["meerkat", "meerkat-tail", "fennec-ears"].includes(id)) {
+    if (["meerkat", "fennec-ears"].includes(id)) {
       const breathing = animation.locator(".savanna-breathe");
       await expect(breathing).toHaveCSS("animation-name", "pitsune-breathe");
       await expect(breathing).toHaveCSS("animation-duration", "3.1s");
@@ -135,10 +135,33 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await expect(subject).toHaveCSS("opacity", "1");
       await seek(1600);
       expect(await cameraScale()).toBeCloseTo(1);
+
+      const fixedInk = animation.locator(".savanna-tail-grounded > g");
+      const fixedBody = animation.locator(".savanna-watch-body image");
+      const tip = animation.locator(".savanna-tail-tip");
+      const head = animation.locator(".savanna-watch");
+      const sceneMatrix = (layer: typeof tip) => layer.evaluate((element) => {
+        const target = element as SVGGraphicsElement;
+        const { a, b, c, d, e, f } = target.ownerSVGElement!
+          .getScreenCTM()!.inverse().multiply(target.getScreenCTM()!);
+        return [a, b, c, d, e, f];
+      });
+      const inkAtRest = await sceneMatrix(fixedInk);
+      const bodyAtRest = await sceneMatrix(fixedBody);
+      const tipAtRest = await sceneMatrix(tip);
+      await seek(2700);
+      expect(await sceneMatrix(fixedInk)).toEqual(inkAtRest);
+      expect(await sceneMatrix(fixedBody)).toEqual(bodyAtRest);
+      const tipChecking = await sceneMatrix(tip);
+      expect(Math.abs(tipChecking[2] - tipAtRest[2])).toBeGreaterThan(0.06);
+      expect(tipChecking.slice(4)).toEqual(tipAtRest.slice(4));
+      await expect(head).not.toHaveCSS("transform", "none");
+      await seek(4500);
+      await expect(tip).toHaveCSS("transform", "none");
+      await expect(head).toHaveCSS("transform", "none");
     }
-    if (id === "meerkat-tail" || id === "hippo-tail") {
-      const tail = animation.locator(id === "meerkat-tail"
-        ? ".savanna-tail-grounded" : ".savanna-hippo-tail");
+    if (id === "hippo-tail") {
+      const tail = animation.locator(".savanna-hippo-tail");
       const center = () => tail.evaluate((element) => {
         const target = element as SVGGElement;
         const point = new DOMPoint()
@@ -146,17 +169,12 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
           .matrixTransform(target.ownerSVGElement!.getScreenCTM()!.inverse());
         return [point.x, point.y];
       });
-      await seek(id === "meerkat-tail" ? 1600 : 0);
+      await seek(0);
       const initial = await center();
-      const initialTransform = await tail.evaluate((element) => getComputedStyle(element).transform);
-      await seek(id === "meerkat-tail" ? 2500 : 3300);
+      await seek(3300);
       const moved = await center();
       expect(moved[0]).toBeCloseTo(initial[0], 3);
       expect(moved[1]).toBeCloseTo(initial[1], 3);
-      if (id === "meerkat-tail") {
-        const movedTransform = await tail.evaluate((element) => getComputedStyle(element).transform);
-        expect(movedTransform).not.toBe(initialTransform);
-      }
     }
     if (id === "hippo-tail") {
       const mud = animation.locator(".hippo-mud");

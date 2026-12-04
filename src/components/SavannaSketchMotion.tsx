@@ -226,6 +226,7 @@ function MeerkatGlasses({ asset, ink }: MotionProps) {
 }
 
 function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
+  const watch = useId();
   const expectedRoot = { x: 172, y: 329 };
   const attachment = { x: 229, y: 401 };
   const scale = 0.43989;
@@ -238,6 +239,9 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
   ) ?? expectedRoot;
   const length = tail.reduce((lowest, point) => Math.max(lowest, point.y - root.y), 0) * scale;
   const stretch = length > 0 ? Math.min(2.15, Math.max(1, 64 / length)) : 1;
+  // A horizontal shear leaves its hinge still, so no gap opens in the ink.
+  const tailHinge = attachment.y + Math.min(16, length * stretch / 4);
+  const neck = { x: 195, y: 317 };
   const frameScale = resultFrame.width / figmaDrawingCard.width;
   const closeupOffset = {
     x: resultFrame.x + (root.x - figmaDrawingCard.x) * frameScale - attachment.x,
@@ -245,6 +249,20 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
   };
   return (
     <>
+      <defs>
+        <clipPath id={`${watch}-tail-root`}>
+          <rect width="402" height={tailHinge + 0.5} />
+        </clipPath>
+        <clipPath id={`${watch}-tail-tip`}>
+          <rect y={tailHinge} width="402" height={874 - tailHinge} />
+        </clipPath>
+        <clipPath id={`${watch}-body-lower`}>
+          <rect y={neck.y - 0.5} width="402" height={874 - neck.y + 0.5} />
+        </clipPath>
+        <clipPath id={`${watch}-body-upper`}>
+          <rect width="402" height={neck.y} />
+        </clipPath>
+      </defs>
       <g style={{
         "--closeup-x": `${closeupOffset.x}px`,
         "--closeup-y": `${closeupOffset.y}px`,
@@ -253,15 +271,22 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
         <Pivot {...attachment} className="savanna-watch-camera">
           <Layer asset={asset} name="sky" bleed />
           <g className="savanna-watch-subject">
-            <Pivot {...attachment} className="savanna-watch">
-              <Pivot {...attachment} className="savanna-breathe">
-                <Pivot {...attachment} className="savanna-tail-grounded">
-                  <g transform={`translate(${attachment.x} ${attachment.y}) scale(${scale} ${scale * stretch}) translate(${-root.x} ${-root.y})`}>
-                    {ink}
-                  </g>
-                </Pivot>
+            <g className="savanna-tail-grounded" clipPath={`url(#${watch}-tail-root)`}>
+              <g id={`${watch}-ink`}
+                transform={`translate(${attachment.x} ${attachment.y}) scale(${scale} ${scale * stretch}) translate(${-root.x} ${-root.y})`}>
+                {ink}
+              </g>
+            </g>
+            <Pivot x={attachment.x} y={tailHinge} className="savanna-tail-tip">
+              <use href={`#${watch}-ink`} clipPath={`url(#${watch}-tail-tip)`} />
+            </Pivot>
+            <g className="savanna-watch-body" clipPath={`url(#${watch}-body-lower)`}>
+              <g id={`${watch}-body`}>
                 <Layer asset={asset} name="body" />
-              </Pivot>
+              </g>
+            </g>
+            <Pivot {...neck} className="savanna-watch">
+              <use href={`#${watch}-body`} clipPath={`url(#${watch}-body-upper)`} />
             </Pivot>
           </g>
         </Pivot>
