@@ -62,9 +62,13 @@ export function ObservationPreferenceControls({
           data-long-age={startDesign && (preferences.age ?? 0) >= 100 ? true : undefined}
           onClick={() => setShowAges((open) => !open)}
         >
-          {startDesign
-            ? (preferences.age ?? <span className="observation-age-empty" />)
-            : ageLabel}
+          {!startDesign ? (
+            ageLabel
+          ) : preferences.age === undefined ? (
+            <span className="observation-age-empty" />
+          ) : (
+            <span className="observation-age-value">{preferences.age}</span>
+          )}
           {!startDesign && <ChevronDown aria-hidden="true" size={16} />}
         </button>
         {startDesign && <span aria-hidden="true">歳</span>}

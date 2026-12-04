@@ -185,9 +185,6 @@ test("エリアで未撮影だった最後の動物に名前を付けると紙�
   await button(page, "修正").click();
   await button(page, "キリン").click();
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "8");
-  await expect(page.locator(".album-confetti i").first()).toHaveCSS(
-    "animation-name",
-    "album-confetti-fall",
-  );
+  await expect(page.locator("canvas.album-confetti")).toBeVisible();
   await expect.poll(async () => (await savedObservations(page)).length).toBe(8);
 });

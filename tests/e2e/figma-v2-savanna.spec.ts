@@ -118,16 +118,49 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     if (id === "meerkat-tail" || id === "hippo-tail") {
       const tail = animation.locator(id === "meerkat-tail"
         ? ".savanna-tail-grounded" : ".savanna-hippo-tail");
-      const center = () => tail.evaluate((element) => {
-        const point = new DOMPoint().matrixTransform((element as SVGGElement).getScreenCTM()!);
+      const center = () => tail.evaluate((element, followsBody) => {
+        const target = element as SVGGElement;
+        let point = new DOMPoint().matrixTransform(target.getScreenCTM()!);
+        if (followsBody) {
+          const body = target.closest(".savanna-breathe")!;
+          const artwork = body.querySelector<SVGImageElement>('image[href$="meerkat-tail-body.svg"]')!;
+          point = point.matrixTransform(artwork.getScreenCTM()!.inverse());
+        }
         return [point.x, point.y];
-      });
+      }, id === "meerkat-tail");
       await seek(0);
       const initial = await center();
       await seek(id === "meerkat-tail" ? 720 : 3300);
       const moved = await center();
       expect(moved[0]).toBeCloseTo(initial[0], 3);
       expect(moved[1]).toBeCloseTo(initial[1], 3);
+    }
+    if (id === "meerkat") {
+      const lenses = animation.locator(".savanna-glint");
+      await expect(lenses).toHaveCount(2);
+      await expect(lenses.first()).toHaveCSS("animation-name", "gallery-photo-shine");
+      await seek(3730);
+      expect(Number(await lenses.first().evaluate((lens) => getComputedStyle(lens).opacity))).toBeGreaterThan(.1);
+    }
+    if (id === "meerkat-claws") {
+      const hole = animation.getByTestId("meerkat-dig-hole");
+      await expect(hole).toHaveCount(1);
+      await expect(animation.locator(".savanna-dig-particle")).toHaveCount(18);
+      await seek(0);
+      await expect(hole).toHaveCSS("opacity", "0");
+      await seek(910);
+      expect(Number(await animation.locator(".savanna-dig-dust")
+        .evaluate((dust) => getComputedStyle(dust).opacity))).toBeGreaterThan(.2);
+      await seek(6200);
+      await expect(hole).toHaveCSS("opacity", "1");
+    }
+    if (id === "fennec-tail") {
+      const left = animation.locator(".savanna-walk-left");
+      const right = animation.locator(".savanna-walk-right");
+      await expect(right).toHaveCSS("animation-delay", "-0.67s");
+      await seek(320);
+      await expect(left).not.toHaveCSS("transform", "none");
+      await expect(right).not.toHaveCSS("transform", "none");
     }
     for (const time of [0, 2400, 5250]) {
       await seek(time);

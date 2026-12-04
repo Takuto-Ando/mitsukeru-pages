@@ -32,7 +32,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     pens: ["#64482b", "#89633f"],
     inkLayer: "above",
     region: [89, 310, 224, 115],
-    layers: ["sky", "face", "eyes", "sun", "glasses"],
+    layers: ["sky", "face", "eyes", "sun", "glasses", "lenses"],
   },
   "meerkat-claws": {
     group: "meerkat",

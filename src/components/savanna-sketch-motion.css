@@ -1,14 +1,14 @@
 .savanna-dig-particle,
+.savanna-dig-dust,
 .savanna-heat,
 .savanna-listen-waves,
-.savanna-glint,
-.savanna-splash,
-.savanna-roar-lines {
+.savanna-glint {
   opacity: 0;
 }
 
-.savanna-hippo-water {
-  opacity: 0.55;
+.savanna-sand-relief {
+  filter: drop-shadow(0 1.15px 0.6px #b68c4d88)
+    drop-shadow(0 -0.9px 0.4px #f4dca0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -16,37 +16,31 @@
     animation: pitsune-breathe 3.1s ease-in-out infinite;
   }
 
-  .savanna-dig-left {
-    --hand-delay: 0s;
-  }
-
-  .savanna-dig-right {
-    --hand-delay: 0.55s;
-  }
-
   .savanna-dig-hand {
-    animation: savanna-dig 1.6s ease-in-out var(--hand-delay) 4;
+    animation: savanna-dig 1.55s ease-in-out var(--hand-delay) 4;
   }
 
   .savanna-hole,
-  .savanna-hole-rim,
-  .savanna-soil-pile {
+  .savanna-dig-dust {
     transform-origin: center;
     transform-box: fill-box;
-    animation: savanna-hole 6.8s ease-out var(--hand-delay) both;
   }
 
-  .savanna-hole-rim {
-    animation-delay: calc(var(--hand-delay) + 180ms);
+  .savanna-hole {
+    animation: savanna-hole 6.2s ease-out both;
   }
 
   .savanna-soil-pile {
-    animation-delay: calc(var(--hand-delay) + 540ms);
+    animation: savanna-appear 5s 950ms ease-out both;
+  }
+
+  .savanna-dig-dust {
+    animation: savanna-dig-dust 1.55s 640ms ease-out 4 both;
   }
 
   .savanna-dig-particle {
-    animation: savanna-soil-scatter 1.6s ease-out
-      calc(var(--hand-delay) + var(--particle-delay)) 4 both;
+    animation: savanna-soil-scatter 1.55s
+      calc(630ms + var(--particle-delay)) 4 both;
   }
 
   .savanna-sun {
@@ -60,7 +54,7 @@
   .savanna-glint {
     transform-box: fill-box;
     transform-origin: center;
-    animation: savanna-glint 0.78s ease-out 3.5s both;
+    animation: gallery-photo-shine 640ms ease-out 3.5s both;
   }
 
   .savanna-watch {
@@ -87,79 +81,61 @@
     animation: savanna-heat 1.43s ease-in-out 4.4s 3;
   }
 
-  .savanna-desert-rise {
-    animation: savanna-desert-rise 2.35s ease-out both;
-  }
-
   .savanna-ground-flow {
-    animation: savanna-ground-flow 1.25s linear 2.4s 4 both;
+    transform-box: view-box;
+    transform-origin: 50% 75%;
+    animation: savanna-ground-flow 1.34s linear 4 both;
   }
 
   .savanna-walking-body {
-    animation: savanna-walk-body 0.78s ease-in-out 2.28s 6;
+    animation: savanna-walk-body 0.67s ease-in-out 8;
   }
 
   .savanna-fennec-tail {
-    animation: savanna-fennec-tail 1.65s ease-in-out 0.55s 4;
+    animation: savanna-fennec-tail 1.34s ease-in-out 4;
   }
 
   .savanna-walk-left {
-    animation: savanna-step 1.56s ease-in-out 2.28s 3;
+    animation: savanna-step 1.34s ease-in-out 4;
   }
 
   .savanna-walk-right {
-    animation: savanna-step 1.56s ease-in-out 3.06s 3;
+    animation: savanna-step 1.34s ease-in-out -0.67s 5;
   }
 
-  .savanna-hippo-tail {
-    animation: savanna-hippo-tail 5.85s ease-in-out both;
-  }
-
-  .savanna-tail-mark {
-    animation: savanna-appear 0.6s ease-in 2.15s both;
-  }
-
-  .savanna-splash {
-    animation: savanna-splash 1.05s ease-out var(--splash-delay) both;
-  }
-
-  .savanna-roar {
-    animation: savanna-roar 5.6s cubic-bezier(.35, .05, .3, 1) both;
-  }
-
-  .savanna-roar-lines {
-    animation: savanna-roar-lines 5.6s ease-out both;
-  }
-
-  .savanna-grown-quill {
-    animation: savanna-quill-grow 0.75s cubic-bezier(.3, .12, .3, 1) both;
-  }
-
-  .savanna-quills-sky {
-    animation: savanna-appear 1.8s ease-in-out 4.96s both;
-  }
 }
 
 @keyframes savanna-dig {
   0%, 100% { transform: none; }
-  34% { transform: translateY(calc(-1 * var(--dig-reach))) scaleY(1.025); }
-  55% { transform: translateY(calc(-0.7 * var(--dig-reach))) scaleY(0.99); }
-  77% { transform: translateY(9px); }
+  19% { transform: translateX(calc(var(--dig-x) * .27)) scaleY(.91); }
+  42% { transform: translateX(var(--dig-x)) rotate(var(--dig-turn)) scaleY(var(--dig-length)); }
+  49% { transform: translateX(var(--dig-x)) rotate(var(--dig-turn)) scaleY(calc(var(--dig-length) * .98)); }
+  68% { transform: translateX(calc(var(--dig-x) * .47)) rotate(calc(var(--dig-turn) * .65)) scaleY(.94); }
 }
 
 @keyframes savanna-hole {
-  0%, 6% { opacity: 0; transform: scale(0.23, 0.12); }
-  18% { opacity: 0.7; transform: scale(0.43, 0.31); }
-  37% { opacity: 1; transform: scale(0.63, 0.47); }
-  64% { transform: scale(0.83, 0.72); }
-  100% { transform: none; }
+  0%, 10% { opacity: 0; transform: scale(.17, .13); }
+  14%, 34% { opacity: .84; transform: scale(.42, .34); }
+  40%, 59% { opacity: 1; transform: scale(.63, .56); }
+  65%, 84% { opacity: 1; transform: scale(.82, .79); }
+  91%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes savanna-dig-dust {
+  0% { opacity: 0; transform: scale(.24); }
+  11% { opacity: .86; transform: translateY(-3px) scale(.82); }
+  30% { opacity: .64; transform: translateY(-17px) scale(1.34); }
+  76%, 100% { opacity: 0; transform: translateY(-29px) scale(1.86); }
 }
 
 @keyframes savanna-soil-scatter {
-  0%, 31%, 100% { opacity: 0; transform: none; }
-  34% { opacity: 0.9; transform: none; }
-  57% { opacity: 0.85; transform: translate(calc(var(--scatter-x) * 0.7), var(--scatter-up)); }
-  84% { opacity: 0; transform: translate(var(--scatter-x), 36px); }
+  0% { opacity: 0; transform: none; }
+  7% { opacity: 1; transform: translate(calc(var(--scatter-x) * .23), calc(var(--scatter-up) * .55)); }
+  22% { opacity: 1; transform: translate(calc(var(--scatter-x) * .55), var(--scatter-up)) rotate(calc(var(--scatter-spin) * .57)); }
+  35% { opacity: .97; transform: translate(calc(var(--scatter-x) * .79), calc(var(--scatter-up) * .67)) rotate(calc(var(--scatter-spin) * .8)); }
+  47% { opacity: .94; transform: translate(var(--scatter-x), var(--scatter-down)) rotate(var(--scatter-spin)); }
+  53% { opacity: .76; transform: translate(var(--scatter-x), calc(var(--scatter-down) - 2px)) rotate(var(--scatter-spin)); }
+  70%, 100% { opacity: 0; transform: translate(var(--scatter-x), var(--scatter-down)) rotate(var(--scatter-spin)); }
 }
 
 @keyframes savanna-sun-rise {
@@ -173,12 +149,6 @@
   to { opacity: 1; }
 }
 
-@keyframes savanna-glint {
-  0% { opacity: 0; transform: scale(.3) rotate(-18deg); }
-  43% { opacity: 1; transform: scale(1.1) rotate(8deg); }
-  100% { opacity: 0; transform: scale(.45) rotate(24deg); }
-}
-
 @keyframes savanna-watch {
   0%, 50%, 100% { transform: none; }
   18% { transform: rotate(-2.8deg); }
@@ -189,8 +159,8 @@
 
 @keyframes savanna-tail {
   0%, 100% { transform: none; }
-  33% { transform: rotate(3.2deg); }
-  67% { transform: rotate(-2.4deg); }
+  33% { transform: scaleX(1.075) skewY(1.8deg); }
+  67% { transform: scaleX(.93) skewY(-2deg); }
 }
 
 @keyframes savanna-listen-wave {
@@ -211,11 +181,6 @@
   100% { opacity: 0; transform: translateY(-30px); }
 }
 
-@keyframes savanna-desert-rise {
-  0% { opacity: 0; transform: translateY(265px); }
-  100% { opacity: 1; transform: none; }
-}
-
 @keyframes savanna-ground-flow {
   0%, 100% { opacity: 1; transform: none; }
   58% { opacity: 0; transform: translateY(33px) scale(1.05); }
@@ -224,8 +189,8 @@
 
 @keyframes savanna-step {
   0%, 100% { transform: none; }
-  30% { transform: rotate(-5deg) scaleY(.81); }
-  64% { transform: rotate(4deg) scaleY(1.026); }
+  27% { transform: translateY(-3px) rotate(-3.7deg) scaleY(.88); }
+  61% { transform: translateY(3px) rotate(3.3deg) scaleY(1.025); }
 }
 
 @keyframes savanna-walk-body {
@@ -237,44 +202,4 @@
   0%, 100% { transform: none; }
   27% { transform: rotate(9deg); }
   72% { transform: rotate(-9deg); }
-}
-
-@keyframes savanna-hippo-tail {
-  0%, 100% { transform: none; }
-  18% { transform: rotate(8deg); }
-  31% { transform: rotate(-14deg); }
-  42% { transform: rotate(23deg); }
-  49% { transform: rotate(-34deg); }
-  55%, 65%, 75%, 85% { transform: rotate(37deg); }
-  60%, 70%, 80%, 90% { transform: rotate(-38deg); }
-  96% { transform: rotate(11deg); }
-}
-
-@keyframes savanna-splash {
-  0% { opacity: 0; transform: none; }
-  12% { opacity: 1; }
-  48% { transform: translate(calc(var(--scatter-x) * .7), var(--scatter-up)); }
-  89% { opacity: 1; transform: translate(var(--scatter-x), var(--scatter-land)); }
-  100% { opacity: .76; transform: translate(var(--scatter-x), var(--scatter-land)); }
-}
-
-@keyframes savanna-roar {
-  0%, 100% { transform: none; }
-  24% { transform: scale(.94, .945) translateY(10px); }
-  32% { transform: scale(1.034, 1.02) translateY(-8px); }
-  36%, 44%, 52%, 61% { transform: scale(1.04, 1.025) translateY(-3px); }
-  40%, 48%, 57%, 66% { transform: scale(1.015, 1.043) translateY(1px); }
-  82% { transform: scale(1.004, 1.012); }
-}
-
-@keyframes savanna-roar-lines {
-  0%, 24%, 81%, 100% { opacity: 0; }
-  34%, 47%, 65% { opacity: 1; }
-  40%, 54% { opacity: .43; }
-}
-
-@keyframes savanna-quill-grow {
-  0% { opacity: 0; transform: scale(0.025, .32); }
-  46% { opacity: 1; }
-  100% { transform: none; }
 }

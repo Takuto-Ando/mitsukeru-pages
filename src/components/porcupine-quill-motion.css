@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+  .porcupine-quill-grow {
+    transform-origin: 0 0;
+    animation: porcupine-quill-grow 0.74s cubic-bezier(0.3, 0.12, 0.3, 1) both;
+  }
+
+  .porcupine-quill-sky {
+    animation: porcupine-quill-sky 1.8s ease-in-out 4.96s both;
+  }
+}
+
+@keyframes porcupine-quill-grow {
+  from { opacity: 0; transform: scale(0.025, 0.45); }
+  42% { opacity: 1; }
+  to { transform: none; }
+}
+
+@keyframes porcupine-quill-sky {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

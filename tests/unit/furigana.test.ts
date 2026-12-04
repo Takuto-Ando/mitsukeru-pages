@@ -1,4 +1,6 @@
 import { test, expect } from "vitest";
+import { photoReviewSummary } from "../../src/content/photoReviewSummaries";
+import { savannaSketches } from "../../src/content/savannaSketches";
 import { furiganaSegments } from "../../src/furigana/tokenize";
 
 test("もう一度では一度だけにふりがなを付ける", () => {
@@ -64,5 +66,70 @@ test("トップの「動きだせ」では送り仮名に重ねず、動に「�
   expect(furiganaSegments("描きたせ、動きだせ！")).toContainEqual({
     text: "動",
     reading: "うご",
+  });
+});
+
+test("草原の新しい8課題と撮影カードでは漢字を文脈に合う読みで振る", () => {
+  const expected = {
+    meerkat: {
+      目周り: "めまわり",
+      日差: "ひざ",
+      吸収: "きゅうしゅう",
+      和: "やわ",
+    },
+    "meerkat-claws": {
+      前足: "まえあし",
+      後ろ足: "うしろあし",
+      爪: "つめ",
+      巣: "す",
+    },
+    "meerkat-tail": { 尻尾: "しっぽ", 敵: "てき", 棒: "ぼう" },
+    "fennec-ears": {
+      耳: "みみ",
+      気配: "けはい",
+      察知: "さっち",
+      体温: "たいおん",
+    },
+    "fennec-tail": { 尻尾: "しっぽ", 砂漠: "さばく", 居場所: "いばしょ" },
+    "hippo-tail": {
+      平たい: "ひらたい",
+      三角: "さんかく",
+      糞: "ふん",
+      撒: "ま",
+      散: "ち",
+    },
+    "hippo-teeth": {
+      歯: "は",
+      天敵: "てんてき",
+      戦: "たたか",
+      縄張り: "なわばり",
+    },
+    "kyoto-h-cristata": {
+      針: "はり",
+      警告色: "けいこくしょく",
+      夜間: "やかん",
+      威嚇: "いかく",
+    },
+  };
+  for (const [id, words] of Object.entries(expected)) {
+    const { group, animal, part, prompt, explanation } = savannaSketches[id];
+    const segments = [
+      `${animal}の${part}`,
+      prompt,
+      ...explanation,
+      photoReviewSummary(group)!,
+    ].flatMap(furiganaSegments);
+    for (const [text, reading] of Object.entries(words))
+      expect(segments, id).toContainEqual({ text, reading });
+    expect(
+      segments.filter(({ text, reading }) =>
+        !reading && /[\p{Script=Han}々]/u.test(text),
+      ),
+      id,
+    ).toEqual([]);
+  }
+  expect(furiganaSegments(photoReviewSummary("hippo")!)).toContainEqual({
+    text: "上がって",
+    reading: "あがって",
   });
 });

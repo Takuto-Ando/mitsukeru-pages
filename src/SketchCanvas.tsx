@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { sketchPresentationFor, type PenColors } from "./content/sketchPresentation";
 import { prepareFigmaSketchCard } from "./content/figmaSketchCards";
 import { SceneBase, SceneForeground, SceneRegions } from "./components/ObservationScene";
-import { drawingInkClip } from "./drawing/inkClip";
+import { drawingInkClip, drawingInkPosition } from "./drawing/inkClip";
 import { TargetRegions } from "./components/TargetRegions";
 import type { DrawingAction } from "./drawing/history";
 import { eraseStrokes } from "./drawing/erase";
@@ -150,17 +150,12 @@ export function SketchCanvas({
   const ref = canvasRef ?? ownCanvas;
   const inkClip = useMemo(() => drawingInkClip(scene), [scene]);
 
-  function insideInkClip(position: Point) {
-    if (!inkClip) return true;
+  function inkPosition(position: Point) {
+    if (!inkClip) return position;
     const context = ref.current?.getContext("2d");
-    if (!context) return false;
-    // Pointer positions are in logical scene units, whereas the canvas
-    // also applies a device-pixel transform when painting.
-    context.save();
-    context.resetTransform();
-    const inside = context.isPointInPath(inkClip, position.x, position.y);
-    context.restore();
-    return inside;
+    if (!context) return;
+    const tolerance = scene.id === "kyoto-h-cristata" ? 12 : 0;
+    return drawingInkPosition(context, inkClip, position, tolerance);
   }
   const active = useRef<number | null>(null),
     current = useRef<Stroke>([]);
@@ -928,8 +923,9 @@ export function SketchCanvas({
                     event.button !== 0
                   )
                     return;
-                  const position = point(event);
-                  if (!erase && !insideInkClip(position)) return;
+                  const rawPosition = point(event);
+                  const position = erase ? rawPosition : inkPosition(rawPosition);
+                  if (!position) return;
                   event.preventDefault();
                   active.current = event.pointerId;
                   activeTool.current = erase ? "eraser" : "pen";
@@ -997,13 +993,17 @@ export function SketchCanvas({
                       finish();
                       return;
                     }
-                    const position = point(sample, rect);
-                    if (activeTool.current === "pen" && !insideInkClip(position)) {
-                      finish();
-                      return;
+                    const rawPosition = point(sample, rect);
+                    if (activeTool.current === "eraser") {
+                      eraseAt(rawPosition);
+                    } else {
+                      const position = inkPosition(rawPosition);
+                      if (!position) {
+                        finish();
+                        return;
+                      }
+                      append(position);
                     }
-                    if (activeTool.current === "eraser") eraseAt(position);
-                    else append(position);
                   }
                   paint();
                 }}
@@ -1013,8 +1013,8 @@ export function SketchCanvas({
                     .closest(".drawing-paper")!
                     .getBoundingClientRect();
                   if (activeTool.current === "pen" && insidePaper(event, paper)) {
-                    const position = point(event);
-                    if (insideInkClip(position)) append(position);
+                    const position = inkPosition(point(event));
+                    if (position) append(position);
                   }
                   finish();
                 }}

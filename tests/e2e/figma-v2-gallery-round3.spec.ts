@@ -396,17 +396,42 @@ test("未表示の写真とスケッチは初回に光り、再び表示して�
   )).toEqual(expect.arrayContaining(["sketch:gallery-round3-13", "photo:gallery-round3-0"]));
 });
 
-test("完了したエリアと全30種のボックスを開くと紙吹雪が出る", async ({ page }) => {
+test("完了したエリアと全30種のボックスで紙吹雪が左右から出る", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await savedGallery(page, false, true);
-  const confetti = page.locator(".album-confetti i").first();
+  const confetti = page.locator("canvas.album-confetti");
+  const expectBothSides = () =>
+    expect.poll(() => confetti.evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const { width, height } = canvas;
+      if (width <= 1 || height <= 1) return false;
+      const pixels = canvas.getContext("2d")!.getImageData(
+        0,
+        Math.floor(height * 0.34),
+        width,
+        Math.floor(height * 0.49),
+      ).data;
+      let left = 0;
+      let right = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] < 140) continue;
+        const x = Math.floor(i / 4) % width;
+        if (x < width / 4) left++;
+        if (x > width * 3 / 4) right++;
+        if (left > 50 && right > 50) return true;
+      }
+      return false;
+    })).toBe(true);
+
   await expect(page.locator(".album-count")).toHaveText("8/8");
-  await expect(confetti).toHaveCSS("animation-name", "album-confetti-fall");
+  await expectBothSides();
   await button(page, "マイアルバムに戻る").click();
   await expect(confetti).toHaveCount(0);
   await button(page, "すべての動物").click();
   await expect(page.locator(".album-count")).toHaveText("30/30");
-  await expect(confetti).toHaveCSS("animation-name", "album-confetti-fall");
+  await expectBothSides();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(confetti).toBeHidden();
 });
 
 test("同じ記録の写真とスケッチを1回の操作で共有し、非対応環境では保存できる", async ({

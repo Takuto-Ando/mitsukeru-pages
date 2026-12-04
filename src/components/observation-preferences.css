@@ -166,24 +166,30 @@
 }
 
 .observation-start-controls .observation-age-row > button {
+  --age-digit-spacing: 0.14em;
   display: grid;
   width: 108px;
   height: 76px;
   place-items: center;
-  padding: 8px 0 0;
+  padding: 0;
   border: 0;
   border-radius: 11px;
   background: #fff;
   color: var(--age-ink);
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 15%);
   font-size: 58.57px;
-  letter-spacing: 0.14em;
   line-height: 1;
 }
 
 .observation-start-controls .observation-age-row > button[data-long-age] {
+  --age-digit-spacing: 0.08em;
   font-size: 43px;
-  letter-spacing: 0.08em;
+}
+
+.observation-age-value {
+  /* Balance the spacing that CSS also adds after the final digit. */
+  margin-inline-end: calc(-1 * var(--age-digit-spacing));
+  letter-spacing: var(--age-digit-spacing);
 }
 
 .observation-start-controls .observation-age-row > span {
@@ -196,7 +202,6 @@
 .observation-age-empty {
   display: flex;
   gap: 16px;
-  translate: 0 9px;
 }
 
 .observation-age-empty::before,

@@ -30,6 +30,17 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   );
   await expect(button("難易度 かんたん")).toBeVisible();
   const panel = start.locator(".observation-start-panel");
+  const centeredAgeDigits = (name: string) =>
+    button(name).evaluate((element) => {
+      const digits = element.querySelector<HTMLElement>(".observation-age-value")!;
+      const text = digits.getBoundingClientRect();
+      const frame = element.getBoundingClientRect();
+      const trailingSpace = parseFloat(getComputedStyle(digits).letterSpacing);
+      return {
+        x: (text.left + text.right - trailingSpace - frame.left - frame.right) / 2,
+        y: (text.top + text.bottom - frame.top - frame.bottom) / 2,
+      };
+    });
   await page.setViewportSize({ width: 402, height: 874 });
   await expect(panel).toHaveCSS("width", "363px");
   const designPanel = (await panel.boundingBox())!;
@@ -45,6 +56,9 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   expect(Math.abs(defaultDifficulty.y - designPanel.y - 276.83)).toBeLessThan(1);
   expect(Math.abs(consentRow.y - designPanel.y - 328)).toBeLessThan(1);
   expect(submit.y - consentRow.y - consentRow.height).toBeCloseTo(27, 0);
+  const initialDigits = await centeredAgeDigits("10歳");
+  expect(Math.abs(initialDigits.x)).toBeLessThan(1);
+  expect(Math.abs(initialDigits.y)).toBeLessThan(1);
   await page.setViewportSize({ width: 320, height: 568 });
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(289, 0);
   const panelY = (await panel.boundingBox())!.y;
@@ -71,6 +85,9 @@ test("年齢の自動設定・手動変更・チュートリアル再開と難�
   await expect(button("難易度 ふつう")).toBeVisible();
   await button("11歳").click();
   await ages.getByRole("button", { name: "18歳", exact: true }).click();
+  const updatedDigits = await centeredAgeDigits("18歳");
+  expect(Math.abs(updatedDigits.x)).toBeLessThan(1);
+  expect(Math.abs(updatedDigits.y)).toBeLessThan(1);
   await expect(button("難易度 むずかしい")).toBeVisible();
   await button("ふりがな OFF").click();
   await button("難易度 むずかしい").click();

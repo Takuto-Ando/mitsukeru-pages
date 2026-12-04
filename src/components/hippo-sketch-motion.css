@@ -1,0 +1,169 @@
+.hippo-mud,
+.hippo-mud-tail,
+.hippo-roar-ring,
+.hippo-roar-speed {
+  opacity: 0;
+}
+
+.hippo-roar-water {
+  opacity: .55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hippo-tail-scene {
+    --mud-release: 1.94s;
+  }
+
+  .savanna-hippo-tail {
+    animation: hippo-tail-swing 5.4s ease-in-out both;
+  }
+
+  .hippo-mud {
+    opacity: 1;
+  }
+
+  .hippo-mud-sheet {
+    animation: hippo-mud-sheet .65s ease-out var(--mud-release) both;
+  }
+
+  .hippo-mud-tail {
+    animation: hippo-mud-cling .35s ease-out calc(var(--mud-release) + 60ms) both;
+  }
+
+  .hippo-mud-streak {
+    animation: hippo-mud-flight .84s linear
+      calc(var(--mud-release) + 100ms + var(--mud-delay)) both;
+  }
+
+  .hippo-mud-puddle {
+    animation: hippo-mud-land .33s ease-out
+      calc(var(--mud-release) + 890ms + var(--mud-delay)) both;
+  }
+
+  .hippo-roar-scene {
+    --hippo-roar-impact: 1.76s;
+  }
+
+  .hippo-roar-pose {
+    animation: hippo-roar-pose 4.9s ease-in-out both;
+  }
+
+  .hippo-roar-camera {
+    animation: hippo-roar-shake .37s ease-out var(--hippo-roar-impact) both;
+  }
+
+  .hippo-roar-pant {
+    animation: hippo-roar-pant .42s ease-in-out
+      calc(var(--hippo-roar-impact) + 120ms) 5 both;
+  }
+
+  .hippo-roar-ring {
+    animation: hippo-roar-pressure .85s ease-out
+      calc(var(--hippo-roar-impact) + var(--ring-offset)) both;
+  }
+
+  .hippo-roar-speed {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: hippo-roar-speed .56s ease-out var(--hippo-roar-impact) both;
+  }
+}
+
+@keyframes hippo-tail-swing {
+  0%, 36%, 100% { transform: none; }
+  14% { transform: rotate(8deg); }
+  24% { transform: rotate(-14deg); }
+  30% { transform: rotate(21deg); }
+  43%, 54%, 64%, 73%, 81%, 89% { transform: rotate(-38deg); }
+  49%, 59%, 69%, 77%, 85%, 93% { transform: rotate(37deg); }
+  97% { transform: rotate(-12deg); }
+}
+
+@keyframes hippo-mud-sheet {
+  0% { opacity: 0; transform: scale(.15, .1); }
+  21% { opacity: 1; transform: scale(.85, 1.25); }
+  42% { opacity: 1; transform: translateY(7px) scale(1.4, 1.18); }
+  75% { opacity: .84; transform: translateY(24px) scale(1.73, .72); }
+  100% { opacity: 0; transform: translateY(40px) scale(1.85, .45); }
+}
+
+@keyframes hippo-mud-cling {
+  from { opacity: 0; transform: scaleY(.45); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hippo-mud-flight {
+  0% { opacity: 0; transform: scale(.3, .45); }
+  16% {
+    opacity: 1;
+    transform: translate(var(--mud-short-x), -16px) rotate(var(--mud-angle)) scale(.76, 1.55);
+  }
+  54% {
+    opacity: 1;
+    transform: translate(var(--mud-high-x), var(--mud-rise)) rotate(var(--mud-angle)) scale(.9, 1.15);
+  }
+  79% {
+    opacity: 1;
+    transform: translate(calc(var(--mud-x) * .88), calc(var(--mud-rise) * .38))
+      rotate(calc(var(--mud-angle) * -.4)) scale(.77, 1.12);
+  }
+  94% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--mud-x), var(--mud-fall)) scale(1.65, .22);
+  }
+}
+
+@keyframes hippo-mud-land {
+  0% { opacity: 0; transform: scale(.22, .36); }
+  36% { opacity: 1; transform: scale(1.12, 1.16); }
+  100% { opacity: .92; transform: none; }
+}
+
+@keyframes hippo-roar-pose {
+  0%, 9% {
+    transform: none;
+    animation-timing-function: cubic-bezier(.42, 0, .18, 1);
+  }
+  35% {
+    transform: translateY(8px) scale(.835, .805);
+    animation-timing-function: cubic-bezier(.08, .74, .25, 1);
+  }
+  40% {
+    transform: translate(-1.5px, -1.5px) scale(1.009, 1.135);
+    animation-timing-function: cubic-bezier(.15, .54, .26, 1);
+  }
+  48% { transform: translate(-1px, -1px) scale(1.003, 1.112); }
+  77% { transform: scale(1, 1.092); }
+  100% { transform: none; }
+}
+
+@keyframes hippo-roar-pant {
+  0%, 100% { transform: none; }
+  34% { transform: translate(.7px, -2px) scale(.999, 1.013); }
+  68% { transform: translate(-.7px, .8px) scale(1.001, .993); }
+}
+
+@keyframes hippo-roar-shake {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-1.25px, 1.8px); }
+  31% { transform: translate(1.3px, -1.6px); }
+  48% { transform: translate(-.95px, 1px); }
+  64% { transform: translate(.8px, -.6px); }
+  81% { transform: translate(-.45px, .25px); }
+}
+
+@keyframes hippo-roar-pressure {
+  0% { opacity: 0; transform: scale(.43); }
+  24% { opacity: .86; }
+  52% { opacity: .54; }
+  100% { opacity: 0; transform: scale(2.55, 1.95); }
+}
+
+@keyframes hippo-roar-speed {
+  0% { opacity: 0; transform: scale(.87); }
+  19% { opacity: .94; }
+  33% { opacity: .56; transform: scale(1.01); }
+  50% { opacity: .86; transform: scale(1.07); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
