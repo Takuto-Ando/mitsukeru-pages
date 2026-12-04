@@ -38,17 +38,16 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
     },
   ].map((paw) => {
     const [a, b, c, d, e, f] = paw.matrix;
-    const reachX = 17 * paw.inward;
-    const reachY = 18;
+    const reachX = 22 * paw.inward;
+    const reachY = -4;
     const turn = 9 * paw.inward;
-    const scaleX = 0.87;
-    const scaleY = 0.89;
+    const scale = 0.83;
     const angle = (turn * Math.PI) / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const contactPoint = ({ x, y }: Point) => {
-      const dx = (a * x + c * y + e - paw.wrist) * scaleX;
-      const dy = (b * x + d * y + f - wristY) * scaleY;
+      const dx = (a * x + c * y + e - paw.wrist) * scale;
+      const dy = (b * x + d * y + f - wristY) * scale;
       return {
         x: paw.wrist + reachX + dx * cos - dy * sin,
         y: wristY + reachY + dx * sin + dy * cos,
@@ -65,13 +64,13 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
     return {
       ...paw,
       tip,
-      contact: `translate(${reachX}px, ${reachY}px) rotate(${turn}deg) scale(${scaleX}, ${scaleY})`,
+      contact: `translate(${reachX}px, ${reachY}px) rotate(${turn}deg) scale(${scale})`,
     };
   });
   const [left, right] = hands;
   const center = {
     x: (left.tip.x + right.tip.x) / 2,
-    y: (left.tip.y + right.tip.y) / 2 + 9,
+    y: (left.tip.y + right.tip.y) / 2 + 6,
   };
   const contactSpan = Math.abs(left.tip.x - right.tip.x);
   const holeWidth = Math.min(1.48, Math.max(1, contactSpan / 104));
@@ -150,7 +149,7 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
             <path
               className="savanna-dig-grooves"
               d="M-7-2q-4 6-9 9m16-5q-4 6-9 10m16-8q-3 5-8 9"
-              transform={`scale(${inward} 1)`}
+              transform={`scale(${inward * 1.65} 1)`}
               fill="none"
               stroke="#744727"
               strokeWidth="2"
@@ -163,8 +162,8 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
             </g>
             {Array.from({ length: 9 }, (_, index) => {
               const direction = index % 4 === 0 ? inward : -inward;
-              const fly = direction * (20 + index * 9);
-              const rise = 20 + (index % 5) * 8;
+              const fly = direction * (14 + index * 7);
+              const travel = 25 + (index % 5) * 9;
               const size = 0.65 + ((index * 7) % 9) * 0.19;
               return (
                 <g
@@ -174,8 +173,7 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
                     {
                       "--particle-delay": `${(index % 6) * 28}ms`,
                       "--scatter-x": `${fly}px`,
-                      "--scatter-up": `${-rise}px`,
-                      "--scatter-down": `${49 + (index % 5) * 11}px`,
+                      "--scatter-y": `${travel}px`,
                       "--scatter-spin": `${direction * (100 + (index % 4) * 65)}deg`,
                     } as CSSProperties
                   }

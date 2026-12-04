@@ -239,17 +239,18 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       const hole = animation.getByTestId("meerkat-dig-hole");
       const hands = animation.locator(".savanna-dig-hand");
       const dust = animation.locator(".savanna-dig-dust");
-      const pawScale = (index: number) =>
-        hands.nth(index).evaluate((paw) => {
-          const matrix = new DOMMatrixReadOnly(getComputedStyle(paw).transform);
-          return Math.hypot(matrix.a, matrix.b);
-        });
-      const clawY = (index: number) =>
+      const pawPose = (index: number) =>
         hands.nth(index).locator("image").evaluate((image, x) => {
           const paw = image as SVGImageElement;
-          return new DOMPoint(x, 370)
-            .matrixTransform(paw.getScreenCTM()!)
-            .matrixTransform(paw.ownerSVGElement!.getScreenCTM()!.inverse()).y;
+          const matrix = paw.ownerSVGElement!.getScreenCTM()!.inverse()
+            .multiply(paw.getScreenCTM()!);
+          const tip = new DOMPoint(x, 370).matrixTransform(matrix);
+          return {
+            x: tip.x,
+            y: tip.y,
+            angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+            scale: Math.hypot(matrix.a, matrix.b),
+          };
         }, index === 0 ? 147 : 253);
       const contactInsideHole = (index: number) =>
         dust.nth(index).evaluate((cloud) => {
@@ -268,13 +269,12 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
       await expect(animation.locator(".savanna-dig-particle")).toHaveCount(18);
       await seek(0);
       await expect(hole).toHaveCSS("opacity", "0");
-      await seek(456);
-      const raisedY = await clawY(0);
-      await seek(700);
-      expect(await pawScale(0)).toBeLessThan(0.9);
-      expect(await contactInsideHole(0)).toBe(true);
-      const plantedY = await clawY(0);
-      expect(plantedY - raisedY).toBeGreaterThan(20);
+      const leftRest = await pawPose(0);
+      await seek(646);
+      const leftPlanted = await pawPose(0);
+      expect(leftPlanted.x - leftRest.x).toBeGreaterThan(30);
+      expect(leftRest.y - leftPlanted.y).toBeGreaterThan(10);
+      expect(leftPlanted.angle).toBeGreaterThan(0);
       await seek(1010);
       expect(
         Number(
@@ -284,11 +284,16 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
         ),
       ).toBeGreaterThan(0.2);
       await expect(dust.last()).toHaveCSS("opacity", "0");
-      await seek(1121);
-      expect(await pawScale(0)).toBeGreaterThan(1.05);
-      expect(await clawY(0)).toBeGreaterThan(plantedY);
-      await seek(1650);
-      expect(await pawScale(1)).toBeLessThan(0.9);
+      await seek(1216);
+      const leftRaked = await pawPose(0);
+      expect(leftPlanted.x - leftRaked.x).toBeGreaterThan(45);
+      expect(leftRaked.y - leftPlanted.y).toBeGreaterThan(12);
+      expect(leftRaked.angle).toBeLessThan(0);
+      expect(Math.abs(leftRaked.scale - leftPlanted.scale)).toBeLessThan(0.05);
+      await seek(1596);
+      expect((await pawPose(1)).angle).toBeLessThan(0);
+      await seek(1790);
+      expect(await contactInsideHole(0)).toBe(true);
       expect(await contactInsideHole(1)).toBe(true);
       await seek(6650);
       await expect(hole).toHaveCSS("opacity", "1");
