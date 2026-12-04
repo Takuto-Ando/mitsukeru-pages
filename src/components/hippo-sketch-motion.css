@@ -13,6 +13,11 @@
     animation: hippo-tail-swing var(--hippo-tail-duration) ease-in-out both;
   }
 
+  .hippo-tail-breathing {
+    animation: hippo-tail-breathe calc(var(--hippo-tail-duration) / 2)
+      ease-in-out 2 both;
+  }
+
   .hippo-mud {
     opacity: 1;
   }
@@ -70,6 +75,16 @@
   43%, 54%, 64%, 73%, 81%, 89% { transform: rotate(-38deg); }
   49%, 59%, 69%, 77%, 85%, 93% { transform: rotate(37deg); }
   97% { transform: rotate(-12deg); }
+}
+
+@keyframes hippo-tail-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.02);
+  }
 }
 
 @keyframes hippo-mud-flight {

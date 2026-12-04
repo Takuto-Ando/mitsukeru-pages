@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import type { Point } from "../types";
 import { GroundTexture } from "./GroundTexture";
 import {
@@ -18,6 +18,7 @@ const rearTail = {
 };
 
 const tailSwingDuration = 5400;
+const rearLegBase = 452;
 
 // Times are percentages of the tail swing. Between turns, the spray follows the sweep.
 const mudSprays = [
@@ -180,6 +181,7 @@ export function HippoScatter({
   strokes,
   drawingHeight,
 }: MotionProps) {
+  const bodyClip = useId();
   const points = strokes.flatMap((stroke) =>
     stroke.map((point) => inFigma(point, drawingHeight)),
   );
@@ -202,7 +204,21 @@ export function HippoScatter({
       <path d="M45 465H355V537H45Z" fill="#b7a276" />
       <Layer asset={asset} name="sky" />
       <Layer asset={asset} name="ground" />
-      <Layer asset={asset} name="body" />
+      <defs>
+        <g id={`${bodyClip}-art`}>
+          <Layer asset={asset} name="body" />
+        </g>
+        <clipPath id={`${bodyClip}-torso`}>
+          <rect width="402" height={rearLegBase + 1} />
+        </clipPath>
+        <clipPath id={`${bodyClip}-feet`}>
+          <rect y={rearLegBase} width="402" height={874 - rearLegBase} />
+        </clipPath>
+      </defs>
+      <Pivot x={pivot.x} y={rearLegBase} className="hippo-tail-breathing">
+        <use href={`#${bodyClip}-art`} clipPath={`url(#${bodyClip}-torso)`} />
+      </Pivot>
+      <use href={`#${bodyClip}-art`} clipPath={`url(#${bodyClip}-feet)`} />
       <MudSpray tip={tip} />
       <Pivot {...pivot} className="savanna-hippo-tail">
         <PositionedInk from={from} to={to} scale={scale}>
