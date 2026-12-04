@@ -7,6 +7,7 @@ import {
   type AnimalResultMotion,
 } from "../content/sketchPresentation";
 import type { Point, Stroke } from "../types";
+import { GroundTexture } from "./GroundTexture";
 import { SavannaSketchMotion } from "./SavannaSketchMotion";
 import "./animal-sketch-motion.css";
 
@@ -17,6 +18,7 @@ const flamingoFrame = { x: 47.16, y: 188.069, width: 307.118, height: 347.571 };
 const guineafowlFrame = { x: 46, y: 190, width: 306, height: 346 };
 const ibisFrame = { x: 47.1593, y: 188.069, width: 307.118, height: 347.571 };
 const ibisArtwork = { x: 0, y: 0, width: 402, height: 874 };
+const ibisGround = { x: 47, y: 440, width: 308, height: 96, color: "#765536" };
 // Fit drawing endpoints (271.03,286.04) and (235.08,354.05) to the
 // matching beak openings in the result frame.
 const beakAngle = 61.52;
@@ -91,6 +93,24 @@ function HoofRun({ ink }: { ink: ReactNode }) {
       height="100%"
     >
       <path d="M47 324H355V536H47Z" fill="#DEB861" />
+      <g transform="translate(402 0) scale(-1 1)">
+        <GroundTexture
+          x={53}
+          y={326}
+          width={296}
+          height={81}
+          color="#ae873f"
+          opacity={0.48}
+        />
+      </g>
+      <GroundTexture
+        x={47}
+        y={411}
+        width={308}
+        height={125}
+        color="#ae873f"
+        opacity={0.72}
+      />
       <path
         className="hoof-dust"
         d="M78 458l-10 9m91 5-5 9m99-29 7 9m57 22 11 12"
@@ -230,6 +250,14 @@ function GuineafowlHide({ ink }: { ink: ReactNode }) {
       height="100%"
     >
       <OriginalLayer name="guineafowl-floor" frame={guineafowlFrame} />
+      <GroundTexture
+        x={46}
+        y={429}
+        width={306}
+        height={107}
+        color="#a78e73"
+        opacity={0.46}
+      />
       <OriginalLayer
         name="guineafowl-light"
         frame={guineafowlFrame}
@@ -396,12 +424,12 @@ function IbisDig({
       style={style}
     >
       <path d="M47 440H355V536H47Z" fill="#AD8253" />
+      <GroundTexture {...ibisGround} opacity={0.72} />
       <path d={soilHole} fill="#835C3B" data-testid="ibis-soil-hole" />
-      <path
-        className="ibis-closed-soil"
-        d="M47 440H355V536H47Z"
-        fill="#AD8253"
-      />
+      <g className="ibis-closed-soil">
+        <path d="M47 440H355V536H47Z" fill="#AD8253" />
+        <GroundTexture {...ibisGround} opacity={0.72} />
+      </g>
       <g className="ibis-worm-emerging" data-testid="ibis-worm-emerging">
         <OriginalLayer name="ibis-worm" frame={ibisWorm} />
       </g>

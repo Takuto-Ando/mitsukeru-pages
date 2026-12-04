@@ -2,6 +2,7 @@ import { useId } from "react";
 import { porcupineInkClip } from "../content/porcupineInk";
 import { porcupineQuillPlacements } from "../content/porcupineQuillArt";
 import { figmaDrawingCard } from "../content/sketchPresentation";
+import { GroundTexture } from "./GroundTexture";
 import { Layer, type MotionProps } from "./savannaMotionParts";
 import "./porcupine-quill-motion.css";
 
@@ -21,6 +22,7 @@ export function PorcupineQuillMotion({
     <>
       <Layer asset={asset} name="sky" className="porcupine-quill-sky" />
       <Layer asset={asset} name="ground" />
+      <GroundTexture x={46} y={465} width={307} height={72} color="#87704b" />
       <Layer asset={asset} name="body" />
       <defs>
         <g id={`${id}-ink`}>{ink}</g>

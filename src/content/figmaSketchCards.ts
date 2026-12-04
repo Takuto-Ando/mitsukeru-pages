@@ -7,6 +7,7 @@ import { savannaSketches } from "./savannaSketches";
 // independent of the logical drawing coordinate system used by saved strokes.
 const card = { x: 28, y: 170 };
 const giraffeStage = [47.1593, 188.069, 307.118, 347.571, 13.929] as const;
+export const groundTextureArtwork = `${savannaSketchAssets}hippo-tail-ground.svg`;
 
 type FigmaSketchCard = {
   asset: string;
@@ -84,6 +85,17 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
   motionArt[id] = layers.map(
     (layer) => `${savannaSketchAssets}${sketch.asset}-${layer}.svg`,
   );
+}
+
+for (const id of [
+  "giraffe-hoof",
+  "hippo-teeth",
+  "kyoto-g-eremita",
+  "kyoto-h-cristata",
+  "kyoto-n-meleagris",
+  "meerkat-tail",
+]) {
+  motionArt[id] = [...(motionArt[id] ?? []), groundTextureArtwork];
 }
 
 const decodedArt = new Map<string, Promise<boolean>>();

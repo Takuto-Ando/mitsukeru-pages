@@ -4,6 +4,7 @@ import { assetPath } from "../content/artwork";
 import { savannaSketches } from "../content/savannaSketches";
 import { figmaDrawingCard, savannaSketchAssets } from "../content/sketchPresentation";
 import { Layer, Pivot, PositionedInk, inFigma, type MotionProps } from "./savannaMotionParts";
+import { GroundTexture } from "./GroundTexture";
 import { HippoRoar, HippoScatter } from "./HippoSketchMotion";
 import { PorcupineQuillMotion } from "./PorcupineQuillMotion";
 import "./savanna-sketch-motion.css";
@@ -270,6 +271,7 @@ function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
       } as CSSProperties}>
         <Pivot {...attachment} className="savanna-watch-camera">
           <Layer asset={asset} name="sky" bleed />
+          <GroundTexture x={47} y={465} width={305} height={72} color="#845929" />
           <g className="savanna-watch-subject">
             <g className="savanna-tail-grounded" clipPath={`url(#${watch}-tail-root)`}>
               <g id={`${watch}-ink`}

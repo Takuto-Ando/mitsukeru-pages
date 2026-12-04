@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Point } from "../types";
+import { GroundTexture } from "./GroundTexture";
 import {
   inFigma,
   Layer,
@@ -250,6 +251,7 @@ export function HippoRoar({ asset, ink }: MotionProps) {
       <rect x="45" y="189" width="310" height="348" fill="#a2d2c1" />
       <Layer asset={asset} name="sky" />
       <path d="M45 474H355V537H45Z" fill="#ad8253" />
+      <GroundTexture x={45} y={474} width={310} height={63} color="#74543b" />
       <g className="hippo-roar-camera">
         <Pivot {...roarFoot} className="hippo-roar-pose">
           <Pivot {...roarFoot} className="hippo-roar-pant">
