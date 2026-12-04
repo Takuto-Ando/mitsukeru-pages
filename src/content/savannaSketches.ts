@@ -32,7 +32,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     pens: ["#64482b", "#89633f"],
     inkLayer: "above",
     region: [89, 310, 224, 115],
-    layers: ["face", "eyes", "sun", "glasses"],
+    layers: ["sky", "face", "eyes", "sun", "glasses"],
   },
   "meerkat-claws": {
     group: "meerkat",
@@ -81,7 +81,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     shadow: [0.19, 0.19],
     inkLayer: "behind",
     region: [36, 226, 336, 213],
-    layers: ["body", "sun", "sky", "ground"],
+    layers: ["body", "sun", "sky", "ground", "sand"],
   },
   "fennec-tail": {
     group: "fennec",
@@ -98,7 +98,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     shadow: [0.19],
     inkLayer: "above",
     region: [100, 318, 226, 258],
-    layers: ["body", "sky", "feet-left", "feet-right"],
+    layers: ["body", "sky", "sand", "feet-left", "feet-right"],
   },
   "hippo-tail": {
     group: "hippo",
@@ -114,7 +114,7 @@ export const savannaSketches: Record<string, SavannaSketch> = {
     pens: ["#776d6d", "#584c4c"],
     inkLayer: "above",
     region: [164, 276, 78, 147],
-    layers: ["body", "sky"],
+    layers: ["body", "sky", "ground"],
   },
   "hippo-teeth": {
     group: "hippo",

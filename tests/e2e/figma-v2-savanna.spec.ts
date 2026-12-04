@@ -7,6 +7,12 @@ const button = (page: Page, name: string) =>
 const duringStudy = new Date("2026-12-04T12:00:00+09:00");
 const unlocked = new Date("2026-12-06T00:00:00+09:00");
 const porcupine = "kyoto-h-cristata";
+const backgroundLayers: Record<string, string> = {
+  meerkat: "meerkat-eyes-sky",
+  "fennec-ears": "fennec-ears-sand",
+  "fennec-tail": "fennec-tail-sand",
+  "hippo-tail": "hippo-tail-ground",
+};
 
 for (const [id, sketch] of Object.entries(savannaSketches)) {
   test(`${sketch.animal}の${sketch.part}を撮影から描き、完成とアルバムで再生する`, async ({ page }, testInfo) => {
@@ -19,6 +25,12 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     await button(page, "つづきから").click();
     await button(page, "シャッター").click();
     await button(page, "修正").click();
+    if (id === "meerkat") {
+      const savanna = page.getByRole("list", { name: "アフリカの草原", exact: true });
+      await expect(savanna.getByRole("button")).toHaveCount(8);
+      for (const option of await savanna.getByRole("button").all())
+        await expect(option).toBeEnabled();
+    }
     await button(page, id === porcupine ? "タテガミヤマアラシ" : sketch.animal).click();
     await button(page, "描いてもらう").click();
     const canvas = page.getByTestId("canvas");
@@ -88,13 +100,37 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     await expect(result.locator(".comparison-overlay")).not.toHaveAttribute("data-wait-for-art");
     await expect(result.getByRole("heading", { name: `${sketch.animal}の${sketch.part}` })).toBeVisible();
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    for (const time of [0, 2400, 5250]) {
-      await animation.evaluate(async (element, ms) => {
+    const sourceBackground = backgroundLayers[id];
+    if (sourceBackground)
+      await expect(animation.locator(`image[href$="${sourceBackground}.svg"]`)).toBeVisible();
+    if (["meerkat", "meerkat-tail", "fennec-ears"].includes(id)) {
+      const breathing = animation.locator(".savanna-breathe");
+      await expect(breathing).toHaveCSS("animation-name", "pitsune-breathe");
+      await expect(breathing).toHaveCSS("animation-duration", "3.1s");
+    }
+    const seek = (time: number) =>
+      animation.evaluate(async (element, ms) => {
         const items = element.getAnimations({ subtree: true });
         for (const item of items) item.pause();
         await Promise.all(items.map((item) => item.ready));
         for (const item of items) item.currentTime = ms;
       }, time);
+    if (id === "meerkat-tail" || id === "hippo-tail") {
+      const tail = animation.locator(id === "meerkat-tail"
+        ? ".savanna-tail-grounded" : ".savanna-hippo-tail");
+      const center = () => tail.evaluate((element) => {
+        const point = new DOMPoint().matrixTransform((element as SVGGElement).getScreenCTM()!);
+        return [point.x, point.y];
+      });
+      await seek(0);
+      const initial = await center();
+      await seek(id === "meerkat-tail" ? 720 : 3300);
+      const moved = await center();
+      expect(moved[0]).toBeCloseTo(initial[0], 3);
+      expect(moved[1]).toBeCloseTo(initial[1], 3);
+    }
+    for (const time of [0, 2400, 5250]) {
+      await seek(time);
       await result.locator(".comparison-stage").screenshot({
         path: testInfo.outputPath(`${sketch.asset}-${time}.png`),
       });
@@ -105,12 +141,16 @@ for (const [id, sketch] of Object.entries(savannaSketches)) {
     await button(page, "アルバム").click();
     await button(page, "アフリカの草原").click();
     await button(page, `${id === porcupine ? "タテガミヤマアラシ" : sketch.animal}のスケッチを見る`).click();
-    await expect(page.getByRole("dialog").locator(`[data-savanna-motion="${sketch.asset}"]`)).toBeVisible();
+    const replay = page.getByRole("dialog").locator(`[data-savanna-motion="${sketch.asset}"]`);
+    await expect(replay).toBeVisible();
+    if (sourceBackground)
+      await expect(replay.locator(`image[href$="${sourceBackground}.svg"]`)).toBeVisible();
   });
 }
 
 test("すべての動物の個別ロックを、日曜0時に開いた画面のまま解除する", async ({ page }) => {
-  await page.clock.install({ time: duringStudy });
+  const beforeExpiry = new Date(unlocked.getTime() - 120_000);
+  await page.clock.install({ time: beforeExpiry });
   await useTestCamera(page, true);
   await page.goto("./");
   await button(page, "つづきから").click();
@@ -121,7 +161,6 @@ test("すべての動物の個別ロックを、日曜0時に開いた画面の�
   await expect(button(page, "アフリカの草原")).toBeEnabled();
   await button(page, "すべての動物").click();
   await expect(page.locator('[data-study-locked="true"] .album-study-lock')).toHaveCount(22);
-  await page.clock.setSystemTime(unlocked);
-  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await page.clock.fastForward(120_000);
   await expect(page.locator('[data-study-locked="true"]')).toHaveCount(0);
 });

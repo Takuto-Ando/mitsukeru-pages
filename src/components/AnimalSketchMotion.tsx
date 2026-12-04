@@ -322,8 +322,13 @@ function ibisBeakPlacement(strokes: Stroke[], drawingHeight: number) {
   }
   const total = lengths.at(-1)!;
   function along(fraction: number) {
-    const index = lengths.findIndex((length) => length >= total * fraction);
-    return path[index < 0 ? path.length - 1 : index];
+    const distance = total * fraction;
+    const index = lengths.findIndex((length) => length >= distance);
+    if (index < 1) return path[0];
+    const a = path[index - 1];
+    const b = path[index];
+    const progress = (distance - lengths[index - 1]) / (lengths[index] - lengths[index - 1]);
+    return { x: a.x + (b.x - a.x) * progress, y: a.y + (b.y - a.y) * progress };
   }
   const tangent = along(0.18);
   const slant = (tip.x - tangent.x) / Math.max(5, tip.y - tangent.y);

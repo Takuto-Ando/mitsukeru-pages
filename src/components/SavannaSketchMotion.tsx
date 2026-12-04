@@ -69,16 +69,16 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
   const claws = strokes.flatMap((stroke) =>
     stroke.map((point) => inFigma(point, drawingHeight)),
   );
-  const tip = claws.reduce((best, point) =>
-    point.y > best.y && point.x > 70 && point.x < 331 ? point : best,
-    { x: 201, y: 458 },
-  );
+  const tip = claws.reduce<Point | undefined>((best, point) => {
+    const onClaw = point.y >= 366 && point.x > 70 && point.x < 331;
+    return onClaw && (!best || point.y > best.y) ? point : best;
+  }, undefined) ?? { x: 201, y: 458 };
   const hands = [
     { side: "left", matrix: [-0.5231, -0.1631, 0.1631, -0.5231, 156.58, 613.16] },
     { side: "right", matrix: [0.5231, -0.1631, -0.1631, -0.5231, 237.64, 616.16] },
   ];
   const style = {
-    "--dig-reach": `${Math.max(14, 36 - (tip.y - 458) * 0.22)}px`,
+    "--dig-reach": `${Math.min(55, Math.max(14, 36 - (tip.y - 458) * 0.22))}px`,
   } as CSSProperties;
   return (
     <g style={style}>
@@ -125,6 +125,7 @@ function MeerkatDig({ asset, ink, strokes, drawingHeight }: MotionProps) {
 function MeerkatGlasses({ asset, ink }: MotionProps) {
   return (
     <>
+      <Layer asset={asset} name="sky" />
       <Layer asset={asset} name="sun" className="savanna-sun" />
       <Pivot x={200} y={538} className="savanna-breathe">
         <Layer asset={asset} name="face" />
@@ -143,17 +144,37 @@ function MeerkatGlasses({ asset, ink }: MotionProps) {
   );
 }
 
-function MeerkatWatch({ asset, ink }: MotionProps) {
+function MeerkatWatch({ asset, ink, strokes, drawingHeight }: MotionProps) {
+  const from = { x: -99.089, y: -68.555 };
+  const to = { x: 115, y: 224 };
+  const scale = 0.43989;
+  const tailTip = strokes
+    .flatMap((stroke) => stroke.map((point) => inFigma(point, drawingHeight)))
+    .reduce<Point | undefined>((best, point) => {
+      const nearTailEnd = point.x >= 195 && point.x < 367 && point.y >= 423;
+      return nearTailEnd && (!best || point.x > best.x) ? point : best;
+    }, undefined);
+  const tip = tailTip
+    ? {
+        x: to.x + (tailTip.x - from.x) * scale,
+        y: to.y + (tailTip.y - from.y) * scale,
+      }
+    : { x: 296, y: 492 };
+  const attachmentY = 409;
+  const groundY = Math.max(463, tip.y);
+  const tailStretch = (groundY - attachmentY) / (tip.y - attachmentY);
   return (
     <>
       <Layer asset={asset} name="sky" />
-      <Pivot x={296} y={492} className="savanna-tail-grounded">
-        <PositionedInk from={{ x: -99.089, y: -68.555 }} to={{ x: 115, y: 224 }} scale={0.43989}>
-          {ink}
-        </PositionedInk>
+      <Pivot x={tip.x} y={groundY} className="savanna-tail-grounded">
+        <g transform={`translate(0 ${attachmentY}) scale(1 ${tailStretch}) translate(0 ${-attachmentY})`}>
+          <PositionedInk from={from} to={to} scale={scale}>{ink}</PositionedInk>
+        </g>
       </Pivot>
       <Pivot x={161} y={501} className="savanna-watch">
-        <Layer asset={asset} name="body" />
+        <Pivot x={161} y={501} className="savanna-breathe">
+          <Layer asset={asset} name="body" />
+        </Pivot>
       </Pivot>
     </>
   );
@@ -165,14 +186,17 @@ function FennecListen({ asset, ink }: MotionProps) {
       <Layer asset={asset} name="sky" />
       <Layer asset={asset} name="sun" className="savanna-sun savanna-sun--after-listen" />
       <Layer asset={asset} name="ground" />
+      <Layer asset={asset} name="sand" />
       <g className="savanna-listen-waves" fill="none" stroke="#b18153" strokeWidth={2.8} strokeLinecap="round">
         <path d="M88 282q-11 14 0 29m-9-38q-16 23 0 46m233-37q11 14 0 29m9-38q16 23 0 46" />
       </g>
-      <Pivot x={201} y={516} className="savanna-listen-breathe">
-        <PositionedInk from={{ x: 23, y: 228 }} to={{ x: 90, y: 209 }} scale={0.61647}>
-          {ink}
-        </PositionedInk>
-        <Layer asset={asset} name="body" />
+      <Pivot x={201} y={516} className="savanna-listen-turn">
+        <Pivot x={201} y={516} className="savanna-breathe">
+          <PositionedInk from={{ x: 23, y: 228 }} to={{ x: 90, y: 209 }} scale={0.61647}>
+            {ink}
+          </PositionedInk>
+          <Layer asset={asset} name="body" />
+        </Pivot>
       </Pivot>
       <g
         className="savanna-heat"
@@ -190,17 +214,17 @@ function FennecListen({ asset, ink }: MotionProps) {
 function FennecWalk({ asset, ink }: MotionProps) {
   return (
     <>
-      <Layer asset={asset} name="sky" className="savanna-desert-rise" />
-      <g className="savanna-ground-flow" fill="none" stroke="#ceac65" strokeWidth={3} strokeLinecap="round">
-        <path d="M97 448l16-2m160 1l21 3m-96-5l12 1m-143 28l35-4m193 4l31 4m-108 15l44 4m-138 5l22-3" />
+      <g className="savanna-desert-rise">
+        <Layer asset={asset} name="sky" />
+        <Layer asset={asset} name="sand" className="savanna-ground-flow" />
       </g>
-      <Pivot x={156} y={429} className="savanna-walk-left">
-        <Layer asset={asset} name="feet-left" />
-      </Pivot>
-      <Pivot x={245} y={429} className="savanna-walk-right">
-        <Layer asset={asset} name="feet-right" />
-      </Pivot>
       <Pivot x={201} y={492} className="savanna-walking-body">
+        <Pivot x={156} y={429} className="savanna-walk-left">
+          <Layer asset={asset} name="feet-left" />
+        </Pivot>
+        <Pivot x={245} y={429} className="savanna-walk-right">
+          <Layer asset={asset} name="feet-right" />
+        </Pivot>
         <Layer asset={asset} name="body" />
         <Pivot x={196} y={411} className="savanna-fennec-tail">
           <PositionedInk from={{ x: -24.089, y: -80.555 }} to={{ x: 103, y: 229 }} scale={0.44239}>
@@ -228,6 +252,7 @@ function HippoScatter({ asset, ink, strokes, drawingHeight }: MotionProps) {
   return (
     <>
       <Layer asset={asset} name="sky" />
+      <Layer asset={asset} name="ground" />
       <Layer asset={asset} name="body" />
       <Pivot x={203.3} y={299} className="savanna-hippo-tail">
         <PositionedInk from={{ x: -12, y: 183 }} to={{ x: 73, y: 240 }} scale={scale}>
