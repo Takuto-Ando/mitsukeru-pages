@@ -179,22 +179,17 @@
 }
 
 .replica-app[data-variant="product"] .design3-photo-review .design3-photo-edit {
+  --photo-edit-pill-height: 26px;
   box-sizing: border-box;
   flex-basis: 60px;
   width: 60px;
   gap: 3px;
 }
 
-.replica-app[data-variant="product"]
-  .design3-photo-review
-  .design3-photo-edit::before,
-.design3-photo-edit[data-recognition-prompt]::after {
-  height: 26px;
-}
-
 .design3-photo-edit[data-recognition-prompt]::after {
   z-index: -2;
   inset: 50% 0 auto;
+  height: var(--photo-edit-pill-height);
   border-radius: inherit;
   background: color-mix(in srgb, var(--d3-green) 40%, transparent);
   opacity: 0;

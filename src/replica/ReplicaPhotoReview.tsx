@@ -68,7 +68,7 @@ export function ReplicaPhotoReview({
   const [confirmed, setConfirmed] = useState(false);
   const [progressRevision, refreshProgress] = useState(0);
   const study = useSavannaStudy(!!figmaFlow);
-  const { candidates, message, failed } = usePhotoIdentification(
+  const { candidates, message } = usePhotoIdentification(
     figmaFlow && !sample && !confirmed
       ? (recognitionInput?.full ?? photo)
       : undefined,
@@ -85,7 +85,6 @@ export function ReplicaPhotoReview({
     ? photoReviewSummary(group?.id)
     : zooAnimalSummary(group?.id);
   const selectionPrompt = figmaFlow && photo && !group;
-  const editPrompt = selectionPrompt && failed && !editing && !retaking;
   const search = normalizeAnimalSearch(query);
   const matchingCandidates = matchPhotoCandidates(
     study ? candidates?.filter(({ groupId }) => inSavanna(groupId)) : candidates,
@@ -249,7 +248,7 @@ export function ReplicaPhotoReview({
             </h2>
             <button
               className="design3-photo-edit"
-              data-recognition-prompt={editPrompt || undefined}
+              data-recognition-prompt={(!!photo && !group) || undefined}
               type="button"
               ref={edit}
               aria-label="修正"

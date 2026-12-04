@@ -134,6 +134,7 @@
 }
 
 .design3-photo-edit {
+  --photo-edit-pill-height: 22.5px;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -149,7 +150,7 @@
   position: absolute;
   z-index: -1;
   inset: 50% 0 auto;
-  height: 22.5px;
+  height: var(--photo-edit-pill-height);
   border-radius: inherit;
   background: var(--d3-green);
   box-shadow: var(--d3-shadow);

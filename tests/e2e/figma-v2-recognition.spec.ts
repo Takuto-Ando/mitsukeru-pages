@@ -294,7 +294,7 @@ test("ライブ認識を再試行し、白い枠だけの候補は撮影後の�
     )
     .toBe("none");
   await edit.click();
-  await expect(edit).not.toHaveAttribute("data-recognition-prompt");
+  await expect(edit).toHaveAttribute("data-recognition-prompt", "true");
   expect(photoModelRequests).toBeGreaterThan(0);
 });
 
@@ -838,8 +838,9 @@ async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
     "data-test-species-pending",
     "true",
   );
-  await expect(button(page, "修正")).not.toHaveAttribute(
+  await expect(button(page, "修正")).toHaveAttribute(
     "data-recognition-prompt",
+    "true",
   );
   await page.evaluate(() =>
     window.dispatchEvent(new Event("test:species-ready")),
