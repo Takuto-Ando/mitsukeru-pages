@@ -68,7 +68,7 @@ async function expectCenteredPraise(page: Page, message: string) {
   for (const offset of imbalance) expect(offset).toBeLessThan(1);
 }
 
-test("描画3回で完了が有効になり、形が離れていれば同じ画面でヒントが出る", async ({
+test("描画2回で完了が有効になり、形が離れていれば同じ画面でヒントが出る", async ({
   page,
 }) => {
   await openDrawing(page, "キリン");
@@ -84,12 +84,12 @@ test("描画3回で完了が有効になり、形が離れていれば同じ画�
   const done = button(page, "できた！");
   await expect(done).toBeDisabled();
   const bounds = (await canvas.boundingBox())!;
-  for (const [index, x] of [0.23, 0.34, 0.45].entries()) {
+  for (const [index, x] of [0.23, 0.34].entries()) {
     await page.mouse.move(bounds.x + x * bounds.width, bounds.y + 20);
     await page.mouse.down();
     await page.mouse.move(bounds.x + x * bounds.width + 6, bounds.y + 20);
     await page.mouse.up();
-    if (index < 2) await expect(done).toBeDisabled();
+    if (index === 0) await expect(done).toBeDisabled();
   }
   await expect(done).toBeEnabled();
   await done.click();

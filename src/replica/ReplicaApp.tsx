@@ -206,7 +206,7 @@ const introSteps = [
   { pose: "book", node: "36-778" },
   { pose: "camera", node: "276-3310" },
 ] as const;
-const minimumDrawingActions = 3;
+const minimumDrawingActions = 2;
 const choiceIds = ["giraffe", "hippo", "meerkat", "fennec", "elephant"];
 const choices = choiceIds.map((id) => groups.find((group) => group.id === id)!);
 
