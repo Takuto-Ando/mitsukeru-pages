@@ -136,7 +136,10 @@ export function ReplicaPhotoReview({
     areaTotal !== undefined && areaCount !== undefined
       ? String(areaTotal - areaCount)
       : "？";
-  const progressLabel = `このエリアはあと${remaining}種類${remaining === "？" ? "" : "！"}`;
+  const areaComplete = areaTotal !== undefined && areaCount === areaTotal;
+  const progressLabel = areaComplete
+    ? "コンプリート達成！"
+    : `このエリアはあと${remaining}種類${remaining === "？" ? "" : "！"}`;
   const photoHeading = photo
     ? saved
       ? "写真をアルバムに保存しました。"
@@ -160,7 +163,10 @@ export function ReplicaPhotoReview({
       {hasAreaMeter ? (
         <header className="replica-area-progress" data-figma-node="733-3919">
           <h1 id="replica-photo-heading">
-            <HighlightedFuri text={progressLabel} highlights={[remaining]} />
+            <HighlightedFuri
+              text={progressLabel}
+              highlights={[areaComplete ? progressLabel : remaining]}
+            />
           </h1>
           <div className="replica-area-progress-meter">
             <div
@@ -195,7 +201,7 @@ export function ReplicaPhotoReview({
       ) : (
         <h1 id="replica-photo-heading">{photoHeading}</h1>
       )}
-      {newAnimal && areaCount === areaTotal && (
+      {newAnimal && areaComplete && (
         <AlbumConfetti key={area?.id} />
       )}
       <article

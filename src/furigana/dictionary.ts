@@ -335,6 +335,7 @@ export const FURIGANA_READINGS: Record<string, string> = {
   本: "ほん",
   園: "えん",
   種類: "しゅるい",
+  達成: "たっせい",
   種: "しゅ",
   姿: "すがた",
   様: "よう",
