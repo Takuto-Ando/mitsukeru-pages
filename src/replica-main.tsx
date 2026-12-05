@@ -9,6 +9,7 @@ import {
   type UiLocale,
 } from "./i18n/UiLanguage";
 import { pauseHiddenAnimations } from "./replica/visibility";
+import { recordPlayHit } from "./replica/playCounter";
 import { flushShareQueue, replicaShareDestination } from "./future/share";
 import { showStartupError } from "./recovery/startup";
 import {
@@ -47,8 +48,14 @@ if (!legacy && new URLSearchParams(location.search).get("recover-submission") ==
       replicaShareDestination,
     }))
     .catch(showStartupError);
-} else if (language === "ja") mount(japaneseLocale);
-else void prepareUiLocale(language).catch(() => japaneseLocale).then(mount);
+} else {
+  if (!legacy) recordPlayHit("start");
+  if (language === "ja") mount(japaneseLocale);
+  else
+    void prepareUiLocale(language)
+      .catch(() => japaneseLocale)
+      .then(mount);
+}
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   function registerWhenVisible() {

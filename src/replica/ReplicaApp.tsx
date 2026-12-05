@@ -31,6 +31,7 @@ import { drawingHistory, emptyDrawing } from "../drawing/history";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { stylesFor } from "../drawing/styles";
 import { studyFormUrl, tutorialSurveyUrl } from "../research/tutorialSurvey";
+import { recordPlayHit } from "./playCounter";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
@@ -231,10 +232,9 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [surveyRequest, setSurveyRequest] = useState<"pending" | "dismissed">();
   const surveyRequested = surveyRequest === "pending";
   const [sketchCelebration, setSketchCelebration] = useState<string>();
+  const resultReady = screen === "result" && !sketchCelebration;
   const activeSurveyUrl =
-    screen === "result" && !sketchCelebration && surveyRequested
-      ? observationSurveyUrl
-      : undefined;
+    resultReady && surveyRequested ? observationSurveyUrl : undefined;
   useEffect(() => {
     if (legacy || hasPlayed) return;
     let active = true;
@@ -344,6 +344,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     startTrigger.current?.focus({ preventScroll: true });
   }
   const [feedback, setFeedback] = useState<Evaluation>();
+  const countedCompletion = useRef(false);
+  useEffect(() => {
+    if (legacy || !resultReady || !feedback || countedCompletion.current)
+      return;
+    countedCompletion.current = true;
+    recordPlayHit("complete");
+  }, [feedback, legacy, resultReady]);
   const [surveyUrl] = useState(() =>
     legacy
       ? tutorialSurveyUrl(
@@ -569,6 +576,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   function resetCapture() {
     setResumeEntry(false);
     setSurveyRequest(undefined);
+    countedCompletion.current = false;
     activeCapture.current = undefined;
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
