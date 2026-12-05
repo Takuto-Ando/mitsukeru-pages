@@ -4,15 +4,15 @@
 
 ## 起動と認識の計測
 
-`tools/recognition/performance.mjs` に公開用のビルドフォルダーと、固定リビジョンのCLIPファイルのフォルダーを渡す。使用するリビジョンとファイルは [性能チェックのGitHub Actions](../.github/workflows/performance.yml) に記載している。
+`tools/recognition/performance.mjs` に公開用のビルドフォルダーを渡す。BioCLIPのワーカーはビルドに含まれるチャンクからモデルを読み込む。
 
 ```sh
 npm run build
-node tools/recognition/performance.mjs dist /path/to/clip-files > performance.json
+node tools/recognition/performance.mjs dist > performance.json
 node tools/recognition/performance-budget.mjs performance.json
 ```
 
-起動は冷キャッシュで、タイトルの開始ボタンの描画までに完了した同一オリジンの通信を計測する。Adobe Fontsはローカル計測から除く。CLIPは実際のモデルを使い、モデルファイルが端末内キャッシュにある状態の準備と、見本写真の推論を分ける。
+起動は冷キャッシュで、タイトルの開始ボタンの描画までに完了した同一オリジンの通信を計測する。Adobe Fontsはローカル計測から除く。現行スクリプトのCLIP準備時間には、冷キャッシュからの取得、結合、検証とワーカーの初期化を含む。見本写真の推論時間は別に計測する。
 
 ## 同条件で比べた起動とYOLOX
 

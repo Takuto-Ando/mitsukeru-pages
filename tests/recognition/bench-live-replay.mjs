@@ -95,9 +95,12 @@ try {
   const prime = await context.newPage();
   await prime.goto(origin + "/__replay/prime");
   await prime.evaluate(async ({ cache, cachePath }) => {
-    const response = await fetch("/__replay/model");
-    if (!response.ok) throw new Error("Missing local image model");
-    await (await caches.open(cache)).put(cachePath, response);
+    // Historical builds use v1 with the same local cache key.
+    for (const name of new Set([cache, "zooketch-bioclip-v1"])) {
+      const response = await fetch("/__replay/model");
+      if (!response.ok) throw new Error("Missing local image model");
+      await (await caches.open(name)).put(cachePath, response);
+    }
   }, model);
   await prime.close();
 

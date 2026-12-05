@@ -88,8 +88,12 @@ try {
   const paths = workers.map((worker, index) => `/${index}/assets/${worker}`);
   const { ready, records } = await page.evaluate(
     async ({ paths, modelSpec, count, photoReview }) => {
-      const cache = await caches.open(modelSpec.cache);
-      await cache.put(modelSpec.cachePath, await fetch("/model"));
+      // Historical builds use v1 with the same local cache key.
+      for (const name of new Set([modelSpec.cache, "zooketch-bioclip-v1"])) {
+        const response = await fetch("/model");
+        if (!response.ok) throw new Error("Missing local image model");
+        await (await caches.open(name)).put(modelSpec.cachePath, response);
+      }
       const workers = paths.map((path) => new Worker(path, { type: "module" }));
       function ask(worker, args) {
         const start = performance.now();

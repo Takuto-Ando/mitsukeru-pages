@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
-import { expect, expectLoadingViewportEdges, mockTutorialModels, test, type Page } from "./fixtures";
+import {
+  expect,
+  expectLoadingViewportEdges,
+  mockTutorialModels,
+  photoModelChunkRoute,
+  test,
+  type Page,
+} from "./fixtures";
 
 type MockWorkerMessageHandler = (event: { data: unknown }) => void;
 
@@ -204,7 +211,7 @@ test("ライブ認識を再試行し、白い枠から提示した動物を写�
   });
   await useMockCamera(page);
   let photoModelRequests = 0;
-  await page.route(photoModel.url, (route) => {
+  await page.route(photoModelChunkRoute, (route) => {
     photoModelRequests++;
     return route.abort();
   });
@@ -285,12 +292,9 @@ test(studyWindow
   const download = new Promise<void>((resolve) => {
     releaseDownload = resolve;
   });
-  await page.route(photoModel.url, async (route) => {
-    if (route.request().url().endsWith(".onnx")) await download;
-    await route.fulfill({
-      body: "mock model asset",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+  await page.route(photoModelChunkRoute, async (route) => {
+    await download;
+    await route.continue();
   });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {
@@ -431,7 +435,9 @@ test(studyWindow
     });
   });
   try {
-    const downloading = page.waitForRequest(photoModel.url);
+    const downloading = page.waitForRequest((request) =>
+      photoModelChunkRoute(new URL(request.url())),
+    );
     await page.goto("./");
     await downloading;
     await page.evaluate(() => {
@@ -511,12 +517,9 @@ test("白枠がなくても撮影中の候補を見せ、撮影時に写真カ�
   await useMockCamera(page);
   await page.route("**/models/yolox*.onnx", (route) => route.abort());
   let modelRequests = 0;
-  await page.route(photoModel.url, (route) => {
+  await page.route(photoModelChunkRoute, (route) => {
     modelRequests++;
-    return route.fulfill({
-      body: "mock model asset",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+    return route.continue();
   });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {
@@ -572,7 +575,7 @@ test("白枠がなくても撮影中の候補を見せ、撮影時に写真カ�
   await expect(page.locator(".pitsune-bubble")).toHaveText(
     "ホオアカトキかも！",
   );
-  expect(modelRequests).toBe(1);
+  expect(modelRequests).toBe(photoModel.chunks.length);
   await expect(page.locator(".replica-camera-tracking")).toHaveCount(0);
   await button(page, "シャッター").click();
   const review = page.locator(".design3-photo-review");
@@ -589,25 +592,28 @@ test("タブを開き直してモデルを使えないときはNow Loadingから
 }) => {
   await page.goto("./");
   const url = page.url();
-  await page.evaluate(async ({ cache, url }) => {
+  await page.evaluate(async ({ cache, cachePath }) => {
     localStorage.setItem("zooketch-replica-tutorial-v2", "1");
-    await (await caches.open(cache)).put(url, new Response("stale"));
+    await (await caches.open(cache)).put(cachePath, new Response("stale"));
   }, photoModel);
   await page.close();
 
   const reopened = await context.newPage();
   await useMockCamera(reopened);
   await mockTutorialModels(reopened, { photo: false });
-  await reopened.addInitScript(({ cache, url, cachePath }) => {
+  await reopened.route(photoModelChunkRoute, (route) => route.continue());
+  await reopened.addInitScript(({ cache, cachePath, chunks, bytes }) => {
     const network = window.fetch.bind(window);
     window.fetch = async (input, init) => {
-      if (String(input) !== url) return network(input, init);
+      const path = new URL(String(input), location.href).pathname;
+      if (!chunks.some((chunk) => path.endsWith(`/${chunk}`)))
+        return network(input, init);
       const root = document.documentElement;
       root.dataset.modelDownloads = String(
         Number(root.dataset.modelDownloads ?? 0) + 1,
       );
       return root.dataset.modelDownloadAvailable
-        ? new Response("working")
+        ? network(input, init)
         : new Response(null, { status: 503 });
     };
     window.Worker = new Proxy(window.Worker, {
@@ -636,17 +642,14 @@ test("タブを開き直してモデルを使えないときはNow Loadingから
             }
             const modelCache = await caches.open(cache);
             const key = new URL(cachePath, location.origin).href;
-            const current = await modelCache.match(key);
-            const model = current ?? (await modelCache.match(url));
-            const contents = await model?.text();
-            // The real worker removes only files that fail its size check.
-            if (contents === "stale")
-              await modelCache.delete(current ? key : url);
+            const model = await modelCache.match(key);
+            const size = (await model?.blob())?.size;
+            if (model && size !== bytes) await modelCache.delete(key);
             this.onmessage?.({
               data: {
                 type: "result",
                 result:
-                  contents !== "working"
+                  size !== bytes
                     ? { status: "unavailable" }
                     : !message.photo
                       ? { status: "ready" }
@@ -679,7 +682,7 @@ test("タブを開き直してモデルを使えないときはNow Loadingから
   await expect(loading).toHaveCount(0);
   await expect(reopened.locator("html")).toHaveAttribute(
     "data-model-downloads",
-    String(failedDownloads + 1),
+    String(failedDownloads + photoModel.chunks.length),
   );
   await button(reopened, "シャッター").click();
   await expect(
@@ -693,12 +696,9 @@ test("保存済みのモデルはワーカー起動に失敗しても再ダウ�
   await useMockCamera(page);
   await mockTutorialModels(page, { photo: false });
   let requests = 0;
-  await page.route(photoModel.url, (route) => {
+  await page.route(photoModelChunkRoute, (route) => {
     requests++;
-    return route.fulfill({
-      body: "saved test model",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+    return route.continue();
   });
   await page.addInitScript(() => {
     window.Worker = new Proxy(window.Worker, {
@@ -739,23 +739,18 @@ test("保存済みのモデルはワーカー起動に失敗しても再ダウ�
     .getByRole("region", { name: "Now Loading…" })
     .getByRole("button", { name: "もう一度試す" });
   await expect(retry).toBeVisible();
-  expect(requests).toBe(1);
+  expect(requests).toBe(photoModel.chunks.length);
   await page.evaluate(
     () => (document.documentElement.dataset.retryWorker = "1"),
   );
   await retry.click();
   await expect(page.locator(".pitsune-bubble")).toHaveText("キリンがいるよ！");
-  expect(requests).toBe(1);
+  expect(requests).toBe(photoModel.chunks.length);
 });
 
 async function checkReviewCandidate(page: Page, photoReferenceOnly: boolean) {
   await useMockCamera(page);
-  await page.route(photoModel.url, (route) =>
-    route.fulfill({
-      body: "mock model asset",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    }),
-  );
+  await page.route(photoModelChunkRoute, (route) => route.continue());
   await page.addInitScript((photoReferenceOnly) => {
     let released = false;
     window.Worker = new Proxy(window.Worker, {
@@ -1323,12 +1318,9 @@ async function verifySpeciesSwitch(page: Page, moveBox: boolean) {
   );
   let releaseDownload!: () => void;
   const pending = new Promise<void>((resolve) => (releaseDownload = resolve));
-  await page.route(photoModel.url, async (route) => {
+  await page.route(photoModelChunkRoute, async (route) => {
     await pending;
-    await route.fulfill({
-      body: "mock model asset",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+    await route.continue();
   });
   await page.addInitScript(
     ({ moveBox }) => {
@@ -1567,12 +1559,9 @@ async function startControlledRecognition(page: Page) {
   );
   let releaseDownload!: () => void;
   const pending = new Promise<void>((resolve) => (releaseDownload = resolve));
-  await page.route(photoModel.url, async (route) => {
+  await page.route(photoModelChunkRoute, async (route) => {
     await pending;
-    await route.fulfill({
-      body: "mock model asset",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+    await route.continue();
   });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {

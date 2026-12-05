@@ -1,6 +1,13 @@
 {
-  "url": "https://huggingface.co/Virien/naturdex-bioclip-onnx/resolve/fa3c062ea31a6e1881b1977fe555b2d481dca730/bioclip-image-int8.onnx",
-  "cache": "zooketch-bioclip-v1",
+  "chunks": [
+    "models/bioclip-image-int8-0.onnx",
+    "models/bioclip-image-int8-1.onnx",
+    "models/bioclip-image-int8-2.onnx",
+    "models/bioclip-image-int8-3.onnx",
+    "models/bioclip-image-int8-4.onnx"
+  ],
+  "cache": "zooketch-bioclip-v2",
   "cachePath": "/__zooketch-model-cache/bioclip-image-int8.onnx",
-  "bytes": 87384964
+  "bytes": 87384964,
+  "sha256": "ae858e6a807b3a19d1e1f9ecbe3cc5302badf0a6a0cddcc5d1728cdf9d28517a"
 }

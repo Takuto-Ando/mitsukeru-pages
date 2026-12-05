@@ -4,15 +4,11 @@ import { readFile, readdir } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
 
-const [buildArg, mirrorArg] = process.argv.slice(2);
+const [buildArg] = process.argv.slice(2);
 if (!buildArg)
-  throw Error(
-    "Usage: node tools/recognition/performance.mjs BUILD_DIR [BIOCLIP_DIR]",
-  );
+  throw Error("Usage: node tools/recognition/performance.mjs BUILD_DIR");
 const build = resolve(buildArg);
-const mirror = mirrorArg && resolve(mirrorArg);
 const html = await readFile(resolve(build, "index.html"), "utf8");
 const base =
   html.match(/src="([^"]*\/)assets\/enhanced-[^"]+\.js"/)?.[1] ?? "/";
@@ -23,7 +19,6 @@ const modelName = (await readdir(resolve(build, "models")))
   .find((file) => /^yolox-.*\.onnx(?:\.gz)?$/.test(file))
   ?.replace(/\.gz$/, "");
 if (!modelName) throw Error("No YOLOX model in build");
-const clipFile = new URL(photoModel.url).pathname.split("/").at(-1);
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
@@ -55,22 +50,19 @@ const server = createServer(async (request, response) => {
         );
       return;
     }
-    const isMirror = path.startsWith("/__clip__/");
-    const folder = isMirror ? mirror : build;
-    if (!folder || (!isMirror && !path.startsWith(base))) {
+    if (!path.startsWith(base)) {
       response.writeHead(404).end();
       return;
     }
-    let relative = path.slice(isMirror ? "/__clip__/".length : base.length);
+    let relative = path.slice(base.length);
     if (!relative) relative = "index.html";
-    const file = resolve(folder, relative);
-    if (!file.startsWith(folder + sep)) {
+    const file = resolve(build, relative);
+    if (!file.startsWith(build + sep)) {
       response.writeHead(404).end();
       return;
     }
     const suffix = extname(file);
     let useGzip =
-      !isMirror &&
       /\bgzip\b/.test(request.headers["accept-encoding"] ?? "") &&
       [".html", ".css", ".js", ".mjs", ".svg", ".wasm", ".onnx"].includes(
         suffix,
@@ -81,7 +73,7 @@ const server = createServer(async (request, response) => {
         bytes = await readFile(file);
         if (useGzip) bytes = gzipSync(bytes, { level: 6 });
       } catch (error) {
-        if (isMirror || ![".onnx", ".wasm"].includes(suffix)) throw error;
+        if (![".onnx", ".wasm"].includes(suffix)) throw error;
         // Serve Cloudflare's packaged asset under its canonical URL.
         bytes = await readFile(file + ".gz");
         useGzip = true;
@@ -263,11 +255,7 @@ try {
     try {
       await page.goto(origin + "/__performance__");
       const result = await page.evaluate(
-        async ({ script, model, clipFile, photoPath, constrained }) => {
-          const cache = await caches.open(model.cache);
-          const response = await fetch("/__clip__/" + clipFile);
-          if (!response.ok) throw Error("Missing pinned BioCLIP model");
-          await cache.put(model.url, response);
+        async ({ script, photoPath, constrained }) => {
           const image = await fetch(photoPath);
           if (!image.ok) throw Error("Unavailable benchmark photo");
           const blob = await image.blob();
@@ -350,8 +338,6 @@ try {
         },
         {
           script: worker("species.worker"),
-          clipFile,
-          model: photoModel,
           constrained,
           photoPath: base + "replica-assets/giraffe-example.png",
         },
@@ -366,9 +352,10 @@ try {
       await close();
     }
   }
-  const actualClip = mirror
-    ? { normal: await clip(false), constrained: await clip(true) }
-    : undefined;
+  const actualClip = {
+    normal: await clip(false),
+    constrained: await clip(true),
+  };
   console.log(JSON.stringify({ startup, yolox, clip: actualClip }, null, 2));
 } finally {
   await browser?.close();

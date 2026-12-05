@@ -54,11 +54,13 @@ test("圧縮対象でない大容量ファイルを黙って公開しない", as
   }
 });
 
-test("YOLOXは同じバージョン付きURLで圧縮配信される", async () => {
+test.each([
+  "models/yolox-nano-coco-0.1.1rc0.onnx",
+  "models/bioclip-image-int8-0.onnx",
+])("%s は同じ URL で圧縮配信される", async (path) => {
   const dir = await mkdtemp(join(tmpdir(), "zooketch-cloudflare-"));
   try {
     const model = Buffer.alloc(4096, 5);
-    const path = "models/yolox-nano-coco-0.1.1rc0.onnx";
     await mkdir(join(dir, "models"));
     await writeFile(join(dir, path), model);
     const [compressed] = await prepareCloudflareAssets(dir);

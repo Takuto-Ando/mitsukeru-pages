@@ -39,8 +39,9 @@ export async function prepareCloudflareAssets(
       const bytes = await readFile(file);
       const name = relative(dir, file).split("\\").join("/");
       // Pages automatically compresses application/wasm, but serves .onnx
-      // uncompressed. This model URL includes the upstream release version.
-      const model = /^models\/yolox-[\w.-]+\.onnx$/.test(name);
+      // uncompressed. Model URLs are immutable and must identify their bytes.
+      const model =
+        /^models\/(?:yolox-[\w.-]+|bioclip-image-int8-\d+)\.onnx$/.test(name);
       if (!model && bytes.length <= limit) continue;
       if (!model && !name.endsWith(".wasm"))
         throw Error(`Cloudflareのファイル制限を超えています: ${name}`);

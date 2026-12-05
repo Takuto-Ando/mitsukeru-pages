@@ -1,5 +1,5 @@
 import photoModel from "../../src/recognition/bioclip-model.json" with { type: "json" };
-import { expect, test, type Page } from "./fixtures";
+import { expect, photoModelChunkRoute, test, type Page } from "./fixtures";
 
 test.use({ serviceWorkers: "block" });
 
@@ -28,64 +28,63 @@ test("チュートリアルでは実際の受信量を表示し、両方のモ�
     await detector;
     await route.fulfill({ body: Buffer.alloc(3_659_407) });
   });
-  await page.addInitScript(
-    ({ photoUrl }) => {
-      // The fixture streams a short placeholder. Stub the recognition worker
-      // so its real size validation does not evict this test's cached input.
-      window.Worker = new Proxy(window.Worker, {
-        construct(target, args: [string | URL, WorkerOptions?]) {
-          if (args[1]?.name !== "zooketch-species-recognition")
-            return Reflect.construct(target, args);
-          return {
-            onmessage: undefined as
-              ((event: { data: unknown }) => void) | undefined,
-            terminate() {},
-            postMessage({ photo }: { photo?: Blob }) {
-              queueMicrotask(() =>
-                this.onmessage?.({
-                  data: {
-                    type: "result",
-                    result: photo ? { status: "unknown" } : { status: "ready" },
-                  },
-                }),
-              );
-            },
-          };
-        },
-      });
-      const fetchNetwork = window.fetch.bind(window);
-      let sent = false;
-      window.fetch = (input, init) =>
-        String(input) !== photoUrl
-          ? fetchNetwork(input, init)
-          : Promise.resolve(
-              new Response(
-                new ReadableStream<Uint8Array>({
-                  start(controller) {
-                    window.addEventListener(
-                      "test:download-chunk",
-                      () => {
-                        sent = true;
-                        controller.enqueue(new Uint8Array(8 * 1024 * 1024));
-                      },
-                      { once: true },
-                    );
-                    window.addEventListener(
-                      "test:finish-download",
-                      () => {
-                        if (sent) controller.close();
-                      },
-                      { once: true },
-                    );
-                    document.documentElement.dataset.testModelStream = "ready";
-                  },
-                }),
-                { headers: { "Content-Type": "application/octet-stream" } },
-              ),
+  await page.route(photoModelChunkRoute, (route) => route.continue());
+  await page.addInitScript((firstChunk) => {
+    window.Worker = new Proxy(window.Worker, {
+      construct(target, args: [string | URL, WorkerOptions?]) {
+        if (args[1]?.name !== "zooketch-species-recognition")
+          return Reflect.construct(target, args);
+        return {
+          onmessage: undefined as
+            ((event: { data: unknown }) => void) | undefined,
+          terminate() {},
+          postMessage({ photo }: { photo?: Blob }) {
+            queueMicrotask(() =>
+              this.onmessage?.({
+                data: {
+                  type: "result",
+                  result: photo ? { status: "unknown" } : { status: "ready" },
+                },
+              }),
             );
-    },
-    { photoUrl: photoModel.url },
-  );
+          },
+        };
+      },
+    });
+    const fetchNetwork = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const response = await fetchNetwork(input, init);
+      if (
+        !new URL(String(input), location.href).pathname.endsWith(
+          `/${firstChunk}`,
+        )
+      )
+        return response;
+      const first = new Uint8Array(await response.arrayBuffer());
+      const split = 8 * 1024 * 1024;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            window.addEventListener(
+              "test:download-chunk",
+              () => controller.enqueue(first.subarray(0, split)),
+              { once: true },
+            );
+            window.addEventListener(
+              "test:finish-download",
+              () => {
+                controller.enqueue(first.subarray(split));
+                controller.close();
+              },
+              { once: true },
+            );
+            document.documentElement.dataset.testModelStream = "ready";
+          },
+        }),
+        { headers: { "Content-Type": "application/octet-stream" } },
+      );
+    };
+  }, photoModel.chunks[0]);
 
   await openTutorialLoader(page);
   const loader = page.getByRole("progressbar", {
@@ -153,13 +152,11 @@ test("モデルのダウンロードに失敗したら同じ画面から再試�
   );
   let downloadAvailable = false;
   let attempts = 0;
-  await page.route(photoModel.url, (route) => {
+  await page.route(photoModelChunkRoute, (route) => {
     attempts++;
-    return route.fulfill({
-      status: downloadAvailable ? 200 : 503,
-      body: downloadAvailable ? "mock model asset" : "",
-      headers: { "Access-Control-Allow-Origin": "*" },
-    });
+    return downloadAvailable
+      ? route.continue()
+      : route.fulfill({ status: 503 });
   });
   await openTutorialLoader(page);
   await expect(page.locator(".tutorial-model-download")).toBeVisible();
@@ -177,5 +174,5 @@ test("モデルのダウンロードに失敗したら同じ画面から再試�
   downloadAvailable = true;
   await page.getByRole("button", { name: "もう一度試す" }).click();
   await expect(page.locator(".replica-camera")).toBeVisible();
-  expect(attempts).toBeGreaterThanOrEqual(2);
+  expect(attempts).toBeGreaterThanOrEqual(1 + photoModel.chunks.length);
 });

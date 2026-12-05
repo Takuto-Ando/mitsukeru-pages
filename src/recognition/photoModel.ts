@@ -1,4 +1,4 @@
-import { trackDownloadedBytes, withDownloadDeadline } from "./download";
+import { withDownloadDeadline } from "./download";
 
 import photoModel from "./bioclip-model.json";
 
@@ -12,12 +12,15 @@ function cacheKey() {
   return new URL(photoModel.cachePath, location.origin).href;
 }
 
-async function cachedModel(cache: Cache) {
-  const key = cacheKey();
-  const local = await cache.match(key);
-  if (local) return { key, response: local };
-  const legacy = await cache.match(photoModel.url);
-  return legacy && { key: photoModel.url, response: legacy };
+async function modelIntegrityError(bytes: ArrayBuffer) {
+  if (bytes.byteLength !== photoModel.bytes)
+    return new Error("Unexpected species model size");
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hex !== photoModel.sha256)
+    return new Error("Unexpected species model SHA-256");
 }
 
 export function canAutoDownloadPhotoModel() {
@@ -38,10 +41,57 @@ export function canAutoDownloadPhotoModel() {
 
 export async function photoModelCached() {
   try {
-    return Boolean(await cachedModel(await caches.open(photoModel.cache)));
+    const cache = await caches.open(photoModel.cache);
+    return Boolean(await cache.match(cacheKey()));
   } catch {
     return false;
   }
+}
+
+async function fetchPhotoModel(
+  signal: AbortSignal,
+  onBytes?: (downloaded: number) => void,
+) {
+  // Fetch supplies decoded bytes. Stream each part into the same model buffer.
+  const bytes = new Uint8Array(photoModel.bytes);
+  let downloaded = 0;
+  for (const chunk of photoModel.chunks) {
+    const url = new URL(import.meta.env.BASE_URL + chunk, location.origin);
+    const response = await fetch(url.href, {
+      mode: "same-origin",
+      priority: "low",
+      signal,
+    });
+    if (
+      !response.ok ||
+      !response.body ||
+      response.headers.get("Content-Type")?.includes("text/html")
+    )
+      throw new Error("Species model download failed");
+    const reader = response.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        signal.throwIfAborted();
+        if (done) break;
+        if (downloaded + value.byteLength > bytes.byteLength)
+          throw new Error("Unexpected species model size");
+        bytes.set(value, downloaded);
+        downloaded += value.byteLength;
+        onBytes?.(downloaded);
+      }
+    } catch (error) {
+      void reader.cancel().catch(() => undefined);
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  if (downloaded !== bytes.byteLength)
+    throw new Error("Unexpected species model size");
+  const error = await modelIntegrityError(bytes.buffer);
+  if (error) throw error;
+  return bytes;
 }
 
 async function storePhotoModel({
@@ -57,34 +107,22 @@ async function storePhotoModel({
   return withDownloadDeadline(600_000, (signal) => {
     const download = async () => {
       const cache = await caches.open(photoModel.cache);
-      if (await cachedModel(cache)) return;
+      const key = cacheKey();
+      if (await cache.match(key)) return;
       signal.throwIfAborted();
       if (!navigator.onLine) throw new Error("No offline species model");
       onDownload?.();
-      const response = await fetch(photoModel.url, {
-        priority: "low",
-        signal,
-      });
-      if (
-        !response.ok ||
-        response.headers.get("Content-Type")?.includes("text/html")
-      )
-        throw new Error("Species model download failed");
-      const body = onBytes
-        ? trackDownloadedBytes(response, (bytes) => {
-            if (!signal.aborted) onBytes(bytes);
-          })
-        : response;
+      const bytes = await fetchPhotoModel(signal, onBytes);
+      signal.throwIfAborted();
       await cache.put(
-        // WebKit can drop a cross-origin cache entry when its last tab closes
-        // and then silently ignore writes to that same key after reopening.
-        cacheKey(),
-        body,
+        key,
+        new Response(bytes, {
+          headers: { "Content-Type": "application/octet-stream" },
+        }),
       );
       signal.throwIfAborted();
-      if (!(await cache.match(cacheKey())))
+      if (!(await cache.match(key)))
         throw new Error("Species model was not saved");
-      await cache.delete(photoModel.url).catch(() => undefined);
     };
     return navigator.locks
       ? navigator.locks.request(
@@ -144,43 +182,31 @@ export function downloadPhotoModel() {
 
 export async function readPhotoModel() {
   const cache = await caches.open(photoModel.cache);
+  const key = cacheKey();
   type CacheRead = {
     bytes?: ArrayBuffer;
     failure?: unknown;
-    unreadable: string[];
   };
   async function readCache(): Promise<CacheRead> {
-    let failure: unknown;
-    const unreadable: string[] = [];
-    for (const key of [cacheKey(), photoModel.url]) {
-      const response = await cache.match(key);
-      if (!response) continue;
-      try {
-        const bytes = await response.arrayBuffer();
-        if (bytes.byteLength === photoModel.bytes) return { bytes, unreadable };
-        await cache.delete(key);
-        failure = new Error("Unexpected species model size");
-      } catch (error) {
-        // A cache read can fail temporarily. Try the other key without
-        // deleting a response whose contents could not be checked.
-        failure = error;
-        unreadable.push(key);
-      }
+    const response = await cache.match(key);
+    if (!response) return {};
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await response.arrayBuffer();
+    } catch (failure) {
+      // An unreadable cache body may recover on a later offline launch.
+      if (navigator.onLine) await cache.delete(key).catch(() => undefined);
+      return { failure };
     }
-    return { failure, unreadable };
+    const failure = await modelIntegrityError(bytes);
+    if (!failure) return { bytes };
+    await cache.delete(key).catch(() => undefined);
+    return { failure };
   }
 
   const cached = await readCache();
   if (cached.bytes) return cached.bytes;
-  if (cached.unreadable.length) {
-    // A stored body that cannot be read at all is unusable here too, but
-    // while offline it may still recover on a later launch. Only drop it
-    // when a replacement can be downloaded right away; a truncated entry
-    // was already deleted above and simply falls through to the download.
-    if (!navigator.onLine) throw cached.failure;
-    for (const key of cached.unreadable)
-      await cache.delete(key).catch(() => undefined);
-  }
+  if (cached.failure && !navigator.onLine) throw cached.failure;
   await storePhotoModel();
   const downloaded = await readCache();
   if (downloaded.bytes) return downloaded.bytes;

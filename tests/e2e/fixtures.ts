@@ -4,6 +4,9 @@ import { taskById } from "../../src/content/tasks";
 export { expect, type Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+export const photoModelChunkRoute = (url: URL) =>
+  photoModel.chunks.some((chunk) => url.pathname.endsWith(`/${chunk}`));
+
 export const viewportEdge = (page: Page, side: "top" | "bottom") =>
   page.locator(`.replica-viewport-edge[data-edge="${side}"]`);
 
@@ -76,12 +79,7 @@ export async function mockTutorialModels(
   { photo = true, detector = true } = {},
 ) {
   if (photo)
-    await page.route(photoModel.url, (route) =>
-      route.fulfill({
-        body: "mock model asset",
-        headers: { "Access-Control-Allow-Origin": "*" },
-      }),
-    );
+    await page.route(photoModelChunkRoute, (route) => route.continue());
   if (detector)
     await page.route("**/models/yolox*.onnx", (route) =>
       route.fulfill({ body: Buffer.alloc(3_659_407) }),
@@ -135,9 +133,8 @@ export const test = base.extend<{
   testLiveModel: [false, { option: true }],
   isolateModels: [
     async ({ context, testLiveModel }, use) => {
-      // Each test gets a fresh storage partition. Never download the 87 MB
-      // remote model in every test, or the local detector outside its own tests.
-      await context.route(photoModel.url, (route) => route.abort());
+      // Allow the real species chunks only in tests that opt in.
+      await context.route(photoModelChunkRoute, (route) => route.abort());
       if (!testLiveModel)
         await context.route("**/models/*.onnx", (route) => route.abort());
       // Public smoke runs must never add test sketches to the research Drive.
