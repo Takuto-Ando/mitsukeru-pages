@@ -97,7 +97,7 @@ export function usePhotoIdentification(
               message: "",
               referenceOnly: referenceGroupId ? true : undefined,
             });
-          } else update(empty);
+          } else update({ candidates: [], message: "" });
           return;
         }
         update(unavailable);

@@ -302,7 +302,7 @@ describe("本番中継の送信確認", () => {
     expect(await loadReplicaRecord("old-sketch")).toHaveProperty("sketch", sketch.sketch);
   });
 
-  it("中継の200では送信待ちを維持し、再送の204で送信済みにする", async () => {
+  it("中継の200では送信待ちを維持し、最初の204で提出を1回だけ計測する", async () => {
     vi.stubEnv("PROD", true);
     vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
     vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
@@ -310,11 +310,11 @@ describe("本番中継の送信確認", () => {
     const now = Date.now();
     const site = new URL("https://zooketch.pages.dev/");
     vi.stubGlobal("location", site);
-    vi.stubGlobal("window", { setTimeout });
+    vi.stubGlobal("window", { location: site, setTimeout });
     const post = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", post);
     await seedSketch();
 
@@ -330,17 +330,27 @@ describe("本番中継の送信確認", () => {
     expect(post).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(post).toHaveBeenCalledTimes(2);
-    const [first, retry] = post.mock.calls;
+    expect(post).toHaveBeenCalledTimes(3);
+    const [first, retry, beacon] = post.mock.calls;
     expect(first).toEqual([
       "/__zooketch-share",
       expect.objectContaining({ method: "POST", mode: "same-origin" }),
     ]);
     expect(retry[0]).toBe(first[0]);
     expect(retry[1]?.body).toBe(first[1]?.body);
+    expect(beacon).toEqual([
+      "/api/hit?e=submitted",
+      expect.objectContaining({ credentials: "omit", keepalive: true }),
+    ]);
     expect(await loadPendingReplicaShares(QUEUE)).toEqual([]);
     await expect(share.flushShareQueue()).resolves.toBe(0);
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledTimes(3);
+
+    const sent = (await loadReplicaRecord("rec-1"))!;
+    await saveReplicaRecord(sent, QUEUE, { resend: true });
+    await expect(share.flushShareQueue()).resolves.toBe(1);
+    expect(post).toHaveBeenCalledTimes(4);
+    expect(post.mock.calls[3][0]).toBe(first[0]);
   });
 
   it("写真と絵を同じ提出で再試行し、同意がOFFの間は送らない", async () => {
@@ -348,8 +358,9 @@ describe("本番中継の送信確認", () => {
     vi.stubEnv("VITE_LEGACY_EDITIONS", undefined);
     vi.stubEnv("VITE_LOCAL_SHARE_CONSENT", undefined);
     vi.useFakeTimers();
-    vi.stubGlobal("location", new URL("https://zooketch.pages.dev/"));
-    vi.stubGlobal("window", { setTimeout });
+    const site = new URL("https://zooketch.pages.dev/");
+    vi.stubGlobal("location", site);
+    vi.stubGlobal("window", { location: site, setTimeout });
     const share = await importShare();
     expect(share.replicaShareDestination()).toBeUndefined();
     localStorage.setItem(CONFIG_KEY, JSON.stringify({ consent: true, photoConsent: true }));
@@ -367,9 +378,10 @@ describe("本番中継の送信確認", () => {
       strokes: [[{ x: 5, y: 6 }]],
     };
     await saveReplicaRecord(record, share.replicaShareDestination());
-    const post = vi.fn<typeof fetch>()
+    const post = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 502 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", post);
     await expect(share.flushShareQueue()).resolves.toBe(0);
     expect(await loadPendingReplicaShares(QUEUE)).toHaveLength(1);
@@ -384,8 +396,9 @@ describe("本番中継の送信確認", () => {
     expect(post).toHaveBeenCalledTimes(1);
     share.saveShareConfig({ ...config, consent: true });
     await expect(share.flushShareQueue()).resolves.toBe(1);
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledTimes(3);
     expect(post.mock.calls[1][1]?.body).toBe(post.mock.calls[0][1]?.body);
+    expect(post.mock.calls[2][0]).toBe("/api/hit?e=submitted");
     expect(await loadPendingReplicaShares(QUEUE)).toEqual([]);
   });
 });

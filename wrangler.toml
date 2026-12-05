@@ -1,0 +1,7 @@
+name = "zooketch"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-12-01"
+
+[[kv_namespaces]]
+binding = "zooketch_counters"
+id = "d6d3d63f55f748eeac52112c99ad17d7"

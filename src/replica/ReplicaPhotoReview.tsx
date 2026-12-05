@@ -42,6 +42,7 @@ export function ReplicaPhotoReview({
   figmaFlow,
   observedPhotoGroups,
   onSelect,
+  onNoCandidates,
   onRetake,
   canRetake = true,
   retaking = false,
@@ -58,6 +59,7 @@ export function ReplicaPhotoReview({
   figmaFlow?: "tutorial" | "regular";
   observedPhotoGroups?: readonly string[] | null;
   onSelect: (id: string, speciesId?: string) => void;
+  onNoCandidates: () => void;
   onRetake: () => void;
   canRetake?: boolean;
   retaking?: boolean;
@@ -91,6 +93,10 @@ export function ReplicaPhotoReview({
   const recognitionCandidates = savannaOnly
     ? candidates?.filter(({ groupId }) => isSavannaRecognitionGroup(groupId))
     : candidates;
+  const noCandidates = recognitionCandidates?.length === 0;
+  useEffect(() => {
+    if (noCandidates && !retaking) onNoCandidates();
+  }, [noCandidates, onNoCandidates, retaking]);
   const automaticCandidate = referenceOnly
     ? undefined
     : recognitionCandidates?.[0];

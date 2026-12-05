@@ -37,6 +37,14 @@ test("タブ内の開始は1回だけ、完了はCookieとリファラーを付�
   recordPlayHit("start");
   recordPlayHit("start");
   recordPlayHit("complete");
+  recordPlayHit("complete", "giraffe");
+  recordPlayHit("complete", "not-adopted");
+  recordPlayHit("photo", "giraffe");
+  recordPlayHit("identified");
+  recordPlayHit("sketch");
+  recordPlayHit("submitted");
+  recordPlayHit("survey");
+  recordPlayHit("recog_fail");
   const options = {
     keepalive: true,
     credentials: "omit",
@@ -46,6 +54,14 @@ test("タブ内の開始は1回だけ、完了はCookieとリファラーを付�
   expect(fetch.mock.calls).toEqual([
     ["/api/hit?e=start", options],
     ["/api/hit?e=complete", options],
+    ["/api/hit?e=complete&a=giraffe", options],
+    ["/api/hit?e=complete", options],
+    ["/api/hit?e=photo", options],
+    ["/api/hit?e=identified", options],
+    ["/api/hit?e=sketch", options],
+    ["/api/hit?e=submitted", options],
+    ["/api/hit?e=survey", options],
+    ["/api/hit?e=recog_fail", options],
   ]);
   expect([...session.values()]).toEqual(["1"]);
 });

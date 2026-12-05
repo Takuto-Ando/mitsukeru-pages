@@ -1,6 +1,8 @@
 import { readdir, readFile, writeFile, unlink } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
+import { adoptedAnimals } from "../src/content/adoptedAnimals";
+import { playCounterEvents } from "../src/replica/playCounterEvents";
 
 const counterPaths = ["/api/hit", "/api/counts"];
 
@@ -92,6 +94,8 @@ export async function prepareCloudflareAssets(
   await writeFile(
     join(dir, "_worker.js"),
     `${shareWorker}
+const counterEvents = ${JSON.stringify(playCounterEvents)};
+const counterAnimalIds = new Set(${JSON.stringify(adoptedAnimals.map(({ id }) => id))});
 ${counterWorker}
 const counterPaths = ${JSON.stringify(counterPaths)};
 const aliases = ${JSON.stringify(aliases)};

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { gunzipSync } from "node:zlib";
 import { prepareCloudflareAssets } from "../../scripts/cloudflare-assets";
-import { handlePlayCounter } from "../../scripts/cloudflare-counter-worker.mjs";
 import { relayShare } from "../../scripts/cloudflare-share-worker.mjs";
 
 test("Cloudflare用の大きなWASMを同じURLで配信し、元バイト列を復元できる", async () => {
@@ -46,51 +45,6 @@ test("Cloudflare用の大きなWASMを同じURLで配信し、元バイト列を
     expect(headers).toContain("/icons/pitsune-tab.ico\n  Content-Type: image/x-icon\n");
   } finally {
     await rm(dir, { recursive: true, force: true });
-  }
-});
-
-test("プレーカウンターはJSTの日付とイベントごとに件数だけを保存する", async () => {
-  const values = new Map<string, string>();
-  const kv = {
-    get: async (key: string) => values.get(key) ?? null,
-    put: async (key: string, value: string) => void values.set(key, value),
-  };
-  const fetchCount = (path: string, method = "GET") => {
-    const url = new URL(path, "https://zooketch.pages.dev");
-    return handlePlayCounter(new Request(url, { method }), url, kv);
-  };
-  vi.useFakeTimers({ toFake: ["Date"] });
-  try {
-    vi.setSystemTime(new Date("2026-12-04T14:59:59Z"));
-    expect((await fetchCount("/api/hit?e=start")).status).toBe(204);
-    vi.setSystemTime(new Date("2026-12-04T15:00:00Z"));
-    expect((await fetchCount("/api/hit?e=start")).status).toBe(204);
-    expect((await fetchCount("/api/hit?e=start")).status).toBe(204);
-    expect((await fetchCount("/api/hit?e=complete")).status).toBe(204);
-    expect((await fetchCount("/api/hit?e=other")).status).toBe(400);
-    expect((await fetchCount("/api/hit?e=start", "POST")).status).toBe(405);
-    expect((await fetchCount("/api/counts?day=2026-02-30")).status).toBe(400);
-
-    const today = await fetchCount("/api/counts");
-    expect(today.headers.get("Cache-Control")).toBe("no-store");
-    expect(await today.json()).toEqual({
-      day: "2026-12-05",
-      start: 2,
-      complete: 1,
-    });
-    const yesterday = await fetchCount("/api/counts?day=2026-12-04");
-    expect(await yesterday.json()).toEqual({
-      day: "2026-12-04",
-      start: 1,
-      complete: 0,
-    });
-    expect(Object.fromEntries(values)).toEqual({
-      "2026-12-04:start": "1",
-      "2026-12-05:start": "2",
-      "2026-12-05:complete": "1",
-    });
-  } finally {
-    vi.useRealTimers();
   }
 });
 

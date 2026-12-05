@@ -6,9 +6,11 @@ import "./survey-request.css";
 
 export default function SurveyRequestDialog({
   surveyUrl,
+  onOpen,
   onDismiss,
 }: {
   surveyUrl: string;
+  onOpen: () => void;
   onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -60,7 +62,13 @@ export default function SurveyRequestDialog({
           href={surveyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={onDismiss}
+          onClick={() => {
+            onOpen();
+            onDismiss();
+          }}
+          onAuxClick={(event) => {
+            if (event.button === 1) onOpen();
+          }}
         >
           <span>アンケートへ</span>
           <ChevronRight aria-hidden="true" />

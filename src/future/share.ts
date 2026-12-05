@@ -6,6 +6,7 @@ import {
   migrateReplicaShareQueue,
 } from "../replica/storage";
 import type { ObservationRecord } from "../notebook/types";
+import { recordPlayHit } from "../replica/playCounter";
 import type { prepareShare } from "./sharePayload";
 
 // The study server supplies its own relay. Its pending sketches are kept apart
@@ -281,6 +282,12 @@ async function flushReplicaShares(): Promise<number> {
       delivered,
       Date.now(),
     ).catch(() => undefined);
+    if (
+      managedProductionShare &&
+      current?.state === "sent" &&
+      !current.previouslySent
+    )
+      recordPlayHit("submitted");
     if (delivered !== "incomplete" && current?.state !== "sent")
       retryShareAt(current?.retryAt ?? claim.leaseUntil!);
     if (payload && !delivered) {

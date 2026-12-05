@@ -32,6 +32,7 @@ import { sketchPresentationFor } from "../content/sketchPresentation";
 import { stylesFor } from "../drawing/styles";
 import { studyFormUrl, tutorialSurveyUrl } from "../research/tutorialSurvey";
 import { recordPlayHit } from "./playCounter";
+import type { PlayCounterEvent } from "./playCounterEvents";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
@@ -344,13 +345,19 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     startTrigger.current?.focus({ preventScroll: true });
   }
   const [feedback, setFeedback] = useState<Evaluation>();
-  const countedCompletion = useRef(false);
-  useEffect(() => {
-    if (legacy || !resultReady || !feedback || countedCompletion.current)
-      return;
-    countedCompletion.current = true;
-    recordPlayHit("complete");
-  }, [feedback, legacy, resultReady]);
+  const countedObservationHits = useRef(new Set<PlayCounterEvent>());
+  const countObservationHit = useCallback(
+    (event: PlayCounterEvent, animalId?: string) => {
+      if (legacy || countedObservationHits.current.has(event)) return;
+      countedObservationHits.current.add(event);
+      recordPlayHit(event, animalId);
+    },
+    [legacy],
+  );
+  const countRecognitionFailure = useCallback(
+    () => countObservationHit("recog_fail"),
+    [countObservationHit],
+  );
   const [surveyUrl] = useState(() =>
     legacy
       ? tutorialSurveyUrl(
@@ -450,6 +457,18 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       ? { ...selectedGroup, name: record.animalName }
       : selectedGroup;
   const group = chosen ?? choices[0];
+  useEffect(() => {
+    if (resultReady && feedback) countObservationHit("complete", group.id);
+  }, [countObservationHit, feedback, group.id, resultReady]);
+  useEffect(() => {
+    if (
+      screen === "review" &&
+      record?.id === activeCapture.current &&
+      record?.animalName &&
+      record.groupId === selectedGroup?.id
+    )
+      countObservationHit("identified");
+  }, [countObservationHit, record, screen, selectedGroup]);
   const task =
     (record?.taskId && taskById[record.taskId]) ||
     observationTaskFor(group.id, legacy ? undefined : preferences.difficulty) ||
@@ -576,7 +595,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   function resetCapture() {
     setResumeEntry(false);
     setSurveyRequest(undefined);
-    countedCompletion.current = false;
+    countedObservationHits.current.clear();
     activeCapture.current = undefined;
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
@@ -728,6 +747,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
         : undefined,
     };
     activeCapture.current = next.id;
+    if (photo && !sample) countObservationHit("photo");
     shareableCapture.current =
       !legacy &&
       !sample &&
@@ -1107,6 +1127,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                           : undefined
                       }
                       onSelect={selectCapturedAnimal}
+                      onNoCandidates={countRecognitionFailure}
                       onRetake={() => void retakePhoto()}
                       retaking={retakingPhoto}
                       onConfirm={() => void confirmPhotoReview()}
@@ -1163,11 +1184,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                       onChange={(strokes, action) => {
                         dispatchDrawing({ type: "commit", strokes });
                         if (legacy) return;
-                        if (action === "draw")
+                        if (action === "draw") {
+                          countObservationHit("sketch");
                           setDrawingActions((count) =>
                             Math.min(minimumDrawingActions, count + 1),
                           );
-                        else if (action === "clear") setDrawingActions(0);
+                        } else if (action === "clear") setDrawingActions(0);
                       }}
                       showHint={showHint}
                       onHint={() => setShowHint(true)}
@@ -1306,6 +1328,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
           <Suspense fallback={null}>
             <SurveyRequestDialog
               surveyUrl={activeSurveyUrl}
+              onOpen={() => countObservationHit("survey")}
               onDismiss={() => setSurveyRequest("dismissed")}
             />
           </Suspense>

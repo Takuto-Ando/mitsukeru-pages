@@ -25,6 +25,7 @@ export type ReplicaShare = {
   id: string;
   queue: string;
   state: "pending" | "sent";
+  previouslySent?: true;
   retryAt: number;
   attempts: number;
   leaseUntil?: number;
@@ -320,7 +321,11 @@ export async function saveReplicaRecord(
         if (existing && (!resend || (existing.leaseUntil ?? 0) > Date.now()))
           return;
         try {
-          outbox.put(pendingShare(record.id, shareQueue));
+          const pending = pendingShare(record.id, shareQueue);
+          // A manual resend must preserve the first successful delivery.
+          if (existing?.state === "sent" || existing?.previouslySent)
+            pending.previouslySent = true;
+          outbox.put(pending);
         } catch (error) {
           transaction.abort();
           reject(error);
