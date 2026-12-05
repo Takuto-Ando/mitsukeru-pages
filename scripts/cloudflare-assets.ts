@@ -2,6 +2,8 @@ import { readdir, readFile, writeFile, unlink } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 
+const counterPaths = ["/api/hit", "/api/counts"];
+
 // HTTP compression only: browsers receive exactly the original model/runtime bytes.
 // Keep every runtime fallback, model and recognition threshold unchanged.
 export async function prepareCloudflareAssets(
@@ -75,7 +77,7 @@ export async function prepareCloudflareAssets(
     join(dir, "_routes.json"),
     JSON.stringify({
       version: 1,
-      include: [...Object.keys(aliases), "/__zooketch-share"],
+      include: [...Object.keys(aliases), "/__zooketch-share", ...counterPaths],
       exclude: [],
     }),
   );
@@ -83,14 +85,21 @@ export async function prepareCloudflareAssets(
     new URL("./cloudflare-share-worker.mjs", import.meta.url),
     "utf8",
   );
+  const counterWorker = await readFile(
+    new URL("./cloudflare-counter-worker.mjs", import.meta.url),
+    "utf8",
+  );
   await writeFile(
     join(dir, "_worker.js"),
     `${shareWorker}
+${counterWorker}
+const counterPaths = ${JSON.stringify(counterPaths)};
 const aliases = ${JSON.stringify(aliases)};
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), assetEntry = aliases[url.pathname];
     if (url.pathname === sharePath) return relayShare(request, env);
+    if (counterPaths.includes(url.pathname)) return handlePlayCounter(request, url, env.zooketch_counters);
     if (!assetEntry) return env.ASSETS.fetch(request);
     url.pathname = assetEntry.path;
     const asset = await env.ASSETS.fetch(new Request(url, request));
