@@ -76,10 +76,6 @@ dialog.tutorial-model-download {
   pointer-events: auto;
 }
 
-.replica-app:has(.survey-request-dialog[open]) .tutorial-model-download--camera {
-  visibility: hidden;
-}
-
 .tutorial-model-meter {
   position: relative;
   display: grid;

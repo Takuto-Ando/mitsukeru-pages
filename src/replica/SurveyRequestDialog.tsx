@@ -1,14 +1,14 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { assetPath } from "../content/artwork";
 import { FuriganaProvider } from "../furigana/Furigana";
 import "./survey-request.css";
 
-const surveyForm = "https://forms.gle/Wn7UjPDGWspsbQEW9";
-
 export default function SurveyRequestDialog({
+  surveyUrl,
   onDismiss,
 }: {
+  surveyUrl: string;
   onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,6 +31,14 @@ export default function SurveyRequestDialog({
         aria-describedby="survey-request-duration survey-request-note"
         onCancel={onDismiss}
       >
+        <button
+          type="button"
+          className="survey-request-close"
+          aria-label="閉じる"
+          onClick={onDismiss}
+        >
+          <X aria-hidden="true" />
+        </button>
         <div className="survey-request-copy">
           <h2 id="survey-request-title">
             <span>修了制作のアンケートに</span>
@@ -49,7 +57,7 @@ export default function SurveyRequestDialog({
         />
         <a
           className="survey-request-action"
-          href={surveyForm}
+          href={surveyUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onDismiss}

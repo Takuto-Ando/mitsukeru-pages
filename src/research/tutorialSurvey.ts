@@ -2,8 +2,12 @@ export function tutorialSurveyUrl(
   search: string,
   responseUrl?: string,
 ): string | undefined {
-  if (new URLSearchParams(search).get("study") !== "1" || !responseUrl?.trim())
-    return;
+  if (new URLSearchParams(search).get("study") !== "1") return;
+  return studyFormUrl(responseUrl);
+}
+
+export function studyFormUrl(responseUrl?: string): string | undefined {
+  if (!responseUrl?.trim()) return;
   try {
     const url = new URL(responseUrl.trim());
     if (url.protocol !== "https:" || url.username || url.password || url.port)

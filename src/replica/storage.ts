@@ -111,7 +111,6 @@ export async function hasReplicaHistory(): Promise<boolean> {
 
 async function collectGalleryIds(
   selectId: (record: StoredReplicaRecord) => string | undefined,
-  limit = Infinity,
 ): Promise<Set<string>> {
   const database = await openGallery();
   try {
@@ -124,7 +123,7 @@ async function collectGalleryIds(
         if (!cursor) return;
         const id = selectId(cursor.value);
         if (id) ids.add(id);
-        if (ids.size < limit) cursor.continue();
+        cursor.continue();
       };
       transaction.oncomplete = () => resolve(ids);
       transaction.onabort = () => reject(transaction.error);
@@ -133,14 +132,6 @@ async function collectGalleryIds(
   } finally {
     database.close();
   }
-}
-
-export async function hasTwoCompletedObservations(): Promise<boolean> {
-  const completed = await collectGalleryIds(
-    (record) => record.sketch ? record.id : undefined,
-    2,
-  );
-  return completed.size === 2;
 }
 
 export async function loadPhotographedGroupIds(

@@ -86,17 +86,17 @@ Xcodeで対象iPhoneと自分のSigning Teamを選んでRunします。証明書
 - 認識モデルは起動後に各端末で取得します。写真、秘密鍵、ローカル設定、参考資料PDF/PPTX、実験データは共有リポジトリに追加しません。
 - Capacitorで作ったアプリとSafariの保存領域は別です。
 
-## 検証用のチュートリアル後アンケート
+## 体験後アンケート
 
 公開用ビルドの環境変数 `VITE_STUDY_FORM_URL` に、Googleフォームの**回答者向けURL**を設定します。 `https://forms.gle/…` または `https://docs.google.com/forms/…/viewform` が使えます。リンクのクエリやフラグメントは除去して開きます。GitHub Pagesで利用する場合は同名のActionsリポジトリ変数を設定してください。
 
-- Figma v2を公開する場合、検証用の入口は `/?study=1` です。
-- Figma v2では、チュートリアルの終了画面にある「アンケートを開く」を押すとGoogleフォームが開きます。
-- オフライン時やアプリに戻ったときは、終了画面に「アンケートを開く」のリンクが残ります。
+- Figma v2では、チュートリアルを含め、撮影してスケッチを完成させるたびに結果画面でアンケートを案内します。案内は閉じられ、「アンケートへ」を押すとGoogleフォームが別タブで開きます。
+- Cloudflare Pagesに手動で公開する場合も、ビルド時に `VITE_STUDY_FORM_URL` を設定してください。
+- `VITE_LEGACY_EDITIONS=1` の旧版では、`/?study=1` が検証用の入口です。チュートリアル終了時にフォームへ進みます。
 - 研究ログの記録開始には引き続き別途同意が必要です。フォームURLに氏名、参加者コード、観察データを付加しません。
-- URLを設定していないビルドや通常の入口では、終了画面から撮影に戻ります。
+- 回答者向けURLを設定していないビルドでは、案内を表示しません。
 
-ブラウザテストでは、設定したURLへの通信をモックして実際のフォームに回答せずに遷移を検証できます。`VITE_STUDY_FORM_URL` をビルド時とPlaywright実行時に同じ値で指定し、`npm run test:e2e -- -g 'Googleフォーム'` を実行します。
+ブラウザテストでは、設定したURLへの通信をモックします。`VITE_STUDY_FORM_URL=https://forms.gle/SurveySmoke npm run test:e2e -- tests/e2e/figma-v2-survey-request.spec.ts` で、案内の表示と別タブでの遷移を検証できます。
 
 ## Figma v2 と以前の版のテスト
 

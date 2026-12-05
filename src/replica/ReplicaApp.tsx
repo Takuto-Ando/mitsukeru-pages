@@ -30,7 +30,7 @@ import { zooAnimalSummary } from "../content/zooAnimalSummaries";
 import { drawingHistory, emptyDrawing } from "../drawing/history";
 import { sketchPresentationFor } from "../content/sketchPresentation";
 import { stylesFor } from "../drawing/styles";
-import { tutorialSurveyUrl } from "../research/tutorialSurvey";
+import { studyFormUrl, tutorialSurveyUrl } from "../research/tutorialSurvey";
 import type { Evaluation, Stroke } from "../types";
 import type { CameraCapture } from "./ReplicaCamera";
 import type { ReplicaRecord } from "./ReplicaGallery";
@@ -38,7 +38,6 @@ import {
   discardReplicaPhoto,
   galleryPhotoLocation,
   hasReplicaHistory,
-  hasTwoCompletedObservations,
   identifyReplicaPhoto,
   imageDataURL,
   loadPhotographedGroupIds,
@@ -170,8 +169,8 @@ const chromeColors: Partial<Record<Screen, string>> = {
 };
 
 const playedKey = "zooketch-replica-played-v1";
-const surveyRequestKey = "zooketch-survey-request-v1";
 const albumInvitationKey = "zooketch-album-invitation-v1";
+const observationSurveyUrl = studyFormUrl(import.meta.env.VITE_STUDY_FORM_URL);
 
 type AlbumInvitation = "pending" | "opened";
 
@@ -181,14 +180,6 @@ function loadAlbumInvitation(): AlbumInvitation | undefined {
     if (stored === "pending" || stored === "opened") return stored;
   } catch {
     // The invitation can still be used during the current session.
-  }
-}
-
-function hasDismissedSurveyRequest() {
-  try {
-    return localStorage.getItem(surveyRequestKey) === "1";
-  } catch {
-    return false;
   }
 }
 
@@ -237,10 +228,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   const [challengeLeaving, setChallengeLeaving] = useState(false);
   const [cameraModelLoading, setCameraModelLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [surveyRequested, setSurveyRequested] = useState(false);
-  const canRequestSurvey =
-    !legacy && screen === "camera" && !tutorial && !settingsOpen;
-  const showSurveyDialog = canRequestSurvey && surveyRequested;
+  const [surveyRequest, setSurveyRequest] = useState<"pending" | "dismissed">();
+  const surveyRequested = surveyRequest === "pending";
+  const [sketchCelebration, setSketchCelebration] = useState<string>();
+  const activeSurveyUrl =
+    screen === "result" && !sketchCelebration && surveyRequested
+      ? observationSurveyUrl
+      : undefined;
   useEffect(() => {
     if (legacy || hasPlayed) return;
     let active = true;
@@ -266,10 +260,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
   }, [legacy]);
   useLayoutEffect(() => {
     if (legacy) return;
-    const challenge = screen === "challenge" || (screen === "draw" && challengeLeaving);
+    const challenge =
+      screen === "challenge" || (screen === "draw" && challengeLeaving);
     const chromeColor = challenge
-      ? tutorial ? chromeColors.challenge : undefined
-      : screen === "camera" && (cameraModelLoading || showSurveyDialog)
+      ? tutorial
+        ? chromeColors.challenge
+        : undefined
+      : activeSurveyUrl || (screen === "camera" && cameraModelLoading)
         ? chromeColors["tutorial-models"]
         : chromeColors[screen];
     const sketch = challenge || screen === "draw" || screen === "result";
@@ -284,11 +281,11 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       else theme.setAttribute("content", previous);
     };
   }, [
+    activeSurveyUrl,
     cameraModelLoading,
     challengeLeaving,
     legacy,
     screen,
-    showSurveyDialog,
     tutorial,
   ]);
   useEffect(() => {
@@ -332,46 +329,10 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
       // Keep the current user's choice active for the rest of this session.
     }
   }
-  const surveyDismissed = useRef(false);
   const settingsTrigger = useRef<HTMLElement | null>(null);
   const [preferences, setPreferences] = useState(loadObservationPreferences);
   const [startPreferencesOpen, setStartPreferencesOpen] = useState(false);
   const startTrigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!canRequestSurvey) return;
-    if (surveyDismissed.current || hasDismissedSurveyRequest()) {
-      setSurveyRequested(false);
-      return;
-    }
-    let active = true;
-    const closeFromOtherTab = (event: StorageEvent) => {
-      if (event.key === surveyRequestKey && event.newValue === "1") {
-        surveyDismissed.current = true;
-        setSurveyRequested(false);
-      }
-    };
-    window.addEventListener("storage", closeFromOtherTab);
-    void hasTwoCompletedObservations().then((eligible) => {
-      if (active && eligible && !surveyDismissed.current && !hasDismissedSurveyRequest()) {
-        setSurveyRequested(true);
-      }
-    }, () => {});
-    return () => {
-      active = false;
-      window.removeEventListener("storage", closeFromOtherTab);
-    };
-  }, [canRequestSurvey]);
-
-  function dismissSurveyRequest() {
-    surveyDismissed.current = true;
-    setSurveyRequested(false);
-    try {
-      localStorage.setItem(surveyRequestKey, "1");
-    } catch {
-      // The request stays dismissed until the end of this session.
-    }
-  }
 
   function updatePreferences(next: ObservationPreferences) {
     setPreferences(next);
@@ -383,12 +344,13 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
     startTrigger.current?.focus({ preventScroll: true });
   }
   const [feedback, setFeedback] = useState<Evaluation>();
-  const [sketchCelebration, setSketchCelebration] = useState<string>();
   const [surveyUrl] = useState(() =>
-    tutorialSurveyUrl(
-      window.location.search,
-      import.meta.env.VITE_STUDY_FORM_URL,
-    ),
+    legacy
+      ? tutorialSurveyUrl(
+          window.location.search,
+          import.meta.env.VITE_STUDY_FORM_URL,
+        )
+      : undefined,
   );
   const attemptedSurvey = useRef(false);
   useEffect(() => {
@@ -606,6 +568,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
 
   function resetCapture() {
     setResumeEntry(false);
+    setSurveyRequest(undefined);
     activeCapture.current = undefined;
     storedPhoto.current = undefined;
     confirmedPhoto.current = undefined;
@@ -1219,6 +1182,9 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                         if (legacy) {
                           showResult();
                         } else {
+                          if (observationSurveyUrl && record?.photo) {
+                            setSurveyRequest((current) => current ?? "pending");
+                          }
                           setSketchCelebration(
                             (evaluation.passed && evaluation.method === "automatic") ||
                               task.id === "kyoto-g-eremita"
@@ -1242,7 +1208,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     strokes={drawing.present}
                     feedback={feedback}
                     tutorial={tutorial}
-                    saving={saving}
+                    saving={saving || surveyRequested}
                     onRedraw={() => {
                       startTransition(() => {
                         setSketchCelebration(undefined);
@@ -1266,6 +1232,7 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
                     <button
                       className="text-button replica-skip-save"
                       onClick={nextAfterResult}
+                      disabled={surveyRequested}
                     >
                       保存せずに進む
                     </button>
@@ -1327,9 +1294,12 @@ function ReplicaAppContent({ legacy }: { legacy: boolean }) {
             <AlbumSavedToast key={toastCaptureId} />
           </Suspense>
         )}
-        {showSurveyDialog && (
+        {activeSurveyUrl && (
           <Suspense fallback={null}>
-            <SurveyRequestDialog onDismiss={dismissSurveyRequest} />
+            <SurveyRequestDialog
+              surveyUrl={activeSurveyUrl}
+              onDismiss={() => setSurveyRequest("dismissed")}
+            />
           </Suspense>
         )}
         {!legacy && startPreferencesOpen && (

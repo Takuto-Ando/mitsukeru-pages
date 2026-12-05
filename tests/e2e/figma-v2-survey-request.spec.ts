@@ -1,3 +1,4 @@
+import { tutorialSurveyUrl } from "../../src/research/tutorialSurvey";
 import {
   drawGiraffeTongue,
   expect,
@@ -6,69 +7,89 @@ import {
   useTestCamera,
 } from "./fixtures";
 
-const surveyUrl = "https://forms.gle/Wn7UjPDGWspsbQEW9";
+const surveyUrl = tutorialSurveyUrl(
+  "?study=1",
+  process.env.VITE_STUDY_FORM_URL,
+);
 
-test("2回目の観察を終えるとアンケートを案内し、別タブで開く", async ({
-  context,
-  page,
-}) => {
+const scenario = surveyUrl
+  ? "初回の観察結果からアンケートを案内し、新しい観察でも案内する"
+  : "フォームURLが設定されていない場合は観察結果に案内を出さない";
+
+test(scenario, async ({ context, page }) => {
   test.setTimeout(75_000);
   await page.setViewportSize({ width: 402, height: 874 });
   await useTestCamera(page, true);
-  await context.route(surveyUrl, (route) =>
-    route.fulfill({ contentType: "text/html", body: "<title>Survey</title>" }),
+  await page.addInitScript(() =>
+    localStorage.setItem("zooketch-survey-request-v1", "1"),
   );
+  if (surveyUrl) {
+    await context.route(surveyUrl, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Survey</title>",
+      }),
+    );
+  }
 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const camera = page.locator('.replica-app[data-screen="camera"]');
+  const result = page.locator('.replica-app[data-screen="result"]');
   const survey = page.getByRole("dialog", { name: /修了制作のアンケートに/ });
   const canvas = page.getByTestId("canvas");
-  async function startObservation(animal: string) {
+  async function startObservation() {
     await button("シャッター").click();
+    await expect(button("修正")).toBeVisible();
+    await expect(survey).toHaveCount(0);
     await button("修正").click();
-    await button(animal).click();
+    await button("キリン").click();
     await button("描いてもらう").click();
     await expect(canvas).toBeVisible({ timeout: 12_000 });
+    await expect(survey).toHaveCount(0);
   }
-  async function finishObservation(animateSurvey = false) {
+  async function finishObservation() {
     await button("できた！").click();
-    await expect(button("写真を撮る")).toBeVisible({ timeout: 10_000 });
-    if (animateSurvey) {
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-    }
-    await button("写真を撮る").click();
-    await expect(camera).toBeVisible();
+    const continueToResult = button("スケッチの結果を見る");
+    await expect(continueToResult).toBeVisible();
+    await expect(survey).toHaveCount(0);
+    await continueToResult.click();
+    await expect(result).toBeVisible();
+    await expect(page.locator('[data-purpose="sketch"]')).toHaveCount(0);
   }
 
   await page.goto("./");
   await button("つづきから").click();
-  await startObservation("キリン");
+  await expect(survey).toHaveCount(0);
+  await startObservation();
   await drawGiraffeTongue(page);
   await finishObservation();
+  if (!surveyUrl) {
+    await expect(button("写真を撮る")).toBeEnabled();
+    await expect(survey).toHaveCount(0);
+    return;
+  }
+
+  await expect(survey).toBeVisible();
+  const close = survey.getByRole("button", { name: "閉じる", exact: true });
+  await expect(survey.getByRole("button")).toHaveCount(1);
+  await close.click();
+  await expect(survey).toHaveCount(0);
+  await expect(result).toBeVisible();
+  await button("描きなおす").click();
+  await drawGiraffeTongue(page);
+  await finishObservation();
+  await expect(button("写真を撮る")).toBeEnabled();
   await expect(survey).toHaveCount(0);
 
-  await startObservation("ホロホロチョウ");
-  const bounds = (await canvas.boundingBox())!;
-  for (const [x, y] of [
-    [0.45, 0.48],
-    [0.49, 0.49],
-    [0.54, 0.52],
-  ]) {
-    await page.mouse.move(
-      bounds.x + x * bounds.width,
-      bounds.y + y * bounds.height,
-    );
-    await page.mouse.down();
-    await page.mouse.move(
-      bounds.x + (x + 0.01) * bounds.width,
-      bounds.y + y * bounds.height,
-    );
-    await page.mouse.up();
-  }
-  await finishObservation(true);
+  await button("写真を撮る").click();
+  await expect(camera).toBeVisible();
+  await expect(survey).toHaveCount(0);
+  await startObservation();
+  await drawGiraffeTongue(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await finishObservation();
   await expect(survey).toBeVisible();
-  await expect(survey.getByRole("button")).toHaveCount(0);
   await expect(survey.locator("ruby")).toHaveCount(0);
   await expect(survey).toHaveCSS("animation-name", "observation-dialog-pop");
   await expect(survey.locator("img")).toHaveAttribute("data-arrived", "true");
@@ -76,7 +97,10 @@ test("2回目の観察を終えるとアンケートを案内し、別タブで�
     "animation-name",
     "survey-pitsune-pop, pitsune-breathe",
   );
-  await expect(survey.locator("img")).toHaveCSS("animation-iteration-count", "1, infinite");
+  await expect(survey.locator("img")).toHaveCSS(
+    "animation-iteration-count",
+    "1, infinite",
+  );
   await expect(survey).toHaveCSS("width", "363px");
   await expect(survey).toHaveCSS("height", "524px");
   await expectLoadingViewportEdges(page);
@@ -93,9 +117,10 @@ test("2回目の観察を終えるとアンケートを案内し、別タブで�
   ]);
   await popup.waitForURL(surveyUrl);
   await expect(survey).toHaveCount(0);
-  await expect(camera).toBeVisible();
+  await expect(result).toBeVisible();
   await popup.close();
   await page.reload();
   await button("つづきから").click();
+  await expect(camera).toBeVisible();
   await expect(survey).toHaveCount(0);
 });
